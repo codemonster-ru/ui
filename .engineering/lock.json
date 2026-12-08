@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0-rc.4",
+  "commit": "79226bd2969ac38d7e8854bf4236705c386684db",
+  "sourceDigest": "97306c02ec90af7efd6a8ab74c016514561ea7b2afaa97025ceca45ac32ec58e",
+  "profile": "ui",
+  "files": {
+    ".agents/skills/codemonster-engineering/SKILL.md": "80215254ff0018dadc4a1d6ae1d4dbb4ddf794e58e978559cb4358eb04c053a2",
+    ".codex/agents/accessibility_engineer.toml": "906b70149c684c90788e6b6726c20e5bfa1b37b69d54622c6d6e6d2669b5bed8",
+    ".codex/agents/business_analyst.toml": "e84895ffd93cacb15deb4368a07bfbff572cbd4893a41d379aaac99d02f6bbb0",
+    ".codex/agents/code_reviewer.toml": "7a66afafbaf282a5c584838f70f994f68b41d0305126252a72150806c8f2df0c",
+    ".codex/agents/devops_engineer.toml": "40c0c2903105b4c138e984ccc5579552857fbac1b701f72d891e1d181fcba6d9",
+    ".codex/agents/qa_engineer.toml": "40187b6a1c163b4dcc3b0c8669dce84e944325dc994a9e2709fbb9e4a2c4617f",
+    ".codex/agents/release_manager.toml": "20d4573a7e0914694aaef2da97cd1d5c81dfe42e9c705cdb33b3efbfdf2aa2e4",
+    ".codex/agents/security_engineer.toml": "c6c8f328d9491bc3fae8e196af296d34a4cfb030bf19d0423d758e1331676010",
+    ".codex/agents/software_architect.toml": "51657e14bcfe488e51cf85f5ec1d616320481df223ae9b6b99471076fddb7138",
+    ".codex/agents/technical_writer.toml": "2267b9f378a5c902e5b78a5ccb2735789cfecc437cccaa0fddfe9c30ab0da6a9",
+    ".codex/agents/ui_developer.toml": "b9d87c30b8554617c3c6934996ce3c8708f0d646e35427732efc9041be9abe89",
+    ".codex/agents/ui_ux_designer.toml": "282f416de83af79576f7b4234d263b6e42c85e4e5f7d7b2067ac284364f69f40",
+    ".codex/agents/visual_qa_engineer.toml": "7b31423f6814750be16ab52fcba9a531972d9775021068a07519d57bab44a73d",
+    ".codex/config.toml": "38d6e8fc1d3a90630a0bf7da4ce001f308a8373d96167745335b4bc94537aa5f",
+    ".engineering/workflow.md": "8bb5f0be9413b8d3d4860cefa014412b02a19106ac49a1846e892fe47d1772a9",
+    "AGENTS.md": "454e2dc3066f97f9b43ec4d61ebdbd6826ba7544439b4752010abac0456c8348"
+  }
+}

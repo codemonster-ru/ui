@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "projectName": "CodeMonster UI",
+  "profile": "ui",
+  "documents": [
+    "docs/engineering-pilot.md",
+    "CONTRIBUTING.md",
+    "ARCHITECTURE.md",
+    "SECURITY.md",
+    "contracts/README.md",
+    "docs/architecture/rendering-strategy.md",
+    "docs/architecture/accessibility-requirements.md",
+    "docs/release-checklist.md"
+  ]
+}
