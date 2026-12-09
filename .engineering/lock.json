@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "version": "1.1.0",
-  "commit": "eb8542452cfa62bc6af2a43312e4896c2c1beaa4",
-  "sourceDigest": "48877f56e83a78098eaba80461b0bfec9f79d14dadb0ba6d0aef6248f58a3364",
+  "version": "1.2.0",
+  "commit": "d579a712846bb3e5222581d053a96208059be80d",
+  "sourceDigest": "ab6c2ea6cc100df106b4adb45a6e260004d4d75741f5c14d90adec7102fccb40",
   "profile": "ui",
   "files": {
     ".agents/skills/codemonster-engineering/SKILL.md": "80215254ff0018dadc4a1d6ae1d4dbb4ddf794e58e978559cb4358eb04c053a2",
