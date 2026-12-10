@@ -5,10 +5,14 @@ This document continues the completed
 contract, CSS, runtime, Vue, and Annabel Razor architecture. This roadmap closes the remaining
 functional, migration, and visual-compatibility gaps before another platform adapter is scheduled.
 
-**Document status:** Approved roadmap as of 2026-08-17. Delivery remains in progress; unchecked
-items describe the implementation backlog and do not make this document a draft.
+**Document status:** Historical migration roadmap approved on 2026-08-17. The progress section
+records M9–M12 as completed. Unchecked items describe the state of this plan. Current work
+uses the [project engineering rules](./engineering-pilot.md), including the approved visual
+evidence and the [Vue and Vanilla CI checks](../.github/workflows/ci.yml).
 
 ## Scope
+
+This scope governed the VueForge migration tracked here.
 
 - Keep Vue and Annabel Razor as the active platform adapters.
 - Do not schedule React or Angular without a concrete consumer and an approved scope change.
@@ -55,7 +59,8 @@ or intentionally drops.
 
 ### Frozen visual baseline
 
-The sole visual authority is commit `fd793696f50d3be0fcd3788f0f8f751c63869963`. The baseline
+For this migration comparison, the sole visual authority was commit
+`fd793696f50d3be0fcd3788f0f8f751c63869963`. The baseline
 includes the complete browser rendering of `examples/vue`, every stylesheet and default theme
 token consumed by that application, and every component state displayed by its Core, Colors,
 Layouts, Icons, CodeBlock, and Playground routes. Later commits are migration evidence only and must
@@ -68,6 +73,10 @@ the executable gate ignores at most two integer levels per RGBA channel and reje
 that threshold. There is no design-change tolerance.
 
 ## Working rules
+
+These rules govern interpretation of the migration results, including the frozen VueForge
+reference, Vue and Razor coverage and the comparison threshold. For current visual changes,
+use the [project evidence and gate rules](./engineering-pilot.md#evidence-and-gate-rules).
 
 - Complete phases in order unless a dependency recorded below permits parallel work.
 - Keep every implementation commit buildable and include its relevant tests. Update this roadmap

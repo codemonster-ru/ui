@@ -1,11 +1,12 @@
 # CodeMonster UI roadmap
 
-This document tracked CodeMonster UI 1.0. The active tracker is the
-[maturity roadmap](./codemonster-ui-roadmap-v2.md); this one records how VueForge became a
-cross-platform CodeMonster UI design system. The current delivery scope covers the shared design foundation and
-the Vue and Annabel Razor adapters. React and Angular adapters are unscheduled future considerations
-and do not block the current roadmap or any release. They may enter the active scope only when a
-concrete product need is identified.
+This document records the completed CodeMonster UI 1.0 roadmap and how VueForge became a
+cross-platform design system. The delivery scope was the shared design foundation and the Vue
+and Annabel Razor adapters. React and Angular were unscheduled future considerations, subject
+to a concrete product need. The [maturity roadmap](./codemonster-ui-roadmap-v2.md) records the
+follow-on migration. For current work, use the
+[project engineering rules](./engineering-pilot.md) and the
+[generated Engineering workflow](../.engineering/workflow.md).
 
 The product identity and technical names are approved in
 [CodeMonster UI product identity](./architecture/product-identity.md) and
@@ -38,6 +39,10 @@ Playground ownership follows
 [CodeMonster UI Playground ownership](./architecture/playground-ownership.md).
 
 ## How to use this roadmap
+
+These working rules and the branch and merge instructions below applied to the completed 1.0
+integration. Current commits and merges follow the
+[Engineering Git and release rules](../.engineering/workflow.md#git-and-release).
 
 - Complete phases in order unless a documented dependency permits parallel work.
 - Skip the unscheduled React and Angular adapter phases; after Phase 9, continue with Phase 12.

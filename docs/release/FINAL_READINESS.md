@@ -1,14 +1,24 @@
 # CodeMonster UI 2.0 readiness
 
-The 2.0 preparation from [PR #29](https://github.com/codemonster-ru/ui/pull/29) is integrated into
+This is the historical handoff for the internal `2.0.0` candidate prepared in
+[PR #29](https://github.com/codemonster-ru/ui/pull/29). The preparation was integrated into
 `main`. The [reference integration record](../verification/reference-integration.md) covers the
 combined product.
 
-**BLOCKED.** The stable candidate awaits native VoiceOver and Windows NVDA acceptance, and
-the npm organization owner must verify Trusted Publishing and arrange the Icons and Layouts
-bootstrap. See the [quality gates](QUALITY_GATES.md) for the status of each release check.
+**Status at handoff: BLOCKED.** Native VoiceOver and Windows NVDA acceptance, Trusted
+Publishing verification, and the first npm publication of Icons and Layouts were pending.
+See the [quality gates](QUALITY_GATES.md) for the evidence available at handoff.
+
+Icons and Layouts subsequently appeared in the npm registry. Registry availability provides no
+native assistive technology or Trusted Publishing verdict for any candidate. Apply the
+[release checklist](../release-checklist.md) and record the results on the exact candidate
+before an authorized publication.
 
 ## Restart
+
+For a current release, start with the [release checklist](../release-checklist.md).
+
+For the original internal candidate, the restart procedure was as follows.
 
 Start from a clean checkout of the release commit on `main`. Record its SHA (`git rev-parse HEAD`)
 and the matching [GitHub Actions result on `main`](https://github.com/codemonster-ru/ui/actions/workflows/ci.yml?query=branch%3Amain).

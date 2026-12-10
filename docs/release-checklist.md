@@ -1,19 +1,16 @@
 # Package release checklist
 
 Run this checklist for CodeMonster UI npm releases from the repository root, on the exact commit
-that will receive the package tags. VueForge releases belong to the archived project.
+that will receive the package tags. Complete publication steps after the owner authorizes
+publication. VueForge releases belong to the archived project.
 
 ## Internal CodeMonster UI 2.0 candidate
 
-Use the [draft 2.0 changelog](./codemonster-ui-2.0-release-notes.md) for the seven-package
-`2.0.0` cohort. For an internal handoff, complete sections 1–5 and retain the seven `.tgz`
-files with SHA-256 digests and the product commit SHA. Run the Vanilla production build and the
-showcase browser regressions against both built sites. Attach results by browser engine, adapter,
-theme, and viewport. Record native Safari, VoiceOver and NVDA separately from automated checks.
-
-Keep sections 6–9 pending for an authorized publication. Before publication, record the hosted CI
-result for the exact product commit, including the Vue and Vanilla parity check. Record any pending
-manual checks or residual defects in the [candidate readiness report](./release/FINAL_READINESS.md).
+The original internal handoff for the seven-package `2.0.0` cohort used the
+[2.0 release notes](./codemonster-ui-2.0-release-notes.md) and is recorded in
+[candidate readiness](./release/FINAL_READINESS.md). That handoff called for sections 1–5,
+seven `.tgz` files with SHA-256 digests, the product commit SHA, and separate native Safari,
+VoiceOver and NVDA results. It reserved sections 6–9 for authorized publication.
 
 ## 1. Choose the release channel
 
@@ -35,7 +32,6 @@ The tag preparation script derives `next` whenever the version contains a prerel
 - Confirm every package in scope has a non-empty matching section in its `CHANGELOG.md` file.
 - Confirm the root `overrides` entry still resolves `js-beautify` to `2.0.3`, replacing the
   vulnerable `1.x` formatter dependency that `@vue/test-utils` declares.
-- Review the [2.0 draft changelog](./codemonster-ui-2.0-release-notes.md).
 - Confirm npm Trusted Publishing is configured for `.github/workflows/release-from-tag.yml`.
   For a package name absent from the registry, arrange a first-publication bootstrap with the
   npm organization owner. npm requires an existing package for Trusted Publishing setup.
@@ -43,6 +39,13 @@ The tag preparation script derives `next` whenever the version contains a prerel
 - Confirm the workflow has only `contents: write` and `id-token: write` permissions.
 
 ## 3. Run the complete verification sequence
+
+Record the hosted CI result and Vue and Vanilla parity check on the exact release commit. Run
+the showcase browser regressions against both production builds. Record results by
+browser engine, adapter, theme, and viewport. Record native Safari, VoiceOver and NVDA
+separately from automated checks. Retain the reviewed `.tgz` files with SHA-256 digests and
+the product commit SHA. Record any pending manual checks and residual defects in the release
+handoff, and keep applicable blockers open until their gates are satisfied.
 
 Run every requested command even where `verify` repeats an earlier or later gate:
 
