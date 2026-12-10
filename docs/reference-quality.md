@@ -5,10 +5,13 @@ record](./verification/reference-integration.md) covers the combined candidate.
 
 This roadmap continues the [maturity roadmap](./codemonster-ui-roadmap-v2.md) after
 `857c0e396077a7703a6b0b28c7c731fdb7f7befb`. The [RC.2 evidence](./verification/codemonster-ui-2.0-rc.2.md)
-covers its recorded local and hosted revisions. The working branch is `codex/reference-quality`.
-Open showcase and release proposals have separate review and integration histories.
+covers its recorded local and hosted revisions. The working branch was `codex/reference-quality`.
+Showcase and release proposals have separate review and integration histories.
 
 ## Working rules
+
+These working rules applied to the Reference Quality branch. Current work follows the
+[project engineering rules](./engineering-pilot.md).
 
 - Audit, plan, implement, verify, review, then commit a small change before selecting the next item.
 - Preserve native HTML, server rendering, progressive enhancement, and existing public contracts.
