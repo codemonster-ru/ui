@@ -400,7 +400,6 @@
 
 .showcase-demo {
   position: relative;
-  isolation: isolate;
   display: flow-root;
   min-inline-size: 0;
 }
@@ -433,28 +432,6 @@
 [data-showcase-component='skeleton'] .showcase-demo {
   display: grid;
   min-block-size: var(--cm-control-height-md);
-}
-
-.showcase-demo:focus-within {
-  z-index: 1;
-}
-
-.showcase-demo:has(
-  :is(
-    .cm-date-picker__calendar,
-    .cm-dropdown__menu,
-    .cm-menu-bar__submenu,
-    .cm-popover__panel,
-    .cm-select__listbox,
-    .cm-tooltip__content
-  ):not([hidden])
-) {
-  z-index: 2;
-}
-
-/* A tooltip under the pointer can open while another example keeps keyboard focus. */
-.showcase-demo:has(.cm-tooltip:hover > .cm-tooltip__content:not([hidden])) {
-  z-index: 3;
 }
 
 .showcase-component-list {

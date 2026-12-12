@@ -2,6 +2,7 @@
   "shared": [
     "examples/ui-showcase/README.md",
     "examples/shared/showcase-layout-example.css",
+    "examples/shared/showcase-layout-source.json",
     "examples/shared/showcase-layout-data.mts",
     "examples/shared/showcase-layout-recipes.js",
     "examples/shared/showcase-inline.mjs",

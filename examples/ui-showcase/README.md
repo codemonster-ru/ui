@@ -49,7 +49,7 @@ Both showcases show Confirm Dialog compositions in **Modals and Commands**.
 
 The **Public … example** in each catalog panel renders the checked-in component contract
 with the published components, controllers, tokens, fonts, and CSS. The catalog owns the space
-around them. Put sample widths, stacking, and scroll containers on the surrounding elements.
+around them. Put sample widths and scroll containers on surrounding elements. Components own their popup layers.
 Use the component's props, attributes, documented CSS custom properties, and events for its
 appearance and behavior. The Colors swatches apply the displayed tokens to ordinary HTML.
 Navigation and icon search and copy are features of the showcase application. Overlay
@@ -68,7 +68,8 @@ interactions. Open **View recipe source** for the files from the running build, 
 Vanilla HTML. The Vue source uses explicit public imports in `layout-example.ts` and
 `LayoutExample.vue`. The Vanilla recipe uses the rendered HTML, the same application CSS,
 and the DOM controllers registered by `runtime.mjs`. For a standalone Vanilla application,
-load the package token, font, and component styles in the order shown in the HTML. Mount the
-public controllers, load the recipe CSS, and adapt the example's inputs, events, and data
-to the application. The parent frame's width picker, resizing, and theme synchronization
+install the public packages and load their token, font, and component styles in the order
+shown in the HTML. Bundle `runtime.mjs` as browser ESM at `runtime.js` so the relative import
+in `layout-example.js` can resolve it. Mount the public controllers, load the recipe CSS,
+and adapt the example's inputs, events, and data to the application. The parent frame's width picker, resizing, and theme synchronization
 are preview controls.

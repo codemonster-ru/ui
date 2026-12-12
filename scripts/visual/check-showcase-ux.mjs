@@ -440,15 +440,18 @@ async function checkCorePopupLayers(page, adapter) {
       const sample = exampleDemo(page, id);
       const trigger = sample.getByRole('combobox');
       await center(trigger);
-      await trigger.click();
+      await trigger.press('ArrowDown');
       const popup = sample.getByRole(role);
       await assertPopupAbove(
         popup,
         exampleDemo(page, neighborId).locator(neighborSelector),
         `${adapter}: ${id} stays above ${neighborId}`,
       );
-      await trigger.press('Escape');
+      const focus = page.locator(':focus');
+      await popup.and(focus).or(popup.locator(':focus')).waitFor();
+      await page.keyboard.press('Escape');
       await popup.waitFor({ state: 'hidden' });
+      await trigger.and(focus).waitFor();
     }
   }
 }
@@ -660,11 +663,26 @@ async function checkDisclosureNavigation(page, adapter) {
   await reports.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await reports.press('ArrowDown');
   if (page.viewportSize().width >= 1024) {
-    await assertPopupAbove(
-      constrained.locator('.cm-menu-bar__submenu:visible').first(),
-      menu.locator('.cm-menu__item').first(),
-      `${adapter}: Available reports stays above the overlapping Menu item`,
-    );
+    const popup = constrained.locator('.cm-menu-bar__submenu:visible').first();
+    const neighbor = menu.locator('.cm-menu__item').first();
+    const originalStyle = await menu.getAttribute('style');
+    // Stage overlap through the sample wrapper so the check uses the component's actual stacking.
+    await menu.evaluate(async (wrapper, { panel, row }) => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const popupBounds = panel.getBoundingClientRect();
+      const rowBounds = row.getBoundingClientRect();
+      wrapper.style.left = `${popupBounds.left + (popupBounds.width - rowBounds.width) / 2 - rowBounds.left}px`;
+      wrapper.style.top = `${popupBounds.top + (popupBounds.height - rowBounds.height) / 2 - rowBounds.top}px`;
+    }, { panel: await popup.elementHandle(), row: await neighbor.elementHandle() });
+    try {
+      await assertPopupAbove(popup, neighbor, `${adapter}: Available reports stays above the overlapping Menu item`);
+    } finally {
+      await menu.evaluate((wrapper, style) => {
+        if (style === null) wrapper.removeAttribute('style');
+        else wrapper.setAttribute('style', style);
+      }, originalStyle);
+    }
   }
   await constrained.getByRole('menuitem', { name: 'Activity summary' }).press('ArrowDown');
   await constrained.getByRole('menuitem', { name: 'Security audit reports' }).press('ArrowRight');
@@ -1393,6 +1411,7 @@ async function checkWarehouse(page, base, adapter) {
       background: style.backgroundColor,
       radius: style.borderRadius,
       weight: style.fontWeight,
+      inactiveWeight: getComputedStyle(node.nextElementSibling.firstElementChild).fontWeight,
       inset: element.getBoundingClientRect().left - nav.getBoundingClientRect().left,
       rail: rail.borderInlineStartColor,
       connector: connector.borderBlockEndColor,
@@ -1402,7 +1421,8 @@ async function checkWarehouse(page, base, adapter) {
   });
   assert.equal(appearance.background, 'rgba(0, 0, 0, 0)');
   assert.equal(appearance.radius, '10px');
-  assert.equal(appearance.weight, '500');
+  assert.equal(appearance.weight, '400');
+  assert.equal(appearance.weight, appearance.inactiveWeight, `${adapter}: current row keeps regular typography`);
   assert.equal(appearance.inset, 31);
   assert.equal(appearance.rail, appearance.connector, `${adapter}: active path uses one color`);
   assert(appearance.tailWidth === '1px' && appearance.tail !== appearance.rail, `${adapter}: neutral rail continues`);
