@@ -1411,7 +1411,7 @@ async function checkWarehouse(page, base, adapter) {
       background: style.backgroundColor,
       radius: style.borderRadius,
       weight: style.fontWeight,
-      inactiveWeight: getComputedStyle(node.nextElementSibling.firstElementChild).fontWeight,
+      inactiveWeight: getComputedStyle(node.previousElementSibling.firstElementChild).fontWeight,
       inset: element.getBoundingClientRect().left - nav.getBoundingClientRect().left,
       rail: rail.borderInlineStartColor,
       connector: connector.borderBlockEndColor,
@@ -2374,7 +2374,7 @@ async function checkPageParity() {
             [vue, adapters.vue],
             [vanilla, adapters.vanilla],
           ].map(async ([page, base]) => {
-            await page.goto(url(base, path), { waitUntil: 'domcontentloaded' });
+            await page.goto(url(base, path));
             await page.locator(ready).first().waitFor();
             if (name === 'colors')
               await page.locator('[data-contrast-foreground]').first().filter({ hasText: /:1$/u }).waitFor();
