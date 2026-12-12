@@ -549,12 +549,7 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
       assert(await pagination.locator('[aria-current="page"]').evaluate((node) => node === document.activeElement));
       record.warehouse = { first, second, caption: await table.locator('caption').textContent() };
     }
-    if (
-      recipe === 'document-layout' &&
-      profile.viewport === 'desktop' &&
-      profile.theme === 'light' &&
-      profile.dir === 'ltr'
-    ) {
+    if (recipe === 'document-layout' && profile.viewport === 'desktop' && profile.dir === 'ltr') {
       const frameDocument = await (await preview.elementHandle()).contentFrame();
       record.wheel = await checkDocumentLayoutWheel(page, preview, frameDocument, `${adapter} ${recipe}`);
     }

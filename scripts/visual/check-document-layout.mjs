@@ -10,6 +10,8 @@ const scrollTo = (target, top) =>
 export async function checkDocumentLayoutWheel(page, frame, frameDocument, label) {
   await frame.and(page.locator('[data-preview-ready]')).waitFor({ state: 'visible' });
   await frame.scrollIntoViewIfNeeded();
+  assert.notEqual(await frame.getAttribute('aria-hidden'), 'true', `${label}: a ready preview is exposed`);
+  assert.notEqual(await frame.getAttribute('tabindex'), '-1', `${label}: a ready preview restores keyboard navigation`);
 
   const paint = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const scrollPosition = (target) => target.evaluate(() => scrollY);
@@ -31,9 +33,21 @@ export async function checkDocumentLayoutWheel(page, frame, frameDocument, label
   );
 
   try {
+    await page.mouse.move(centerX, centerY);
+    if (checksEdges) {
+      for (const [position, wheel, edge] of [
+        [max, 850, 'bottom'],
+        [0, -850, 'top'],
+      ]) {
+        await scrollTo(frameDocument, position);
+        await page.mouse.wheel(0, wheel);
+        await page.evaluate(paint);
+        assert.equal(await scrollPosition(page), outerStart, `${label}: wheel at the ${edge} stays inside the preview`);
+      }
+    }
+
     const middle = Math.floor(max / 2);
     await scrollTo(frameDocument, middle);
-    await page.mouse.move(centerX, centerY);
     await page.mouse.wheel(0, Math.min(120, max - middle));
     await assert.doesNotReject(
       frameDocument.waitForFunction((start) => scrollY > start, middle),
@@ -45,18 +59,6 @@ export async function checkDocumentLayoutWheel(page, frame, frameDocument, label
       outerStart,
       `${label}: wheel inside the viewport scrolls only the preview`,
     );
-
-    if (checksEdges) {
-      for (const [position, wheel, edge] of [
-        [0, -850, 'top'],
-        [max, 850, 'bottom'],
-      ]) {
-        await scrollTo(frameDocument, position);
-        await page.mouse.wheel(0, wheel);
-        await page.evaluate(paint);
-        assert.equal(await scrollPosition(page), outerStart, `${label}: wheel at the ${edge} stays inside the preview`);
-      }
-    }
 
     await page.mouse.move(2, centerY);
     await page.mouse.wheel(0, 120);

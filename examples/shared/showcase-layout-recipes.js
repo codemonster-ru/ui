@@ -70,10 +70,21 @@ export async function revealLayoutPreview(content, containScroll = false) {
       if (event.persisted) observe();
     });
   }
+  if (containScroll) {
+    // WebKit can retain the hidden iframe's scroll hit region. Paint the transparent
+    // frame before establishing the boundary, with the placeholder shielding input.
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.setAttribute('data-preview-painting', '');
+    const host = frame.ownerDocument.defaultView;
+    await new Promise((painted) => host.requestAnimationFrame(() => host.requestAnimationFrame(painted)));
+    document.documentElement.setAttribute('data-preview-scroll-contained', '');
+    await new Promise(requestAnimationFrame);
+    frame.removeAttribute('data-preview-painting');
+    frame.removeAttribute('tabindex');
+    frame.removeAttribute('aria-hidden');
+  }
   frame.setAttribute('data-preview-ready', '');
-  // Establish the scroll boundary while the frame is becoming a hit target.
-  // WebKit can retain the hidden iframe's input region if the boundary was set before reveal.
-  if (containScroll) document.documentElement.setAttribute('data-preview-scroll-contained', '');
 }
 
 /** @param {HTMLFormElement | null} form */

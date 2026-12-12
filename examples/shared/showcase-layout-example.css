@@ -306,6 +306,12 @@ html[data-preview-scroll-contained] {
   overscroll-behavior-y: contain;
 }
 
+@media (scripting: enabled) {
+  html:not([data-preview-scroll-contained]):has(.cm-document-layout) body {
+    visibility: hidden;
+  }
+}
+
 @media (scripting: none) {
   html:has(.cm-document-layout) {
     overscroll-behavior-y: contain;

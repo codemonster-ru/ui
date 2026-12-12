@@ -608,6 +608,15 @@
     display: block;
     pointer-events: none;
   }
+
+  .layout-preview__frame[data-preview-painting] {
+    visibility: visible;
+    opacity: 0;
+  }
+
+  .layout-preview__frame[data-preview-painting] + .layout-preview__placeholder {
+    pointer-events: auto;
+  }
 }
 
 #demo-admin-shell .layout-preview__frame {
