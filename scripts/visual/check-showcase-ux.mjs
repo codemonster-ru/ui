@@ -1884,7 +1884,8 @@ async function checkNavigation(page, base, adapter, width) {
   assert(await navigation.isVisible());
   assert.equal(await navigation.locator('details, summary').count(), 0);
   assert.deepEqual(await links.allTextContents(), ['Core', 'Layouts', 'Colors', 'Icons']);
-  assert.equal(await navigation.locator('a.cm-link').count(), await links.count());
+  assert.equal(await navigation.locator('a.showcase-navigation__link').count(), await links.count());
+  assert.equal(await navigation.locator('a.cm-link').count(), 0, `${adapter}: navigation uses app-owned anchors`);
   const tops = await links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
   assert.equal(new Set(tops).size, 1, `${adapter}: navigation links fit on one row`);
   await checkViewport(page, `${adapter} navigation ${width}`);

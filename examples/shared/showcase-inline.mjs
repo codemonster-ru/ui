@@ -1,5 +1,6 @@
 export const modalExamples = new Set(['dialog', 'drawer', 'command-palette']);
 export const skeletonLoadDelay = 900;
+export const showcaseWrappingLabelStyle = 'overflow-wrap: anywhere; white-space: normal';
 
 export function showcaseExamplePrefix(id) {
   return `showcase-${id.toLowerCase().replace(/[^a-z0-9]+/gu, '-')}`;

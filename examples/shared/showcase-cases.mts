@@ -1,3 +1,4 @@
+import { showcaseWrappingLabelStyle } from './showcase-inline.mjs';
 import { showcaseCaseVariants, showcaseVariantValue, tones } from './showcase-matrices.mts';
 import { layoutExamples, columns as warehouseColumns, rows as warehouseRows } from './showcase-layout-data.mts';
 
@@ -196,7 +197,7 @@ function adaptContracts(source: ShowcaseCase[]) {
           slots: {
             default: component('stack', rows, {
               default: [
-                '<h4 class="showcase-invoice-title">Invoice INV-1042</h4>',
+                '<h4 data-showcase-application-content="invoice-title" style="margin:0;font-size:var(--cm-font-size-md);font-weight:var(--cm-font-weight-semibold)">Invoice INV-1042</h4>',
                 '<div>Design subscription</div>',
                 component('inline', undefined, {
                   default: ['<strong>$120.00</strong>', component('badge', { tone: 'success' }, { default: 'Paid' })],
@@ -536,7 +537,7 @@ function adaptContracts(source: ShowcaseCase[]) {
               'button',
               { variant: 'secondary' },
               {
-                default: '<span class="showcase-launcher-label">Keyboard shortcuts</span>',
+                default: `<span data-showcase-application-content="label" style="${showcaseWrappingLabelStyle}">Keyboard shortcuts</span>`,
               },
             ),
           },

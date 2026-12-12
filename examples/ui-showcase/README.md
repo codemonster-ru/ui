@@ -53,8 +53,15 @@ around them. Put sample widths, stacking, and scroll containers on the surroundi
 Use the component's props, attributes, documented CSS custom properties, and events for its
 appearance and behavior. The Colors swatches apply the displayed tokens to ordinary HTML.
 Navigation and icon search and copy are features of the showcase application. Overlay
-examples use an ordinary text element in the public Button label slot to let the
-application's launcher copy wrap at narrow widths and large text sizes.
+launchers and layout switches place a native `span` in the public label slot, with
+`white-space: normal` and `overflow-wrap: anywhere` to wrap application copy. The loading
+invoice caps its native viewport at `22rem` and uses public font tokens on its native heading.
+These elements carry `data-showcase-application-content` in the example source.
+
+The application-state disclosures in Core show how the examples handle form validation,
+menu selection, loading, table data and confirmation. Their links open the corresponding
+Vue, Vanilla, and shared source from the running build. Use the documented props and events
+to compose equivalent behavior. The catalog keeps its local example links within the page.
 
 The resizable **Application recipe** previews on Layouts include application data, CSS, and
 interactions. Open **View recipe source** for the files from the running build, including the

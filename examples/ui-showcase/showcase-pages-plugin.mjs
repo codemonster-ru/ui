@@ -4,7 +4,7 @@ import sources from '../shared/showcase-layout-source.json' with { type: 'json' 
 import pages from '../shared/showcase-pages.json' with { type: 'json' };
 
 const sourceFiles = new Map(
-  [...sources.shared, ...sources.vue].map((path) => [
+  [...sources.shared, ...sources.states, ...sources.vue].map((path) => [
     `recipe-source/${path}.txt`,
     new URL(`../../${path}`, import.meta.url),
   ]),

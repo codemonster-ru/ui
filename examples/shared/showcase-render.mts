@@ -46,8 +46,10 @@ import {
   modalExamples,
   scopeShowcaseAttribute,
   showcaseExamplePrefix,
+  showcaseWrappingLabelStyle,
   skeletonLoadDelay,
 } from './showcase-inline.mjs';
+import { ShowcaseStateExample } from './showcase-layout-source.mts';
 
 const registry = { ...components, ...layouts } as Record<string, unknown>;
 const invalidFieldMessages: Record<string, string> = {
@@ -152,7 +154,11 @@ export function renderShowcaseCanonicalCase(slug: string, id: string, content: V
     h('summary', `Public ${title} example`),
     modalExamples.has(slug)
       ? h(components.CmButton, { 'data-showcase-canonical-open': '', onClick: requestOpen }, () =>
-          h('span', { class: 'showcase-launcher-label' }, `Open ${title}`),
+          h(
+            'span',
+            { 'data-showcase-application-content': 'label', style: showcaseWrappingLabelStyle },
+            `Open ${title}`,
+          ),
         )
       : null,
     h('div', { class: 'showcase-canonical-sample', 'data-showcase-canonical': id }, [content]),
@@ -402,9 +408,11 @@ const Example = defineComponent({
                       () => 'Load invoice',
                     ),
                   ),
-                  h('div', { class: 'showcase-invoice' }, [
-                    h(components.CmCard, { element: 'article', compact: true }, () => render()),
-                  ]),
+                  h(
+                    'div',
+                    { 'data-showcase-application-content': 'invoice-viewport', style: { maxInlineSize: '22rem' } },
+                    [h(components.CmCard, { element: 'article', compact: true }, () => render())],
+                  ),
                 ])
             : render;
     const renderExample = () =>
@@ -463,7 +471,12 @@ const Example = defineComponent({
                     props.open = true;
                   },
                 },
-                () => h('span', { class: 'showcase-launcher-label' }, example.label),
+                () =>
+                  h(
+                    'span',
+                    { 'data-showcase-application-content': 'label', style: showcaseWrappingLabelStyle },
+                    example.label,
+                  ),
               )
             : null,
           renderExample(),
@@ -586,6 +599,7 @@ export function renderShowcasePanel(
             ])
           : null,
       canonical?.(),
+      h(ShowcaseStateExample, { slug, adapter: options.staticPreview ? 'vanilla' : 'vue' }),
     ],
   );
 }

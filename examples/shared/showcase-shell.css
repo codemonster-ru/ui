@@ -282,12 +282,6 @@
   gap: var(--cm-space-2);
 }
 
-/* Application launcher copy fills its available label slot when text is enlarged. */
-.showcase-launcher-label {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
 :is(#demo-alert, #demo-progress-bar) {
   --showcase-variant-width: 16rem;
 }
@@ -369,6 +363,7 @@
   font-size: var(--cm-text-caption-font-size);
   font-weight: var(--cm-text-caption-font-weight);
   line-height: var(--cm-text-caption-line-height);
+  overflow-wrap: anywhere;
 }
 
 .showcase-button-variant[data-button-axis='variant'] {
@@ -424,14 +419,8 @@
   max-inline-size: 14rem;
 }
 
-:is([data-showcase-example='tabs-overflow'], .showcase-invoice) {
+[data-showcase-example='tabs-overflow'] {
   max-inline-size: 22rem;
-}
-
-.showcase-invoice-title {
-  margin: 0;
-  font-size: var(--cm-font-size-md);
-  font-weight: var(--cm-font-weight-semibold);
 }
 
 .showcase-button-variant .showcase-demo {

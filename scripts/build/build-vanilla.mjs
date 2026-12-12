@@ -49,7 +49,7 @@ await Promise.all([
   cp(resolve(source, 'showcase.js'), resolve(output, 'showcase.js')),
   cp(resolve(root, 'examples/shared/showcase-theme.js'), resolve(output, 'showcase-theme.js')),
   cp(resolve(root, 'examples/shared/showcase-navigation.js'), resolve(output, 'showcase-navigation.js')),
-  ...[...sources.shared, ...sources.vanilla].map((path) =>
+  ...[...sources.shared, ...sources.states, ...sources.vanilla].map((path) =>
     cp(resolve(root, path), resolve(output, `recipe-source/${path}.txt`)),
   ),
   buildVanillaShowcase(resolve(root, 'contracts'), output),
