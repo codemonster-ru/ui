@@ -57,18 +57,26 @@ export const ShowcaseStateExample: FunctionalComponent<{ slug: string; adapter: 
 
 export const LayoutRecipe: FunctionalComponent<{ slug: string; adapter: Adapter }> = ({ slug, adapter }, { slots }) => {
   const heading = `recipe-${slug}`;
-  return h('section', { 'data-showcase-recipe': slug, class: 'showcase-layout-recipe', 'aria-labelledby': heading }, [
-    h('p', { id: heading, class: 'showcase-muted' }, [
-      h('strong', 'Application recipe'),
-      ' · Includes application CSS, sample data and interactions.',
-    ]),
-    slots.default?.(),
-    h('details', { class: 'showcase-recipe-source' }, [
-      h('summary', 'View recipe source'),
-      h('ul', [
-        ...(adapter === 'vanilla' ? [sourceLink(adapter, `${slug}.html`, 'Rendered HTML')] : []),
-        ...[...sources.shared, ...sources[adapter]].map((path) => sourceLink(adapter, path)),
+  return h(
+    'section',
+    {
+      'data-showcase-recipe': slug,
+      class: 'showcase-layout-recipe',
+      'aria-labelledby': `component-${slug} ${heading}`,
+    },
+    [
+      h('p', { id: heading, class: 'showcase-muted' }, [
+        h('strong', 'Application recipe'),
+        ' · Includes application CSS, sample data and interactions.',
       ]),
-    ]),
-  ]);
+      slots.default?.(),
+      h('details', { class: 'showcase-recipe-source' }, [
+        h('summary', 'View recipe source'),
+        h('ul', [
+          ...(adapter === 'vanilla' ? [sourceLink(adapter, `${slug}.html`, 'Rendered HTML')] : []),
+          ...[...sources.shared, ...sources[adapter]].map((path) => sourceLink(adapter, path)),
+        ]),
+      ]),
+    ],
+  );
 };

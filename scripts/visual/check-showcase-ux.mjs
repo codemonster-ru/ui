@@ -588,7 +588,7 @@ async function checkFeedbackExamples(page, adapter) {
 }
 
 async function checkDisclosureNavigation(page, adapter) {
-  assert.equal(await page.locator('#demo-menu-bar [aria-expanded="true"]').count(), 0);
+  assert.equal(await page.locator('#demo-menu-bar [data-showcase-example] [aria-expanded="true"]').count(), 0);
   const single = exampleDemo(page, 'accordion-default');
   const account = single.getByRole('button', { name: 'Account' });
   const billing = single.getByRole('button', { name: 'Billing' });
@@ -1823,7 +1823,7 @@ async function checkAuthForm(page, base, adapter) {
 
 async function checkThemePreference(page, base) {
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  const switchers = page.locator('#demo-theme-switch .cm-theme-switch');
+  const switchers = page.locator('#demo-theme-switch [data-showcase-example] .cm-theme-switch');
   await switchers.first().waitFor();
   assert.equal(await switchers.count(), 1);
   const switcher = switchers.first();
