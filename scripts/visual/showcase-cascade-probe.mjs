@@ -180,11 +180,23 @@ export function probeShowcaseCascade({
       const matrix = node.getCTM();
       const viewportMatrix = region.getCTM();
       if (matrix && viewportMatrix) {
-        // CSS table placement can change a deep path's screen-coordinate rounding without
-        // moving anything in the icon. Preserve vector bounds and the local SVG transform.
+        // Measure the vector's local bounds in viewport CSS pixels before applying the
+        // same quantization as HTML boxes. The screen-space DOMRect includes table placement
+        // rounding, which can otherwise make an unchanged SVG appear to change size.
         const { x, y, width, height } = node.getBBox();
-        const { a, b, c, d, e, f } = viewportMatrix.inverse().multiply(matrix);
-        return [x, y, width, height, a, b, c, d, e, f];
+        const points = [
+          [x, y],
+          [x + width, y],
+          [x, y + height],
+          [x + width, y + height],
+        ].map(([x, y]) => new DOMPoint(x, y).matrixTransform(matrix));
+        const xs = points.map(({ x }) => x);
+        const ys = points.map(({ y }) => y);
+        const left = Math.min(...xs);
+        const top = Math.min(...ys);
+        const bounds = { x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+        const { a, b, c, d } = viewportMatrix.inverse().multiply(matrix);
+        return [...box(bounds, { x: viewportMatrix.e, y: viewportMatrix.f }), a, b, c, d];
       }
     }
     return box(node.getBoundingClientRect(), anchor);
