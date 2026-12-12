@@ -307,7 +307,7 @@ html[data-preview-scroll-contained] {
 }
 
 @media (scripting: enabled) {
-  html:not([data-preview-scroll-contained]):has(.cm-document-layout) body {
+  html[data-preview-scroll-painting] body {
     visibility: hidden;
   }
 }

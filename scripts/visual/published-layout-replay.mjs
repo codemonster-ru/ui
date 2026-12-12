@@ -232,6 +232,26 @@ async function setDirection(root, direction) {
   return profile.viewport;
 }
 
+async function checkVanillaDocumentWithoutModule(context, url) {
+  const page = await context.newPage();
+  let moduleBlocked = false;
+  try {
+    await page.route(new URL('layout-example.js', url).href, (route) => {
+      moduleBlocked = true;
+      return route.abort();
+    });
+    const response = await page.goto(url.href, { waitUntil: 'load' });
+    assert(response?.ok(), `Unable to open the Vanilla Document Layout fallback: HTTP ${response?.status()}`);
+    assert(moduleBlocked, 'Vanilla Document Layout fallback must block the published module request');
+    const content = page.locator('.cm-document-layout').getByText(/^Content paragraph 1\./u);
+    const contentVisible = await content.isVisible();
+    assert(contentVisible, 'Vanilla Document Layout content stays visible when its module fails to load');
+    return { moduleBlocked, contentVisible };
+  } finally {
+    await page.close();
+  }
+}
+
 export async function comparePublishedLayout(page, origin, adapter, recipe, profile, actualFrame, control) {
   const url = new URL(
     adapter === 'vue' ? `vue/layout-example.html?layout=${recipe}` : `vanilla/${recipe}.html`,
@@ -280,6 +300,15 @@ export async function comparePublishedLayout(page, origin, adapter, recipe, prof
         changed.count > 0 && changed.sample.some(({ tag, paint }) => tag === 'h1' && paint?.includes('color')),
       restored: restored.count === 0,
     };
+  }
+  if (
+    adapter === 'vanilla' &&
+    recipe === 'document-layout' &&
+    profile.viewport === 'desktop' &&
+    profile.theme === 'light' &&
+    profile.dir === 'ltr'
+  ) {
+    result.moduleFailure = await checkVanillaDocumentWithoutModule(page.context(), url);
   }
   return result;
 }
