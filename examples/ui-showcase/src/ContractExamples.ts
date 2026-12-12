@@ -18,7 +18,7 @@ for (const [path, fixture] of Object.entries(fixtures)) {
   byComponent.set(slug, cases);
 }
 const options = {
-  avatar: new URL('../../vanilla/avatar.png', import.meta.url).href,
+  avatar: new URL('../../../contracts/avatar/fixture.png', import.meta.url).href,
   staticContent: staticShowcaseContent,
 };
 

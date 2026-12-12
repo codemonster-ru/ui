@@ -37,7 +37,7 @@ await Promise.all([
   ...['annabel', 'vueforge'].map((name) =>
     cp(resolve(root, `examples/shared/${name}-logo-icon.svg`), resolve(output, `${name}-logo-icon.svg`)),
   ),
-  cp(resolve(source, 'avatar.png'), resolve(output, 'avatar.png')),
+  cp(resolve(root, 'contracts/avatar/fixture.png'), resolve(output, 'avatar.png')),
   cp(resolve(root, 'examples/shared/showcase-icon-catalog.js'), resolve(output, 'showcase-icon-catalog.js')),
   cp(resolve(root, 'examples/shared/showcase-reference.js'), resolve(output, 'showcase-reference.js')),
   cp(resolve(root, 'examples/shared/showcase-inline.mjs'), resolve(output, 'showcase-inline.mjs')),

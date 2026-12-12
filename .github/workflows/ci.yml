@@ -200,6 +200,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the affected Showcase input graph
+        id: showcase-inputs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE_SHA" HEAD -- packages examples contracts scripts package.json package-lock.json .npmrc .nvmrc .github/workflows/ci.yml; then
+            echo "affected=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -222,7 +238,20 @@ jobs:
           unzip -q "${RUNNER_TEMP}/chrome-for-testing.zip" -d "${RUNNER_TEMP}"
           "${chrome_for_testing_path}" --version
 
+      - name: Install pinned Firefox and WebKit
+        if: steps.showcase-inputs.outputs.affected == 'true'
+        run: npx --no-install playwright install firefox webkit
+
+      - name: Verify Showcase and independent packed consumer parity
+        if: steps.showcase-inputs.outputs.affected == 'true'
+        env:
+          CM_SHOWCASE_PARITY_REPORT: ${{ runner.temp }}/showcase-consumer-parity/report.json
+        run: |
+          chrome_for_testing_path="${RUNNER_TEMP}/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+          SHOWCASE_CHROME="${chrome_for_testing_path}" CM_SHOWCASE_PARITY_PACKED_CHROME="${chrome_for_testing_path}" npm run check:showcase-consumer-parity
+
       - name: Verify cross-platform adapter parity
+        if: steps.showcase-inputs.outputs.affected == 'false'
         run: |
           set -euo pipefail
           chrome_for_testing_path="${RUNNER_TEMP}/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
@@ -255,4 +284,12 @@ jobs:
           path: |
             ${{ runner.temp }}/codemonster-pair-visual.json
             ${{ runner.temp }}/codemonster-cross-platform-vite.log
+          if-no-files-found: ignore
+
+      - name: Upload Showcase consumer parity evidence
+        if: always() && steps.showcase-inputs.outputs.affected == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: codemonster-showcase-consumer-parity
+          path: ${{ runner.temp }}/showcase-consumer-parity
           if-no-files-found: ignore
