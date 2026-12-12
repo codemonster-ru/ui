@@ -88,6 +88,7 @@ const native = computed(() => ({
   rowKey: rowId,
   rowSelectable: props.rowSelectable,
   caption: props.caption,
+  scrollRegionLabel: props.scrollRegionLabel,
   density: props.density,
   striped: props.striped,
   columnDividers: props.columnDividers,

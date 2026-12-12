@@ -13,6 +13,12 @@
       "description": "A path into host records. Vue also accepts a resolver function."
     },
     "caption": { "type": "string", "required": false, "default": "" },
+    "scrollRegionLabel": {
+      "type": "string",
+      "required": false,
+      "default": "",
+      "description": "Accessible name for the opt-in keyboard-focusable scroll viewport."
+    },
     "density": { "type": "enum", "required": false, "default": "default", "values": ["default", "compact"] },
     "striped": { "type": "boolean", "required": false, "default": false },
     "columnDividers": { "type": "boolean", "required": false, "default": false },

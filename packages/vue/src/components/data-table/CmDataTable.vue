@@ -55,6 +55,7 @@ const props = defineProps({
   rows: { type: Array as PropType<readonly Row[]>, default: () => [] },
   rowKey: { type: [String, Function] as PropType<CmDataTableRowKeyResolver<Row>>, default: undefined },
   caption: { type: String, default: '' },
+  scrollRegionLabel: { type: String, default: '' },
   density: {
     type: String as PropType<CmDataTableDensity>,
     default: 'default',
@@ -167,6 +168,7 @@ const slots = defineSlots<{
     | undefined;
 }>();
 const attrs = useAttrs();
+const scrollRegionLabel = computed(() => props.scrollRegionLabel?.trim() || undefined);
 const rawRows = computed(() => props.rowKey !== undefined);
 
 function columnSlot<Region extends 'header' | 'cell'>(region: Region, key: string): `${Region}${string}` {
@@ -823,7 +825,12 @@ useCmHydrated();
     :data-cm-data-table-total-rows="safeTotalRows ?? undefined"
     :data-cm-data-table-selected-count="localSelectedRowIds.length"
   >
-    <div class="cm-data-table__scroll">
+    <div
+      class="cm-data-table__scroll"
+      :role="scrollRegionLabel ? 'region' : undefined"
+      :tabindex="scrollRegionLabel ? 0 : undefined"
+      :aria-label="scrollRegionLabel"
+    >
       <table
         ref="tableRef"
         class="cm-data-table__table"
