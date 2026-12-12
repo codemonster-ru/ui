@@ -50,7 +50,6 @@
 .cm-nav-menu__item--active {
   background: var(--cm-color-interactive-primary-subtle-background);
   color: var(--cm-color-interactive-primary-subtle-foreground);
-  font-weight: var(--cm-font-weight-semibold);
 }
 
 .cm-nav-menu__item--disabled,
@@ -137,7 +136,6 @@
 .cm-nav-menu--pills .cm-nav-menu__node:has(.cm-nav-menu__item--active) > .cm-nav-menu__item--branch:not(:disabled),
 .cm-nav-menu--pills .cm-nav-menu__item--active:not(:disabled, [aria-disabled='true']) {
   color: var(--cm-color-selected-foreground);
-  font-weight: var(--cm-text-label-font-weight);
 }
 
 .cm-nav-menu--pills .cm-nav-menu__item--active:not(:disabled, [aria-disabled='true']) {
@@ -228,7 +226,6 @@
   & .cm-nav-menu__item--active:not(.cm-nav-menu__item--top, :disabled, [aria-disabled='true']) {
     background: var(--cm-nav-menu-nested-selected-background, transparent);
     color: var(--cm-color-selected-foreground);
-    font-weight: var(--cm-text-label-font-weight);
   }
 
   & > .cm-nav-menu__list > .cm-nav-menu__node--expanded:not(:last-child) > .cm-nav-menu__collapse {
