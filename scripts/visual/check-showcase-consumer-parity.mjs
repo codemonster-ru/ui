@@ -446,6 +446,7 @@ async function checkLayoutRecipes(page, adapter, origin, sources, profile) {
       }
     }
     const preview = page.locator(`[data-showcase-recipe="${recipe}"] iframe.layout-preview__frame`);
+    await preview.scrollIntoViewIfNeeded();
     const document = preview.contentFrame();
     const component = document.locator(layoutRecipes[recipe]).first();
     await component.waitFor({ state: 'visible' });
@@ -749,14 +750,24 @@ async function checkEngine(engine, consumer, showcases, privateStyles, publicIco
                   .locator('[data-contrast-foreground][data-contrast-background]')
                   .evaluateAll((samples) =>
                     samples.map((sample) => {
-                      const style = getComputedStyle(sample);
-                      return [
-                        sample.dataset.contrastForeground,
-                        sample.dataset.contrastBackground,
-                        style.getPropertyValue(sample.dataset.contrastForeground).trim(),
-                        style.getPropertyValue(sample.dataset.contrastBackground).trim(),
-                        sample.closest('[data-cm-theme]').dataset.cmTheme,
-                      ];
+                      const { contrastForeground: foreground, contrastBackground: background } = sample.dataset;
+                      const tokens = getComputedStyle(sample);
+                      const probe = document.createElement('span');
+                      probe.style.color = `var(${foreground})`;
+                      probe.style.backgroundColor = `var(${background})`;
+                      sample.append(probe);
+                      try {
+                        const color = getComputedStyle(probe);
+                        return [
+                          foreground,
+                          background,
+                          tokens.getPropertyValue(foreground).trim() ? color.color : '',
+                          tokens.getPropertyValue(background).trim() ? color.backgroundColor : '',
+                          sample.closest('[data-cm-theme]').dataset.cmTheme,
+                        ];
+                      } finally {
+                        probe.remove();
+                      }
                     }),
                   );
                 assert(

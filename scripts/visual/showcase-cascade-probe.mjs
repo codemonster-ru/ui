@@ -108,7 +108,7 @@ export function probeShowcaseCascade({ sourceStyles, properties, inherited, nega
       ? [{ id: regionId(node.closest(candidateSelector)), className: node.getAttribute('class'), properties }]
       : [];
   });
-  const stackingProperties = ['position', 'z-index', 'isolation', 'transform', 'contain', 'will-change'];
+  const stackingProperties = ['z-index', 'isolation', 'transform', 'contain', 'will-change'];
   const overlayAncestors = new Set();
   if (openOverlay) {
     for (const example of activeExamples) {
