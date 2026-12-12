@@ -247,15 +247,15 @@ async function compareInteraction(page, packed, consumer, adapter, profile, cont
   const canonical = await fixture(packed, consumer, adapter, profile, id, { behavior: 'true' });
   const tests = [];
   for (const root of [showcase, canonical]) {
+    const side = root === showcase ? page : packed;
     const trigger = root.locator(target).first();
     const initial = await trigger.getAttribute(attribute);
-    await trigger.click();
+    await trigger.press('Enter');
     const active = await trigger.getAttribute(attribute);
     let hit;
     let cascade;
     if (id !== 'accordion-default' && active === expected) {
       const panelId = await trigger.getAttribute('aria-controls');
-      const side = root === showcase ? page : packed;
       assert(panelId, `${id}: opened control must name its panel`);
       const panel = side.locator(`[id="${panelId}"]`);
       hit = await panel.evaluate((element) => {
@@ -273,8 +273,8 @@ async function compareInteraction(page, packed, consumer, adapter, profile, cont
         });
       }
     }
-    if (id !== 'accordion-default') await trigger.press('Escape');
-    else await trigger.click();
+    if (id !== 'accordion-default') await side.keyboard.press('Escape');
+    else await trigger.press('Enter');
     const restored = await trigger.getAttribute(attribute);
     tests.push({ initial, active, restored, hit, cascade });
   }
@@ -362,7 +362,7 @@ async function compareDataTable(page, packed, consumer, adapter, profile) {
 
 async function checkPublicCssModes(page, consumer) {
   const checks = [];
-  for (const mode of ['linked', 'historical']) {
+  for (const mode of ['linked', 'component', 'historical']) {
     await ready(page, new URL(`${mode}.html`, consumer).href, `#${mode}[data-fixture-ready]`);
     const result = await page.evaluate((mode) => {
       const root = document.getElementById(mode);
@@ -389,9 +389,17 @@ async function checkPublicCssModes(page, consumer) {
     }, mode);
     assert.equal(result.buttonDisplay, 'inline-flex', `${mode}: published Button CSS`);
     assert(Number.parseFloat(result.border) > 0 && Number.parseFloat(result.buttonPadding) > 0, `${mode}: Button box`);
-    assert(Number.parseFloat(result.containerMaxSize) > 0, `${mode}: Layouts container CSS`);
+    if (mode === 'component') {
+      assert.equal(result.containerMaxSize, 'none', 'Button subpath must not include Layouts Container CSS');
+    } else {
+      assert(Number.parseFloat(result.containerMaxSize) > 0, `${mode}: Layouts Container CSS`);
+    }
     assert(result.publicToken, `${mode}: public token stylesheet`);
-    assert.equal(result.completeStyles, mode === 'linked', `${mode}: full CSS must not mask missing historical styles`);
+    assert.equal(
+      result.completeStyles,
+      mode === 'linked',
+      `${mode}: full CSS must stay isolated from the single-component and historical routes`,
+    );
     checks.push(result);
   }
   return checks;

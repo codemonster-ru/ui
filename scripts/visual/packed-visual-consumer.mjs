@@ -207,19 +207,26 @@ export async function preparePackedVisualConsumer(repository, temporary, cases) 
       recursive: true,
     });
   }
+  const cssManifest = JSON.parse(
+    await readFile(join(consumer, 'node_modules', '@codemonster-ru/ui-css/package.json'), 'utf8'),
+  );
+  const buttonCss = cssManifest.exports['./button.css'];
+  assert(buttonCss.startsWith('./dist/'), 'Single-component CSS must use the installed public Button export');
+  const componentLink = `/linked/css/${buttonCss.slice('./dist/'.length)}`;
   const iconManifest = join(consumer, 'icon-catalog.mjs');
   await writeFile(iconManifest, "export { iconNames } from '@codemonster-ru/ui-icons/catalog';\n");
   const { iconNames } = await import(pathToFileURL(iconManifest));
   await writeFile(join(outDir, 'linked/icons.json'), JSON.stringify([...iconNames].sort()));
   const template = await readFile(join(outDir, 'index.html'), 'utf8');
   const service = await serveVisualOutput(outDir, (url) => {
-    if (url.pathname === '/linked.html') {
+    if (url.pathname === '/linked.html' || url.pathname === '/component.html') {
+      const mode = url.pathname === '/linked.html' ? 'linked' : 'component';
+      const css = mode === 'linked' ? ['/linked/css/fonts.css', '/linked/css/styles.css'] : [componentLink];
       return `<!doctype html><html lang="en" data-cm-theme="light"><head><meta charset="utf-8">
         <title>Public stylesheets via link</title>
         <link rel="stylesheet" href="/linked/tokens/tokens.css">
-        <link rel="stylesheet" href="/linked/css/fonts.css">
-        <link rel="stylesheet" href="/linked/css/styles.css"></head>
-        <body><main id="linked" data-fixture-ready>${files.get('button-default')}${files.get('container-default')}</main></body></html>`;
+        ${css.map((path) => `<link rel="stylesheet" href="${path}">`).join('')}</head>
+        <body><main id="${mode}" data-fixture-ready>${files.get('button-default')}${files.get('container-default')}</main></body></html>`;
     }
     if (url.pathname !== '/' || url.searchParams.get('platform') !== 'vanilla') return null;
     const canonicalHtml = files.get(url.searchParams.get('case'));
