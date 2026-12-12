@@ -801,6 +801,7 @@ async function checkExampleInteractions(page, base, adapter) {
   const mask = exampleDemo(page, 'data-table-default--loadingVariant-mask');
   await mask.locator('table[inert]').waitFor();
 
+  const tableGallery = page.locator('#demo-data-table [data-showcase-example]');
   const tableDemo = exampleDemo(page, 'data-table-default');
   await tableDemo.scrollIntoViewIfNeeded();
   const header = tableDemo.getByRole('columnheader', { name: /Name/ });
@@ -816,8 +817,8 @@ async function checkExampleInteractions(page, base, adapter) {
   }
   const clientTable = exampleDemo(page, 'data-table-raw-rows');
   const clientHeader = clientTable.getByRole('columnheader', { name: /Name/ });
-  assert.equal(await page.locator('[data-cm-data-table-sort]').count(), 1, `${adapter}: one sortable preview`);
-  assert.equal(await page.locator('.cm-data-table [aria-sort]').count(), 1);
+  assert.equal(await tableGallery.locator('[data-cm-data-table-sort]').count(), 1, `${adapter}: one sortable preview`);
+  assert.equal(await tableGallery.locator('.cm-data-table [aria-sort]').count(), 1);
   const sortButton = clientHeader.locator('button.cm-button[data-cm-data-table-sort]');
   const sortIcon = sortButton.locator('.cm-data-table__sort-indicator svg:visible');
   assert.equal(await sortButton.count(), 1);
@@ -840,7 +841,7 @@ async function checkExampleInteractions(page, base, adapter) {
   const paginatedTable = exampleDemo(page, 'data-table-pagination');
   const pagination = paginatedTable.getByRole('navigation', { name: 'Table pagination', exact: true });
   await pagination.getByText('Page 1 of 2', { exact: true }).waitFor();
-  assert.equal(await page.locator('.cm-data-table__pagination').count(), 1, `${adapter}: one pagination example`);
+  assert.equal(await tableGallery.locator('.cm-data-table__pagination').count(), 1, `${adapter}: one pagination example`);
   const available = paginatedTable.locator('tbody tr:visible td:nth-child(2)');
   const firstPage = ['24', '0', '7', '31', '16'];
   const secondPage = ['4', '12'];
@@ -871,7 +872,7 @@ async function checkExampleInteractions(page, base, adapter) {
   const selectedRows = selection.locator('.cm-data-table__row--selected');
   const selectedIds = () => selectedRows.evaluateAll((items) => items.map((row) => row.dataset.cmDataTableRow));
   const isMixed = () => selectAll.evaluate((input) => input.indeterminate);
-  assert.equal(await page.locator('[data-cm-data-table-select-all]').count(), 1, `${adapter}: one selection example`);
+  assert.equal(await tableGallery.locator('[data-cm-data-table-select-all]').count(), 1, `${adapter}: one selection example`);
   assert.equal(await selection.locator('.cm-checkbox > .cm-checkbox__input[type="checkbox"]').count(), 4);
   assert(await atlas.isDisabled());
   assert.deepEqual(await selectedIds(), []);
@@ -935,7 +936,7 @@ async function checkExampleInteractions(page, base, adapter) {
   assert(await atlasDetails.isVisible(), `${adapter}: each row owns its details`);
 
   const resizable = exampleDemo(page, 'data-table-resizable');
-  assert.equal(await page.locator('[data-cm-data-table-resize]').count(), 1, `${adapter}: one resize handle`);
+  assert.equal(await tableGallery.locator('[data-cm-data-table-resize]').count(), 1, `${adapter}: one resize handle`);
   assert.equal(await page.locator('#preview-data-table-expansion + #preview-data-table-resizable').count(), 1);
   const handle = resizable.getByRole('separator', { name: 'Resize Name column', exact: true });
   await handle.scrollIntoViewIfNeeded();
