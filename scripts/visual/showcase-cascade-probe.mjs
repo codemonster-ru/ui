@@ -179,10 +179,16 @@ export function probeShowcaseCascade({
       activeExamples.map((region) => {
         const anchor = region.getBoundingClientRect();
         const nodes = regionChildren(region);
+        // An SVG made entirely of vector geometry can inherit a gallery table cell's text
+        // alignment without moving or painting any glyphs. Geometry and paint stay measured.
+        const vectorOnly =
+          references.has(region) && region.localName === 'svg' && !region.querySelector('text, foreignObject');
         const computed = nodes.map((node) => {
           const style = getComputedStyle(node);
           const geometry = node.getClientRects().length ? box(node.getBoundingClientRect(), anchor) : null;
-          const signature = properties.map((key) => style.getPropertyValue(key));
+          const signature = properties.map((key) =>
+            vectorOnly && key === 'text-align' ? '' : style.getPropertyValue(key),
+          );
           const pseudo = [];
           for (const name of ['::before', '::after', '::backdrop']) {
             if (name === '::backdrop' && !node.matches('dialog[open]')) continue;
