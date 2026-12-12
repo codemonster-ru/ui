@@ -247,7 +247,6 @@ jobs:
         if: steps.showcase-inputs.outputs.affected == 'true'
         env:
           CM_SHOWCASE_PARITY_REPORT: ${{ runner.temp }}/showcase-consumer-parity/report.json
-          CM_SHOWCASE_PARITY_BROWSER_CONCURRENCY: 2
         run: |
           chrome_for_testing_path="${RUNNER_TEMP}/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
           SHOWCASE_CHROME="${chrome_for_testing_path}" CM_SHOWCASE_PARITY_PACKED_CHROME="${chrome_for_testing_path}" /usr/bin/time -lp npm run check:showcase-consumer-parity

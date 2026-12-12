@@ -31,8 +31,6 @@ const output = resolve(process.env.CM_SHOWCASE_PARITY_REPORT || 'artifacts/showc
 const artifactDirectory = resolve(process.env.CM_SHOWCASE_PARITY_ARTIFACTS || dirname(output));
 const engines = { chromium, firefox, webkit };
 const selectedEngines = process.env.SHOWCASE_BROWSER ? [process.env.SHOWCASE_BROWSER] : Object.keys(engines);
-const browserConcurrency = Number(process.env.CM_SHOWCASE_PARITY_BROWSER_CONCURRENCY ?? 1);
-assert([1, 2].includes(browserConcurrency), 'Run one or two live browser engines at a time.');
 assert(
   selectedEngines.every((engine) => Object.hasOwn(engines, engine)),
   'Choose chromium, firefox, or webkit.',
@@ -41,7 +39,7 @@ const { cases, errors } = collectComponentCases(join(repository, 'contracts'));
 assert.deepEqual(errors, []);
 const temporary = await mkdtemp(join(tmpdir(), 'cm-showcase-consumer-'));
 const start = performance.now();
-const reports = { browserConcurrency, timingsMs: {}, engines: [], findings: [] };
+const reports = { timingsMs: {}, engines: [], findings: [] };
 const services = [];
 
 const prioritySlugs = new Set([
@@ -1040,21 +1038,11 @@ try {
   services.push(recipeReplay);
   reports.publishedRecipeSources = recipeReplay.sources;
   await timed('liveBrowsers', async () => {
-    let rejected;
-    for (let index = 0; index < selectedEngines.length; index += browserConcurrency) {
-      const outcomes = await Promise.allSettled(
-        selectedEngines
-          .slice(index, index + browserConcurrency)
-          .map((engine) =>
-            timed(engine, () =>
-              checkEngine(engine, consumer.url, showcases, recipeReplay.url, privateStyles, publicIcons),
-            ),
-          ),
+    for (const engine of selectedEngines) {
+      await timed(engine, () =>
+        checkEngine(engine, consumer.url, showcases, recipeReplay.url, privateStyles, publicIcons),
       );
-      rejected ??= outcomes.find(({ status }) => status === 'rejected');
     }
-    reports.engines.sort((a, b) => selectedEngines.indexOf(a.name) - selectedEngines.indexOf(b.name));
-    if (rejected) throw rejected.reason;
   });
   if (reports.findings.length) process.exitCode = 1;
 } catch (error) {
