@@ -30,6 +30,8 @@ const output = resolve(process.env.CM_SHOWCASE_PARITY_REPORT || 'artifacts/showc
 const artifactDirectory = resolve(process.env.CM_SHOWCASE_PARITY_ARTIFACTS || dirname(output));
 const engines = { chromium, firefox, webkit };
 const selectedEngines = process.env.SHOWCASE_BROWSER ? [process.env.SHOWCASE_BROWSER] : Object.keys(engines);
+const browserConcurrency = Number(process.env.CM_SHOWCASE_PARITY_BROWSER_CONCURRENCY ?? 1);
+assert([1, 2].includes(browserConcurrency), 'Run one or two live browser engines at a time.');
 assert(
   selectedEngines.every((engine) => Object.hasOwn(engines, engine)),
   'Choose chromium, firefox, or webkit.',
@@ -38,7 +40,7 @@ const { cases, errors } = collectComponentCases(join(repository, 'contracts'));
 assert.deepEqual(errors, []);
 const temporary = await mkdtemp(join(tmpdir(), 'cm-showcase-consumer-'));
 const start = performance.now();
-const reports = { timingsMs: {}, engines: [], findings: [] };
+const reports = { browserConcurrency, timingsMs: {}, engines: [], findings: [] };
 const services = [];
 
 const prioritySlugs = new Set([
@@ -73,12 +75,12 @@ const interactionCases = [
   { id: 'popover-default', target: '.cm-popover__trigger', attribute: 'aria-expanded', expected: 'true' },
 ];
 
-async function timed(name, action) {
+async function timed(name, action, timings = reports.timingsMs) {
   const started = performance.now();
   try {
     return await action();
   } finally {
-    reports.timingsMs[name] = Math.round(performance.now() - started);
+    timings[name] = (timings[name] ?? 0) + Math.round(performance.now() - started);
   }
 }
 
@@ -143,8 +145,8 @@ async function fixture(page, consumer, adapter, profile, id, extra = {}) {
   return page.locator('#visual-root');
 }
 
-async function mirrorPlacement(source, target) {
-  const layout = await source.evaluate(async (region) => {
+function readPlacement(source) {
+  return source.evaluate(async (region) => {
     region.scrollIntoView({ block: 'start', inline: 'nearest' });
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const computed = getComputedStyle(region);
@@ -157,7 +159,10 @@ async function mirrorPlacement(source, target) {
     const { x, y, width } = region.getBoundingClientRect();
     return { wrapper: { ...wrapper, width: `${width}px` }, x, y };
   });
-  await target.evaluate(async (region, { wrapper, x, y }) => {
+}
+
+function applyPlacement(target, layout) {
+  return target.evaluate(async (region, { wrapper, x, y }) => {
     region.classList.remove('cm-visual-adapter-root');
     for (const [name, value] of Object.entries(wrapper)) region.style.setProperty(name, value);
     // Body margins position the fixture in viewport coordinates without making the fixture a
@@ -194,8 +199,11 @@ async function compareDirect(page, packed, consumer, adapter, profile, id, pixel
   const example = page.locator(`[data-showcase-canonical="${id}"]`);
   const rendered = example.locator(':scope > :not(template)').first();
   assert(await rendered.count(), `Missing Showcase region for matched case ${id}`);
-  const canonical = await fixture(packed, consumer, adapter, profile, id, { comparison: 'true' });
-  await mirrorPlacement(example, canonical);
+  const [canonical, placement] = await Promise.all([
+    fixture(packed, consumer, adapter, profile, id, { comparison: 'true' }),
+    readPlacement(example),
+  ]);
+  await applyPlacement(canonical, placement);
   if (changePacked) await changePacked(canonical);
   const packaged = canonical.locator(':scope > :not(template)').first();
   await Promise.all([page.mouse.move(1, 1), packed.mouse.move(1, 1)]);
@@ -595,7 +603,7 @@ async function compareTheme(page, packed, consumer, adapter, profile) {
   return { recipe: 'theme-switch', expected, themes, passed: themes.every((theme) => theme === expected) };
 }
 
-async function negativeControls(page, packed, consumer, adapter, profile, privateStyles) {
+async function negativeControls(page, packed, consumer, adapter, profile, privateStyles, engine) {
   const mutation = await page.evaluate(probeShowcaseCascade, {
     sourceStyles: privateStyles,
     properties: measuredProperties,
@@ -613,7 +621,7 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
     adapter,
     profile,
     'button-default',
-    'negative-painted-button',
+    `${engine}-negative-painted-button`,
     (root) =>
       root.locator('.cm-button').evaluate((button) => {
         button.style.backgroundColor = 'magenta';
@@ -665,7 +673,8 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
   const browser = await engines[engine].launch({
     executablePath: engine === 'chromium' ? process.env.SHOWCASE_CHROME || undefined : undefined,
   });
-  const result = { name: engine, version: browser.version(), measurements: [], warnings: [] };
+  const result = { name: engine, version: browser.version(), measurements: [], warnings: [], timingsMs: {} };
+  const measure = (stage, action) => timed(stage, action, result.timingsMs);
   reports.engines.push(result);
   const disclosedSources = new Set();
   try {
@@ -724,14 +733,16 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
               page.on('console', collectConsole);
               packed.on('console', collectConsole);
               try {
-                await ready(page, origin, '[data-showcase-example]');
+                await measure('openCore', () => ready(page, origin, '[data-showcase-example]'));
                 const selected = await page.locator('html').getAttribute('data-cm-theme');
                 assert.equal(selected, theme, 'Showcase did not use the measured theme');
-                row.core = await page.evaluate(probeShowcaseCascade, {
-                  sourceStyles: privateStyles,
-                  properties: measuredProperties,
-                  inherited: inheritedProperties,
-                });
+                row.core = await measure('coreCascade', () =>
+                  page.evaluate(probeShowcaseCascade, {
+                    sourceStyles: privateStyles,
+                    properties: measuredProperties,
+                    inherited: inheritedProperties,
+                  }),
+                );
                 assert(row.core.compared.length > 200, 'Showcase core example inventory is incomplete');
                 row.direct = [];
                 const observed = new Set();
@@ -768,7 +779,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                     }
                   }
                 };
-                await compareCatalogue();
+                await measure('directComponents', compareCatalogue);
                 if (dir === 'ltr' && name === 'desktop') {
                   row.buttonStates = await checkButtonStates(page, privateStyles);
                   row.interactions = [];
@@ -783,7 +794,15 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                     row.interactions.push({ id: 'data-table-raw-rows', error: error.message, passed: false });
                   }
                   if (theme === 'light' && adapter === 'vue') {
-                    row.controls = await negativeControls(page, packed, consumer, adapter, profile, privateStyles);
+                    row.controls = await negativeControls(
+                      page,
+                      packed,
+                      consumer,
+                      adapter,
+                      profile,
+                      privateStyles,
+                      engine,
+                    );
                     row.cssModes = await checkPublicCssModes(packed, consumer);
                   }
                   row.documentedRecipes = [];
@@ -796,23 +815,21 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                   }
                 }
                 await Promise.all([page, packed].map((target) => target.addInitScript(initializeRecipeDirection, dir)));
-                await ready(page, new URL('layouts/', origin).href, 'iframe.layout-preview__frame');
-                await compareCatalogue();
-                row.layouts = await page.evaluate(probeShowcaseCascade, {
-                  sourceStyles: privateStyles,
-                  properties: measuredProperties,
-                  inherited: inheritedProperties,
-                });
+                await measure('openLayouts', () =>
+                  ready(page, new URL('layouts/', origin).href, 'iframe.layout-preview__frame'),
+                );
+                await measure('directComponents', compareCatalogue);
+                row.layouts = await measure('layoutCascade', () =>
+                  page.evaluate(probeShowcaseCascade, {
+                    sourceStyles: privateStyles,
+                    properties: measuredProperties,
+                    inherited: inheritedProperties,
+                  }),
+                );
                 const outerViewport = packed.viewportSize();
                 try {
-                  row.recipes = await checkLayoutRecipes(
-                    page,
-                    packed,
-                    replayOrigin,
-                    adapter,
-                    origin,
-                    disclosedSources,
-                    profile,
+                  row.recipes = await measure('layoutRecipes', () =>
+                    checkLayoutRecipes(page, packed, replayOrigin, adapter, origin, disclosedSources, profile),
                   );
                 } finally {
                   await packed.setViewportSize(outerViewport);
@@ -884,7 +901,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                   'Showcase color reference must agree with installed public CSS',
                 );
                 await ready(page, new URL('icons/', origin).href, '[data-icon-name]');
-                await compareCatalogue();
+                await measure('directComponents', compareCatalogue);
                 row.iconNames = await page.locator('[data-icon-name]').evaluateAll((entries) =>
                   entries.map((entry) => ({
                     name: entry.dataset.iconName,
@@ -902,7 +919,9 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                   publicIcons,
                   'Installed public icon names',
                 );
-                row.icons = await checkReferenceCascade(page, privateStyles, iconComponents, Boolean(row.controls));
+                row.icons = await measure('iconCascade', () =>
+                  checkReferenceCascade(page, privateStyles, iconComponents, Boolean(row.controls)),
+                );
                 row.catalogue = {
                   matched: [...observed].sort(),
                   missing: knownSlugs.filter((slug) => !observed.has(slug)),
@@ -1015,11 +1034,23 @@ try {
   );
   services.push(recipeReplay);
   reports.publishedRecipeSources = recipeReplay.sources;
-  for (const engine of selectedEngines) {
-    await timed(engine, () =>
-      checkEngine(engine, consumer.url, showcases, recipeReplay.url, privateStyles, publicIcons),
-    );
-  }
+  await timed('liveBrowsers', async () => {
+    let rejected;
+    for (let index = 0; index < selectedEngines.length; index += browserConcurrency) {
+      const outcomes = await Promise.allSettled(
+        selectedEngines
+          .slice(index, index + browserConcurrency)
+          .map((engine) =>
+            timed(engine, () =>
+              checkEngine(engine, consumer.url, showcases, recipeReplay.url, privateStyles, publicIcons),
+            ),
+          ),
+      );
+      rejected ??= outcomes.find(({ status }) => status === 'rejected');
+    }
+    reports.engines.sort((a, b) => selectedEngines.indexOf(a.name) - selectedEngines.indexOf(b.name));
+    if (rejected) throw rejected.reason;
+  });
   if (reports.findings.length) process.exitCode = 1;
 } catch (error) {
   reports.error = error.stack;

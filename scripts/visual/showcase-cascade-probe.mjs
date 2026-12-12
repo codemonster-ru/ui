@@ -110,7 +110,14 @@ export function probeShowcaseCascade({
     }
     return [...new Set(nodes)];
   }
-  const protectedChildren = new Set(activeExamples.flatMap(regionChildren));
+  // The before and after captures change CSS declarations without changing this DOM membership.
+  const registeredRegions = activeExamples.map((region) => ({
+    region,
+    nodes: regionChildren(region),
+    // Text alignment inherited by a vector-only icon does not move or paint any glyphs.
+    vectorOnly: references.has(region) && region.localName === 'svg' && !region.querySelector('text, foreignObject'),
+  }));
+  const protectedChildren = new Set(registeredRegions.flatMap(({ nodes }) => nodes));
   // Published gallery variants use props, data and the canonical markup. Reject direct paint
   // declarations on their library elements. Native slot content and library sizing/position
   // properties have separate ownership and retain their inline values.
@@ -204,13 +211,8 @@ export function probeShowcaseCascade({
 
   const snapshot = () =>
     new Map(
-      activeExamples.map((region) => {
+      registeredRegions.map(({ region, nodes, vectorOnly }) => {
         const anchor = region.getBoundingClientRect();
-        const nodes = regionChildren(region);
-        // An SVG made entirely of vector geometry can inherit a gallery table cell's text
-        // alignment without moving or painting any glyphs. Geometry and paint stay measured.
-        const vectorOnly =
-          references.has(region) && region.localName === 'svg' && !region.querySelector('text, foreignObject');
         const computed = nodes.map((node) => {
           const style = getComputedStyle(node);
           const geometry = geometryOf(node, region, anchor, vectorOnly);
