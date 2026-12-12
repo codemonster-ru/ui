@@ -577,12 +577,21 @@ async function compareConfirm(page, packed, consumer, adapter, profile) {
     await dialog.getByRole('button', { name: 'Archive', exact: true }).press('Enter');
     await dialog.waitFor({ state: 'hidden' });
     const restored = await launcher.evaluate((node) => node === document.activeElement);
-    checks.push({ focused, restored });
+    // WebKit can activate a button with the pointer without giving it DOM focus.
+    await launcher.evaluate((node) => node.blur());
+    await launcher.click();
+    await dialog.waitFor({ state: 'visible' });
+    await dialog.getByRole('button', { name: 'Keep project', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    const restoredAfterPointer = await launcher.evaluate((node) => node === document.activeElement);
+    checks.push({ focused, restored, restoredAfterPointer });
   }
   return {
     recipe: 'confirm-dialog',
     checks,
-    passed: checks.every(({ focused, restored }) => focused === 'Archive' && restored),
+    passed: checks.every(
+      ({ focused, restored, restoredAfterPointer }) => focused === 'Archive' && restored && restoredAfterPointer,
+    ),
   };
 }
 

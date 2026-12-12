@@ -23,7 +23,16 @@ if (query.get('platform') === 'vue') {
   const open = ref(false);
   createApp({
     render: () => [
-      h(CmButton, { onClick: () => (open.value = true) }, () => 'Custom confirm'),
+      h(
+        CmButton,
+        {
+          onClick: ({ currentTarget }: MouseEvent) => {
+            (currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+            open.value = true;
+          },
+        },
+        () => 'Custom confirm',
+      ),
       h(CmConfirmDialog, { ...props, open: open.value, 'onUpdate:open': (value: boolean) => (open.value = value) }),
     ],
   }).mount(root);
@@ -46,9 +55,11 @@ if (query.get('platform') === 'vue') {
   `;
   new CmRuntime().register('dialog', createCmDialogController).start(root);
   const dialog = root.querySelector('dialog')!;
-  root
-    .querySelector('button')!
-    .addEventListener('click', () => dialog.dispatchEvent(new CustomEvent('cm:dialog-open-request')));
+  const opener = root.querySelector('button')!;
+  opener.addEventListener('click', () => {
+    opener.focus({ preventScroll: true });
+    dialog.dispatchEvent(new CustomEvent('cm:dialog-open-request'));
+  });
   dialog
     .querySelector('[data-confirm]')!
     .addEventListener('click', () => dialog.dispatchEvent(new CustomEvent('cm:dialog-close-request')));

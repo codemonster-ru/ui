@@ -41,7 +41,8 @@ const states = reactive<Record<string, { open: boolean; loading: boolean }>>(
 );
 const lastResult = ref('');
 
-function open(sample: Scenario) {
+function open(sample: Scenario, event: MouseEvent) {
+  (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
   Object.assign(states[sample.id], { open: true, loading: sample.props?.loading ?? false });
 }
 
@@ -75,7 +76,7 @@ async function finishLoading(id: string, event: MouseEvent) {
           variant="secondary"
           :aria-label="`${sample.label} (Confirm Dialog)`"
           :data-showcase-open="staticPreview ? '' : undefined"
-          @click="open(sample)"
+          @click="open(sample, $event)"
         >
           <span data-showcase-application-content="label" :style="showcaseWrappingLabelStyle">{{ sample.label }}</span>
         </CmButton>
