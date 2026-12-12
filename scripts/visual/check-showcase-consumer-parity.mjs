@@ -314,11 +314,25 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
   const visual = (differingPixels(before, after).count ?? 0) > 0;
   const trigger = page.locator('[data-showcase-example="accordion-default"] .cm-accordion__trigger').first();
   await trigger.evaluate((el) =>
-    el.addEventListener('click', (event) => event.stopImmediatePropagation(), { capture: true }),
+    el.addEventListener('click', (event) => event.stopImmediatePropagation(), { capture: true, once: true }),
   );
   await trigger.click();
   const behavior = (await trigger.getAttribute('aria-expanded')) === 'false';
-  return { inherited, geometry, visual, behavior };
+  const canonical = await fixture(packed, consumer, adapter, profile, 'button-default');
+  const missingPublicCss = await canonical.locator('.cm-button').evaluate((control) => {
+    const before = getComputedStyle(control).borderTopWidth;
+    const sheet = [...document.styleSheets].find((candidate) =>
+      [...candidate.cssRules].some((rule) => rule.cssText.includes('.cm-button')),
+    );
+    if (!sheet) return false;
+    sheet.disabled = true;
+    try {
+      return getComputedStyle(control).borderTopWidth !== before;
+    } finally {
+      sheet.disabled = false;
+    }
+  });
+  return { inherited, geometry, visual, behavior, missingPublicCss };
 }
 
 async function checkEngine(engine, consumer, showcases, privateStyles) {
@@ -363,7 +377,20 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
               console.log(`[showcase-consumer-parity] ${identity}`);
               const pageErrors = [];
               const collectWarning = (error) => pageErrors.push(error.message);
+              const collectConsole = (message) => {
+                if (['warning', 'error'].includes(message.type())) {
+                  result.warnings.push({
+                    identity,
+                    type: message.type(),
+                    warning: message.text(),
+                    location: message.location(),
+                  });
+                }
+              };
               page.on('pageerror', collectWarning);
+              packed.on('pageerror', collectWarning);
+              page.on('console', collectConsole);
+              packed.on('console', collectConsole);
               try {
                 await ready(page, origin, '[data-showcase-example]');
                 const selected = await page.locator('html').getAttribute('data-cm-theme');
@@ -415,6 +442,9 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                   for (const contract of interactionCases) {
                     row.interactions.push(await compareInteraction(page, packed, consumer, adapter, profile, contract));
                   }
+                  if (theme === 'light' && adapter === 'vue') {
+                    row.controls = await negativeControls(page, packed, consumer, adapter, profile, privateStyles);
+                  }
                   row.documentedRecipes = [];
                   for (const recipe of [compareConfirm, compareTheme]) {
                     try {
@@ -422,9 +452,6 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                     } catch (error) {
                       row.documentedRecipes.push({ recipe: recipe.name, error: error.message, passed: false });
                     }
-                  }
-                  if (theme === 'light' && adapter === 'vue') {
-                    row.controls = await negativeControls(page, packed, consumer, adapter, profile, privateStyles);
                   }
                 }
                 await ready(page, new URL('layouts/', origin).href, 'iframe.layout-preview__frame');
@@ -451,6 +478,24 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                   0,
                   'Public component examples cannot be inside an application recipe',
                 );
+                await ready(page, new URL('colors/', origin).href, '#contrast-matrix');
+                row.colors = await page
+                  .locator('[data-contrast-foreground][data-contrast-background]')
+                  .evaluateAll((samples) =>
+                    samples.map((sample) => {
+                      const style = getComputedStyle(sample);
+                      return [
+                        sample.dataset.contrastForeground,
+                        sample.dataset.contrastBackground,
+                        style.getPropertyValue(sample.dataset.contrastForeground).trim(),
+                        style.getPropertyValue(sample.dataset.contrastBackground).trim(),
+                      ];
+                    }),
+                  );
+                assert(
+                  row.colors.length > 0 && row.colors.every(([, , foreground, background]) => foreground && background),
+                  'Showcase color-reference samples must resolve public token values',
+                );
                 await ready(page, new URL('icons/', origin).href, '[data-icon-name]');
                 await compareCatalogue();
                 row.icons = await page.evaluate(probeShowcaseCascade, {
@@ -466,10 +511,21 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                 row.error = error.message;
               } finally {
                 page.off('pageerror', collectWarning);
-                for (const warning of new Set(pageErrors)) result.warnings.push({ identity, warning });
+                packed.off('pageerror', collectWarning);
+                page.off('console', collectConsole);
+                packed.off('console', collectConsole);
+                for (const warning of new Set(pageErrors))
+                  result.warnings.push({ identity, type: 'pageerror', warning });
+                row.pageErrors = [...new Set(pageErrors)].filter(
+                  (error) =>
+                    !/^ResizeObserver loop (?:limit exceeded|completed with undelivered notifications)\.?$/u.test(
+                      error,
+                    ),
+                );
               }
               if (
                 row.error ||
+                row.pageErrors?.length ||
                 row.core?.mismatches.length ||
                 row.layouts?.mismatches.length ||
                 row.icons?.mismatches.length ||
@@ -478,6 +534,7 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                   ({ mismatches, pixels, error }) => error || mismatches.length || pixels?.count || pixels?.sizes,
                 ) ||
                 row.interactions?.some(({ passed }) => !passed) ||
+                row.documentedRecipes?.some(({ passed }) => !passed) ||
                 (row.controls && Object.values(row.controls).some((observed) => !observed))
               ) {
                 reports.findings.push(identity);
@@ -556,6 +613,7 @@ try {
   if (reports.findings.length) process.exitCode = 1;
 } catch (error) {
   reports.error = error.stack;
+  reports.findings.push('setup');
   console.error(error);
   process.exitCode = 1;
 } finally {
