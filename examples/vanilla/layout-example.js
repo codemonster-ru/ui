@@ -157,4 +157,7 @@ if (form) {
   });
 }
 
-void revealLayoutPreview(setup ?? root.querySelector('.layout-example__warehouse, .cm-auth-layout, .cm-error-layout'));
+void revealLayoutPreview(
+  setup ?? root.querySelector('.layout-example__warehouse, .cm-auth-layout, .cm-error-layout'),
+  slug === 'document-layout',
+);

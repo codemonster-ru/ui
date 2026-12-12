@@ -1,5 +1,75 @@
 import assert from 'node:assert/strict';
 
+const scrollTo = (target, top) =>
+  target.evaluate(async (value) => {
+    window.scrollTo({ top: value, behavior: 'instant' });
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  }, top);
+
+export async function checkDocumentLayoutWheel(page, frame, frameDocument, label) {
+  await frame.and(page.locator('[data-preview-ready]')).waitFor({ state: 'visible' });
+  await frame.scrollIntoViewIfNeeded();
+  assert.notEqual(await frame.getAttribute('aria-hidden'), 'true', `${label}: a ready preview is exposed`);
+  assert.notEqual(await frame.getAttribute('tabindex'), '-1', `${label}: a ready preview restores keyboard navigation`);
+
+  const paint = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const scrollPosition = (target) => target.evaluate(() => scrollY);
+  // Playwright's Firefox wheel input bypasses the compositor that applies overscroll-behavior.
+  const checksEdges = page.context().browser().browserType().name() !== 'firefox';
+  const { max, boundary } = await frameDocument.evaluate(() => ({
+    max: document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight,
+    boundary: getComputedStyle(document.documentElement).overscrollBehaviorY,
+  }));
+  assert.equal(boundary, 'contain', `${label}: preview contains vertical scroll at its edges`);
+  assert(max > 0, `${label}: preview has its own vertical scroll`);
+  const outerStart = await scrollPosition(page);
+  const { x, y, width, height } = await frame.boundingBox();
+  const centerY = y + height / 2;
+  const centerX = x + width / 2;
+  assert(
+    await frame.evaluate((element, point) => document.elementFromPoint(...point) === element, [centerX, centerY]),
+    `${label}: the visible iframe receives wheel input at its center`,
+  );
+
+  try {
+    await page.mouse.move(centerX, centerY);
+    if (checksEdges) {
+      for (const [position, wheel, edge] of [
+        [max, 850, 'bottom'],
+        [0, -850, 'top'],
+      ]) {
+        await scrollTo(frameDocument, position);
+        await page.mouse.wheel(0, wheel);
+        await page.evaluate(paint);
+        assert.equal(await scrollPosition(page), outerStart, `${label}: wheel at the ${edge} stays inside the preview`);
+      }
+    }
+
+    const middle = Math.floor(max / 2);
+    await scrollTo(frameDocument, middle);
+    await page.mouse.wheel(0, Math.min(120, max - middle));
+    await assert.doesNotReject(
+      frameDocument.waitForFunction((start) => scrollY > start, middle),
+      `${label}: wheel input inside the scroll range advances the preview`,
+    );
+    await page.evaluate(paint);
+    assert.equal(
+      await scrollPosition(page),
+      outerStart,
+      `${label}: wheel inside the viewport scrolls only the preview`,
+    );
+
+    await page.mouse.move(2, centerY);
+    await page.mouse.wheel(0, 120);
+    await page.waitForFunction((start) => scrollY > start, outerStart);
+  } finally {
+    await scrollTo(frameDocument, 0);
+    await scrollTo(page, outerStart);
+  }
+  return { scrollsPreview: true, scrollsPage: true, containedEdges: checksEdges ? ['top', 'bottom'] : [] };
+}
+
 export async function checkDocumentLayout(page, base, adapter, theme) {
   const label = `${adapter} ${theme} Document Layout`;
   const align = (actual, expected, description) =>
@@ -30,42 +100,13 @@ export async function checkDocumentLayout(page, base, adapter, theme) {
       });
       return { ...Object.fromEntries(regions), viewport: document.documentElement.clientWidth, root: bounds(root) };
     });
-  const scrollTo = (top) =>
-    frameDocument.evaluate(async (value) => {
-      window.scrollTo({ top: value, behavior: 'instant' });
-      await new Promise(requestAnimationFrame);
-      await new Promise(requestAnimationFrame);
-    }, top);
+  const scrollFrameTo = (top) => scrollTo(frameDocument, top);
 
   await preview.locator(`html[data-cm-theme="${theme}"]`).waitFor({ state: 'attached' });
   await region('main-body')
     .getByText(/^Content paragraph 1\./u)
     .waitFor();
-  assert.equal(
-    await frameDocument.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY),
-    'contain',
-    `${label}: preview contains vertical scroll at its edges`,
-  );
-  // Playwright's Firefox wheel input bypasses the compositor that applies overscroll-behavior.
-  if (page.context().browser().browserType().name() !== 'firefox') {
-    await scrollTo(Number.MAX_SAFE_INTEGER);
-    assert((await frameDocument.evaluate(() => scrollY)) > 0, `${label}: preview has its own vertical scroll`);
-    const outerScroll = await page.evaluate(() => scrollY);
-    const { x, y, width, height } = await frame.boundingBox();
-    const centerY = y + height / 2;
-    await page.mouse.move(x + width / 2, centerY);
-    await page.mouse.wheel(0, 850);
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.equal(
-      await page.evaluate(() => scrollY),
-      outerScroll,
-      `${label}: wheel at the bottom stays inside the preview`,
-    );
-    await page.mouse.move(2, centerY);
-    await page.mouse.wheel(0, 120);
-    await page.waitForFunction((top) => scrollY > top, outerScroll);
-    await scrollTo(0);
-  }
+  await checkDocumentLayoutWheel(page, frame, frameDocument, label);
 
   const timeOrigin = await frameDocument.evaluate(() => performance.timeOrigin);
   assert.equal(await tab('Content').getAttribute('aria-selected'), 'true', `${label}: starts in Content`);
@@ -203,7 +244,7 @@ export async function checkDocumentLayout(page, base, adapter, theme) {
   }
 
   await toggle('Sticky sidebar');
-  await scrollTo(300);
+  await scrollFrameTo(300);
   const sidebarOnly = await dimensions();
   assert(sidebarOnly.header.bottom < 0 && sidebarOnly.subheader.bottom < 0, `${label}: static bars scroll away`);
   assert(sidebarOnly['content-subheader'].bottom < 0, `${label}: static content subheader scrolls away`);
@@ -212,13 +253,13 @@ export async function checkDocumentLayout(page, base, adapter, theme) {
   assert((await railTop('aside')) < 0, `${label}: aside scrolls when only sidebar is sticky`);
   await toggle('Sticky sidebar');
   await toggle('Sticky aside');
-  await scrollTo(300);
+  await scrollFrameTo(300);
   assert((await railTop('sidebar')) < 0, `${label}: sidebar scrolls when only aside is sticky`);
   align(await railTop('aside'), 0, 'sticky aside starts at the viewport with static bars');
 
   await toggle('Sticky sidebar');
   await toggle('Sticky header');
-  await scrollTo(300);
+  await scrollFrameTo(300);
   const sticky = await dimensions();
   align(sticky.header.top, 0, 'header sticks to the top of the preview');
   align(sticky.subheader.top, sticky.header.bottom, 'subheader clears the sticky header');
@@ -260,12 +301,12 @@ export async function checkDocumentLayout(page, base, adapter, theme) {
 
   await toggle('Subheader');
   await region('subheader').waitFor({ state: 'hidden' });
-  await scrollTo(300);
+  await scrollFrameTo(300);
   const headerOnly = await dimensions();
   align(headerOnly['content-subheader'].top, headerOnly.header.bottom, 'removing subheader updates the article offset');
   align(await railTop('sidebar'), headerOnly.header.bottom, 'removing subheader updates the sidebar offset');
   align(await railTop('aside'), headerOnly.header.bottom, 'removing subheader updates the aside offset');
-  await scrollTo(await frameDocument.evaluate(() => document.documentElement.scrollHeight));
+  await scrollFrameTo(await frameDocument.evaluate(() => document.documentElement.scrollHeight));
   const footer = await dimensions();
   align(footer.footer.bottom, await frameDocument.evaluate(() => innerHeight), 'the footer is reachable');
   assert(footer.sidebar.bottom <= footer.footer.top + 1 && footer.aside.bottom <= footer.footer.top + 1);
@@ -280,7 +321,7 @@ export async function checkDocumentLayout(page, base, adapter, theme) {
   ])
     await toggle(name);
   await region('content-subheader').waitFor({ state: 'hidden' });
-  await scrollTo(300);
+  await scrollFrameTo(300);
   assert((await railTop('sidebar')) < 0 && (await railTop('aside')) < 0, `${label}: toggles restore natural scrolling`);
   assert.notEqual((await appearance('main'))[0], transparent, `${label}: disabling Plain columns restores the surface`);
   assert((await notches()).flat().every(({ content }) => content === 'none' || content === 'normal'));

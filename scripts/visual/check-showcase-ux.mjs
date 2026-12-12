@@ -373,6 +373,9 @@ async function checkPopoverExamples(page, adapter) {
   ]) {
     const sample = exampleDemo(page, `popover-default${suffix}`);
     const trigger = sample.getByRole('button', { name: 'Shortcuts' });
+    if (page.viewportSize().width >= 1440) {
+      await trigger.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    }
     await trigger.click();
     const popover = sample.getByRole('dialog');
     await popover.getByText('Press S to save.', { exact: true }).waitFor();
@@ -437,15 +440,18 @@ async function checkCorePopupLayers(page, adapter) {
       const sample = exampleDemo(page, id);
       const trigger = sample.getByRole('combobox');
       await center(trigger);
-      await trigger.click();
+      await trigger.press('ArrowDown');
       const popup = sample.getByRole(role);
       await assertPopupAbove(
         popup,
         exampleDemo(page, neighborId).locator(neighborSelector),
         `${adapter}: ${id} stays above ${neighborId}`,
       );
+      const focus = page.locator(':focus');
+      await popup.and(focus).or(popup.locator(':focus')).waitFor();
       await page.keyboard.press('Escape');
       await popup.waitFor({ state: 'hidden' });
+      await trigger.and(focus).waitFor();
     }
   }
 }
@@ -588,7 +594,7 @@ async function checkFeedbackExamples(page, adapter) {
 }
 
 async function checkDisclosureNavigation(page, adapter) {
-  assert.equal(await page.locator('#demo-menu-bar [aria-expanded="true"]').count(), 0);
+  assert.equal(await page.locator('#demo-menu-bar [data-showcase-example] [aria-expanded="true"]').count(), 0);
   const single = exampleDemo(page, 'accordion-default');
   const account = single.getByRole('button', { name: 'Account' });
   const billing = single.getByRole('button', { name: 'Billing' });
@@ -657,11 +663,26 @@ async function checkDisclosureNavigation(page, adapter) {
   await reports.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await reports.press('ArrowDown');
   if (page.viewportSize().width >= 1024) {
-    await assertPopupAbove(
-      constrained.locator('.cm-menu-bar__submenu:visible').first(),
-      menu.locator('.cm-menu__item').first(),
-      `${adapter}: Available reports stays above the overlapping Menu item`,
-    );
+    const popup = constrained.locator('.cm-menu-bar__submenu:visible').first();
+    const neighbor = menu.locator('.cm-menu__item').first();
+    const originalStyle = await menu.getAttribute('style');
+    // Stage overlap through the sample wrapper so the check uses the component's actual stacking.
+    await menu.evaluate(async (wrapper, { panel, row }) => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const popupBounds = panel.getBoundingClientRect();
+      const rowBounds = row.getBoundingClientRect();
+      wrapper.style.left = `${popupBounds.left + (popupBounds.width - rowBounds.width) / 2 - rowBounds.left}px`;
+      wrapper.style.top = `${popupBounds.top + (popupBounds.height - rowBounds.height) / 2 - rowBounds.top}px`;
+    }, { panel: await popup.elementHandle(), row: await neighbor.elementHandle() });
+    try {
+      await assertPopupAbove(popup, neighbor, `${adapter}: Available reports stays above the overlapping Menu item`);
+    } finally {
+      await menu.evaluate((wrapper, style) => {
+        if (style === null) wrapper.removeAttribute('style');
+        else wrapper.setAttribute('style', style);
+      }, originalStyle);
+    }
   }
   await constrained.getByRole('menuitem', { name: 'Activity summary' }).press('ArrowDown');
   await constrained.getByRole('menuitem', { name: 'Security audit reports' }).press('ArrowRight');
@@ -801,6 +822,7 @@ async function checkExampleInteractions(page, base, adapter) {
   const mask = exampleDemo(page, 'data-table-default--loadingVariant-mask');
   await mask.locator('table[inert]').waitFor();
 
+  const tableGallery = page.locator('#demo-data-table [data-showcase-example]');
   const tableDemo = exampleDemo(page, 'data-table-default');
   await tableDemo.scrollIntoViewIfNeeded();
   const header = tableDemo.getByRole('columnheader', { name: /Name/ });
@@ -816,8 +838,8 @@ async function checkExampleInteractions(page, base, adapter) {
   }
   const clientTable = exampleDemo(page, 'data-table-raw-rows');
   const clientHeader = clientTable.getByRole('columnheader', { name: /Name/ });
-  assert.equal(await page.locator('[data-cm-data-table-sort]').count(), 1, `${adapter}: one sortable preview`);
-  assert.equal(await page.locator('.cm-data-table [aria-sort]').count(), 1);
+  assert.equal(await tableGallery.locator('[data-cm-data-table-sort]').count(), 1, `${adapter}: one sortable preview`);
+  assert.equal(await tableGallery.locator('.cm-data-table [aria-sort]').count(), 1);
   const sortButton = clientHeader.locator('button.cm-button[data-cm-data-table-sort]');
   const sortIcon = sortButton.locator('.cm-data-table__sort-indicator svg:visible');
   assert.equal(await sortButton.count(), 1);
@@ -840,7 +862,7 @@ async function checkExampleInteractions(page, base, adapter) {
   const paginatedTable = exampleDemo(page, 'data-table-pagination');
   const pagination = paginatedTable.getByRole('navigation', { name: 'Table pagination', exact: true });
   await pagination.getByText('Page 1 of 2', { exact: true }).waitFor();
-  assert.equal(await page.locator('.cm-data-table__pagination').count(), 1, `${adapter}: one pagination example`);
+  assert.equal(await tableGallery.locator('.cm-data-table__pagination').count(), 1, `${adapter}: one pagination example`);
   const available = paginatedTable.locator('tbody tr:visible td:nth-child(2)');
   const firstPage = ['24', '0', '7', '31', '16'];
   const secondPage = ['4', '12'];
@@ -871,7 +893,7 @@ async function checkExampleInteractions(page, base, adapter) {
   const selectedRows = selection.locator('.cm-data-table__row--selected');
   const selectedIds = () => selectedRows.evaluateAll((items) => items.map((row) => row.dataset.cmDataTableRow));
   const isMixed = () => selectAll.evaluate((input) => input.indeterminate);
-  assert.equal(await page.locator('[data-cm-data-table-select-all]').count(), 1, `${adapter}: one selection example`);
+  assert.equal(await tableGallery.locator('[data-cm-data-table-select-all]').count(), 1, `${adapter}: one selection example`);
   assert.equal(await selection.locator('.cm-checkbox > .cm-checkbox__input[type="checkbox"]').count(), 4);
   assert(await atlas.isDisabled());
   assert.deepEqual(await selectedIds(), []);
@@ -935,7 +957,7 @@ async function checkExampleInteractions(page, base, adapter) {
   assert(await atlasDetails.isVisible(), `${adapter}: each row owns its details`);
 
   const resizable = exampleDemo(page, 'data-table-resizable');
-  assert.equal(await page.locator('[data-cm-data-table-resize]').count(), 1, `${adapter}: one resize handle`);
+  assert.equal(await tableGallery.locator('[data-cm-data-table-resize]').count(), 1, `${adapter}: one resize handle`);
   assert.equal(await page.locator('#preview-data-table-expansion + #preview-data-table-resizable').count(), 1);
   const handle = resizable.getByRole('separator', { name: 'Resize Name column', exact: true });
   await handle.scrollIntoViewIfNeeded();
@@ -1389,6 +1411,7 @@ async function checkWarehouse(page, base, adapter) {
       background: style.backgroundColor,
       radius: style.borderRadius,
       weight: style.fontWeight,
+      inactiveWeight: getComputedStyle(node.previousElementSibling.firstElementChild).fontWeight,
       inset: element.getBoundingClientRect().left - nav.getBoundingClientRect().left,
       rail: rail.borderInlineStartColor,
       connector: connector.borderBlockEndColor,
@@ -1398,7 +1421,8 @@ async function checkWarehouse(page, base, adapter) {
   });
   assert.equal(appearance.background, 'rgba(0, 0, 0, 0)');
   assert.equal(appearance.radius, '10px');
-  assert.equal(appearance.weight, '500');
+  assert.equal(appearance.weight, '400');
+  assert.equal(appearance.weight, appearance.inactiveWeight, `${adapter}: current row keeps regular typography`);
   assert.equal(appearance.inset, 31);
   assert.equal(appearance.rail, appearance.connector, `${adapter}: active path uses one color`);
   assert(appearance.tailWidth === '1px' && appearance.tail !== appearance.rail, `${adapter}: neutral rail continues`);
@@ -1823,7 +1847,7 @@ async function checkAuthForm(page, base, adapter) {
 
 async function checkThemePreference(page, base) {
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  const switchers = page.locator('#demo-theme-switch .cm-theme-switch');
+  const switchers = page.locator('#demo-theme-switch [data-showcase-example] .cm-theme-switch');
   await switchers.first().waitFor();
   assert.equal(await switchers.count(), 1);
   const switcher = switchers.first();
@@ -1884,7 +1908,8 @@ async function checkNavigation(page, base, adapter, width) {
   assert(await navigation.isVisible());
   assert.equal(await navigation.locator('details, summary').count(), 0);
   assert.deepEqual(await links.allTextContents(), ['Core', 'Layouts', 'Colors', 'Icons']);
-  assert.equal(await navigation.locator('a.cm-link').count(), await links.count());
+  assert.equal(await navigation.locator('a.showcase-navigation__link').count(), await links.count());
+  assert.equal(await navigation.locator('a.cm-link').count(), 0, `${adapter}: navigation uses app-owned anchors`);
   const tops = await links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
   assert.equal(new Set(tops).size, 1, `${adapter}: navigation links fit on one row`);
   await checkViewport(page, `${adapter} navigation ${width}`);
@@ -2349,8 +2374,10 @@ async function checkPageParity() {
             [vue, adapters.vue],
             [vanilla, adapters.vanilla],
           ].map(async ([page, base]) => {
-            await page.goto(url(base, path), { waitUntil: 'domcontentloaded' });
+            await page.goto(url(base, path));
             await page.locator(ready).first().waitFor();
+            // Vanilla reveals the theme control after starting its component controllers.
+            await page.locator('.showcase-theme').waitFor({ state: 'visible' });
             if (name === 'colors')
               await page.locator('[data-contrast-foreground]').first().filter({ hasText: /:1$/u }).waitFor();
           }),

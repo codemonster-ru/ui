@@ -22,12 +22,26 @@ Table accepts `caption`, `density` (`default` or `compact`), `striped`, `columnD
 Vanilla markup: [table HTML](../../contracts/table/cases/default.html).
 
 Table supplies `<thead>`, `<tbody>`, and `<tfoot>` wrappers but does not infer headers, scopes, or
-relationships. Its outer element owns forwarded attributes and horizontal scrolling. No runtime is
-needed.
+relationships. Its outer element owns forwarded attributes. The inner `cm-table__scroll` element
+owns horizontal scrolling without a runtime.
 
 Table and auto-layout DataTable use the available width and scroll when their content needs more
 room. DataTable retains the scrollable minimum for fixed columns so pinning and resizing have room
 to work. Column headings use the label scale, while tabular numerals align figures in data cells.
+
+### Keyboard scrolling
+
+When a table needs a keyboard focus target for horizontal scrolling, set
+`scroll-region-label="Invoice columns"` on `CmTable` or `CmDataTable`. `VfTable` and `VfDataTable`
+accept the same option. The label names the scroll viewport, while `caption` names the table.
+With a non-blank label, the viewport is a named region and users can Tab to it and scroll with
+the browser's native keys before moving to its controls. Leaving the label blank or omitted
+adds no explicit tab stop.
+
+In Vanilla, add `role="region" tabindex="0" aria-label="Invoice columns"` directly to the
+`cm-table__scroll` or `cm-data-table__scroll` element around the `<table>`.
+See the [Table HTML](../../contracts/table/cases/scroll-region.html) and
+[DataTable HTML](../../contracts/data-table/cases/scroll-region.html) examples.
 
 ## DataTable data model
 

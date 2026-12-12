@@ -2,6 +2,7 @@ import { cp, mkdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { buildVanillaShowcase } from './build-vanilla-showcase.mjs';
+import sources from '../../examples/shared/showcase-layout-source.json' with { type: 'json' };
 
 const root = resolve(import.meta.dirname, '../..');
 const source = resolve(root, 'examples/vanilla');
@@ -37,7 +38,7 @@ await Promise.all([
   ...['annabel', 'vueforge'].map((name) =>
     cp(resolve(root, `examples/shared/${name}-logo-icon.svg`), resolve(output, `${name}-logo-icon.svg`)),
   ),
-  cp(resolve(source, 'avatar.png'), resolve(output, 'avatar.png')),
+  cp(resolve(root, 'contracts/avatar/fixture.png'), resolve(output, 'avatar.png')),
   cp(resolve(root, 'examples/shared/showcase-icon-catalog.js'), resolve(output, 'showcase-icon-catalog.js')),
   cp(resolve(root, 'examples/shared/showcase-reference.js'), resolve(output, 'showcase-reference.js')),
   cp(resolve(root, 'examples/shared/showcase-inline.mjs'), resolve(output, 'showcase-inline.mjs')),
@@ -48,6 +49,9 @@ await Promise.all([
   cp(resolve(source, 'showcase.js'), resolve(output, 'showcase.js')),
   cp(resolve(root, 'examples/shared/showcase-theme.js'), resolve(output, 'showcase-theme.js')),
   cp(resolve(root, 'examples/shared/showcase-navigation.js'), resolve(output, 'showcase-navigation.js')),
+  ...[...sources.shared, ...sources.states, ...sources.vanilla].map((path) =>
+    cp(resolve(root, path), resolve(output, `recipe-source/${path}.txt`)),
+  ),
   buildVanillaShowcase(resolve(root, 'contracts'), output),
 ]);
 const packageStyles = [
@@ -63,7 +67,7 @@ const showcaseStyles = [
   './examples/vanilla/showcase.css',
 ];
 
-// The document uses showcase chrome; isolated previews use only the published package styles.
+// The catalog uses showcase chrome. Recipe frames load the package baseline and their own recipe stylesheet.
 function bundleStylesheet(file, styles) {
   return build({
     stdin: {

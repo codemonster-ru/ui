@@ -43,6 +43,33 @@ inside composed examples and keep styling on the showcase shell. Dialogs, drawer
 open from their own buttons so their native backdrop, keyboard behavior, and focus can be inspected.
 The existing resizable workspace previews still provide a separate viewport for package media queries.
 
-Vue also shows Confirm Dialog in **Modals and Commands** and Theme Provider in **Theme**. A running
-Theme Provider example applies to the whole document. **Restore showcase theme** returns to the
-previous showcase mode and restores the saved preference.
+Both showcases show Confirm Dialog compositions in **Modals and Commands**.
+
+## Public examples and application recipes
+
+The **Public … example** in each catalog panel renders the checked-in component contract
+with the published components, controllers, tokens, fonts, and CSS. The catalog owns the space
+around them. Put sample widths and scroll containers on surrounding elements. Components own their popup layers.
+Use the component's props, attributes, documented CSS custom properties, and events for its
+appearance and behavior. The Colors swatches apply the displayed tokens to ordinary HTML.
+Navigation and icon search and copy are features of the showcase application. Overlay
+launchers and layout switches place a native `span` in the public label slot, with
+`white-space: normal` and `overflow-wrap: anywhere` to wrap application copy. The loading
+invoice caps its native viewport at `22rem` and uses public font tokens on its native heading.
+These elements carry `data-showcase-application-content` in the example source.
+
+The application-state disclosures in Core show how the examples handle form validation,
+menu selection, loading, table data and confirmation. Their links open the corresponding
+Vue, Vanilla, and shared source from the running build. Use the documented props and events
+to compose equivalent behavior. The catalog keeps its local example links within the page.
+
+The resizable **Application recipe** previews on Layouts include application data, CSS, and
+interactions. Open **View recipe source** for the files from the running build, including the
+Vanilla HTML. The Vue source uses explicit public imports in `layout-example.ts` and
+`LayoutExample.vue`. The Vanilla recipe uses the rendered HTML, the same application CSS,
+and the DOM controllers registered by `runtime.mjs`. For a standalone Vanilla application,
+install the public packages and load their token, font, and component styles in the order
+shown in the HTML. Bundle `runtime.mjs` as browser ESM at `runtime.js` so the relative import
+in `layout-example.js` can resolve it. Mount the public controllers, load the recipe CSS,
+and adapt the example's inputs, events, and data to the application. The parent frame's width picker, resizing, and theme synchronization
+are preview controls.

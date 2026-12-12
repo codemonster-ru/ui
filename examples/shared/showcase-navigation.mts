@@ -1,5 +1,4 @@
 import { h } from 'vue';
-import { CmLink } from '@codemonster-ru/ui-vue';
 import pages from './showcase-pages.json' with { type: 'json' };
 import groups from './showcase-groups.json' with { type: 'json' };
 
@@ -15,7 +14,15 @@ export function renderShowcaseNavigation(current: string, path: string, base: st
         const state =
           path === href || path === href.slice(0, -1) || (id === 'core' && path === '/') ? 'page' : 'location';
         return h('li', [
-          h(CmLink, { href: `${base}${href}`, 'aria-current': id === current ? state : undefined }, () => label),
+          h(
+            'a',
+            {
+              class: 'showcase-navigation__link',
+              href: `${base}${href}`,
+              'aria-current': id === current ? state : undefined,
+            },
+            label,
+          ),
         ]);
       }),
     ),

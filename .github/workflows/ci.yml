@@ -14,6 +14,7 @@ concurrency:
 permissions:
   contents: read
 
+# The hygiene job runs the explicit dependency audit once for each run.
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -29,7 +30,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       # Type-aware rules resolve a sibling package through its built types, so ui-vue's imports
       # from ui-runtime/core are error-typed without this and no-unsafe-* fires on every one.
@@ -56,7 +57,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Build packages
         run: npm run build
@@ -81,7 +82,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Build packages
         run: npm run build
@@ -112,7 +113,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Run workspace tests from a clean build
         run: npm run test:ci-like
@@ -131,7 +132,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Build packages
         run: npm run build
@@ -162,7 +163,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Build packages
         run: npm run build
@@ -184,7 +185,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Check that a clean install stays clean
         run: npm run check:clean-install
@@ -200,6 +201,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the affected Showcase input graph
+        id: showcase-inputs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE_SHA" HEAD -- packages examples contracts scripts docs package.json package-lock.json tsconfig.base.json .npmrc .nvmrc .github/workflows/ci.yml; then
+            echo "affected=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -208,7 +225,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Build packages
         run: npm run build
@@ -222,7 +239,21 @@ jobs:
           unzip -q "${RUNNER_TEMP}/chrome-for-testing.zip" -d "${RUNNER_TEMP}"
           "${chrome_for_testing_path}" --version
 
+      - name: Install pinned Firefox and WebKit
+        if: steps.showcase-inputs.outputs.affected == 'true'
+        run: npx --no-install playwright install firefox webkit
+
+      - name: Verify Showcase and independent packed consumer parity
+        if: steps.showcase-inputs.outputs.affected == 'true'
+        env:
+          CM_SHOWCASE_PARITY_REPORT: ${{ runner.temp }}/showcase-consumer-parity/report.json
+          CM_SHOWCASE_PARITY_BROWSER_CONCURRENCY: 2
+        run: |
+          chrome_for_testing_path="${RUNNER_TEMP}/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+          SHOWCASE_CHROME="${chrome_for_testing_path}" CM_SHOWCASE_PARITY_PACKED_CHROME="${chrome_for_testing_path}" /usr/bin/time -lp npm run check:showcase-consumer-parity
+
       - name: Verify cross-platform adapter parity
+        if: steps.showcase-inputs.outputs.affected == 'false'
         run: |
           set -euo pipefail
           chrome_for_testing_path="${RUNNER_TEMP}/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
@@ -255,4 +286,12 @@ jobs:
           path: |
             ${{ runner.temp }}/codemonster-pair-visual.json
             ${{ runner.temp }}/codemonster-cross-platform-vite.log
+          if-no-files-found: ignore
+
+      - name: Upload Showcase consumer parity evidence
+        if: always() && steps.showcase-inputs.outputs.affected == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: codemonster-showcase-consumer-parity
+          path: ${{ runner.temp }}/showcase-consumer-parity
           if-no-files-found: ignore

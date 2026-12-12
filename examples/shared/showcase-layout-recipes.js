@@ -20,25 +20,69 @@ export function mountLayoutRecipes(root) {
   return () => window.removeEventListener('resize', resize);
 }
 
-/** @param {Element | null} content */
-export async function revealLayoutPreview(content) {
+/** @param {Element | null} content
+ * @param {boolean} [containScroll]
+ */
+export async function revealLayoutPreview(content, containScroll = false) {
   const frame = window.frameElement;
-  if (!frame?.matches('iframe.layout-preview__frame')) return;
+  if (!frame?.matches('iframe.layout-preview__frame')) {
+    if (containScroll) document.documentElement.setAttribute('data-preview-scroll-contained', '');
+    return;
+  }
 
   // Trigger layout so fonts used by the preview are included in the first measurement.
   document.body.getBoundingClientRect();
   await document.fonts.ready;
 
   if (content) {
+    const host = frame.ownerDocument.defaultView;
     function fit() {
-      const height = Math.ceil(content.getBoundingClientRect().height);
-      if (height > 0 && frame.style.blockSize !== `${height}px`) {
-        frame.style.blockSize = `${height}px`;
-      }
+      const max = Number.parseFloat(host.getComputedStyle(frame).maxBlockSize);
+      const height = Math.min(Math.ceil(content.getBoundingClientRect().height), Number.isFinite(max) ? max : Infinity);
+      if (height > 0 && height !== frame.getBoundingClientRect().height) frame.style.blockSize = `${height}px`;
     }
 
-    fit();
-    new ResizeObserver(fit).observe(content, { box: 'border-box' });
+    let pending = 0;
+    const observer = new ResizeObserver(() => {
+      // Resizing the host iframe here can invalidate a child observer in the same delivery cycle.
+      if (pending) return;
+      pending = host.requestAnimationFrame(() => {
+        pending = 0;
+        fit();
+      });
+    });
+    const observe = () => {
+      fit();
+      // Let the child finish its initial observer delivery after the initial host fit.
+      pending = host.requestAnimationFrame(() => {
+        pending = 0;
+        observer.observe(content, { box: 'border-box' });
+      });
+    };
+
+    observe();
+    window.addEventListener('pagehide', () => {
+      observer.disconnect();
+      host.cancelAnimationFrame(pending);
+      pending = 0;
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) observe();
+    });
+  }
+  if (containScroll) {
+    // WebKit can retain the hidden iframe's scroll hit region. Paint the transparent
+    // frame before establishing the boundary, with the placeholder shielding input.
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.setAttribute('data-preview-painting', '');
+    const host = frame.ownerDocument.defaultView;
+    await new Promise((painted) => host.requestAnimationFrame(() => host.requestAnimationFrame(painted)));
+    document.documentElement.setAttribute('data-preview-scroll-contained', '');
+    await new Promise(requestAnimationFrame);
+    frame.removeAttribute('data-preview-painting');
+    frame.removeAttribute('tabindex');
+    frame.removeAttribute('aria-hidden');
   }
   frame.setAttribute('data-preview-ready', '');
 }

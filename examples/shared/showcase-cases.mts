@@ -1,3 +1,4 @@
+import { showcaseWrappingLabelStyle } from './showcase-inline.mjs';
 import { showcaseCaseVariants, showcaseVariantValue, tones } from './showcase-matrices.mts';
 import { layoutExamples, columns as warehouseColumns, rows as warehouseRows } from './showcase-layout-data.mts';
 
@@ -182,27 +183,25 @@ function adaptContracts(source: ShowcaseCase[]) {
         return { ...fixture, props: { minHeight: '2.5rem' } };
       case 'skeleton-gate-ready': {
         const placeholder = (inlineSize: string, minHeight = '1.5rem') =>
-          component('skeleton', {
-            radius: 'control',
-            minHeight,
-            style: { inlineSize: `min(100%, ${inlineSize})` },
-          });
-        const rows = { style: { gap: 'var(--cm-space-2)' } };
+          component(
+            'div',
+            { style: { inlineSize: `min(100%, ${inlineSize})` } },
+            {
+              default: component('skeleton', { radius: 'control', minHeight }),
+            },
+          );
+        const rows = { style: '--cm-layout-gap: var(--cm-space-2)' };
         return {
           ...fixture,
           props: { ...fixture.props, minHeight: undefined },
           slots: {
             default: component('stack', rows, {
               default: [
-                '<h4 class="cm-card__title" style="color:var(--cm-color-text-primary)">Invoice INV-1042</h4>',
+                '<h4 data-showcase-application-content="invoice-title" style="margin:0;font-size:var(--cm-font-size-md);font-weight:var(--cm-font-weight-semibold)">Invoice INV-1042</h4>',
                 '<div>Design subscription</div>',
-                component(
-                  'inline',
-                  { style: { color: 'var(--cm-color-text-primary)' } },
-                  {
-                    default: ['<strong>$120.00</strong>', component('badge', { tone: 'success' }, { default: 'Paid' })],
-                  },
-                ),
+                component('inline', undefined, {
+                  default: ['<strong>$120.00</strong>', component('badge', { tone: 'success' }, { default: 'Paid' })],
+                }),
               ],
             }),
             skeleton: component('stack', rows, {
@@ -256,6 +255,7 @@ function adaptContracts(source: ShowcaseCase[]) {
           ...fixture,
           slots: {
             ...fixture.slots,
+            triggerAccount: '<span>Account <small>default</small></span>',
             panelAccount: ['Manage your ', component('link', { href: '/account' }, { default: 'account' }), '.'],
           },
         };
@@ -265,8 +265,6 @@ function adaptContracts(source: ShowcaseCase[]) {
       case 'menu-bar-icons':
       case 'menu-bar-compact-edge':
         return { ...fixture, props: { ...fixture.props, openPath: [] } };
-      case 'tabs-overflow':
-        return { ...fixture, attributes: { ...fixture.attributes, style: 'inline-size: min(100%, 22rem)' } };
       case 'stepper-above':
       case 'stepper-vertical-start': {
         const baseline = source.find(({ id }) => id === 'stepper-default');
@@ -431,7 +429,7 @@ function adaptContracts(source: ShowcaseCase[]) {
             legend: fixture.slots.legend,
             default: component(
               'stack',
-              { style: { rowGap: 'var(--cm-space-2)' } },
+              { style: '--cm-layout-gap: var(--cm-space-2)' },
               {
                 default: [
                   component('radio', { label: 'Email', name: 'contact_method', value: 'email' }),
@@ -464,7 +462,8 @@ function adaptContracts(source: ShowcaseCase[]) {
       case 'container-fluid':
         return {
           ...fixture,
-          attributes: { style: '--cm-container-max-width: min(80%, 32rem)' },
+          attributes:
+            fixture.id === 'container-default' ? { style: '--cm-container-max-width: min(80%, 32rem)' } : undefined,
           slots: { default: component('section', { surface: true }, { default: 'Page content' }) },
         };
       case 'grid-default':
@@ -480,7 +479,6 @@ function adaptContracts(source: ShowcaseCase[]) {
       case 'inline-nowrap':
         return {
           ...fixture,
-          attributes: fixture.id === 'inline-default' ? { style: 'max-inline-size: 14rem' } : undefined,
           slots: {
             default: ['Save', 'Duplicate', 'Archive'].map((label) =>
               component('button', { variant: 'secondary' }, { default: label }),
@@ -535,11 +533,17 @@ function adaptContracts(source: ShowcaseCase[]) {
           ...fixture,
           slots: {
             ...fixture.slots,
-            default: component('button', { variant: 'secondary' }, { default: 'Keyboard shortcuts' }),
+            default: component(
+              'button',
+              { variant: 'secondary' },
+              {
+                default: `<span data-showcase-application-content="label" style="${showcaseWrappingLabelStyle}">Keyboard shortcuts</span>`,
+              },
+            ),
           },
         };
       case 'nav-menu-compact':
-        return { ...fixture, attributes: { ...fixture.attributes, style: 'inline-size: min(100%, 14rem)' } };
+        return { ...fixture, attributes: undefined };
       case 'nav-menu-default':
       case 'nav-menu-pills':
         return {
@@ -894,7 +898,7 @@ export function showcaseComponentCases(
   source: ShowcaseCase[],
   manifest: ComponentManifest,
 ): ShowcaseExample[] {
-  // Application layouts have complete, responsive previews.
+  // Shell panels use an application recipe and a separate canonical example.
   if (layoutPreviewSlugs.has(slug)) return [];
   const fixtures = adaptContracts(source.filter(({ id }) => !contractOnlyCases.has(id)));
   const cases = (slug === 'data-table' ? fixtures.map(adaptDataTableCase) : fixtures).sort((a, b) =>

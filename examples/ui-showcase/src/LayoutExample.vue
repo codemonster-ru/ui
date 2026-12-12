@@ -48,7 +48,6 @@ import {
 } from '@codemonster-ru/ui-vue';
 import { VfDataTable } from '@codemonster-ru/ui-vue/historical';
 import logoAsset from '../../shared/vueforge-logo-icon.svg';
-import { vScrollableTable } from './scrollable-table';
 
 const { slug, staticPreview } = defineProps<{ slug: LayoutExampleSlug; staticPreview?: boolean }>();
 const annabelLogo = staticPreview ? './annabel-logo-icon.svg' : annabelLogoAsset;
@@ -262,7 +261,7 @@ function moveStep(offset: number) {
         <h3 class="layout-example__warehouse-title">{{ warehouseTableCaption }}</h3>
         <VfDataTable
           id="showcase-warehouse"
-          v-scrollable-table="warehouseTableCaption"
+          :scroll-region-label="warehouseTableCaption"
           :caption="warehouseTableCaption"
           :columns="columns"
           :rows="warehouseRows"
