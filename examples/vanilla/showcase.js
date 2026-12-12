@@ -13,7 +13,10 @@ catalog.addEventListener('click', (event) => {
   const canonicalLauncher = event.target.closest('[data-showcase-canonical-open]');
   if (canonicalLauncher) {
     const dialog = canonicalLauncher.parentElement.querySelector('dialog[data-cm-controller]');
-    dialog.dispatchEvent(new CustomEvent(`cm:${dialog.dataset.cmController}-open-request`));
+    if (dialog) {
+      canonicalLauncher.focus({ preventScroll: true });
+      dialog.dispatchEvent(new CustomEvent(`cm:${dialog.dataset.cmController}-open-request`));
+    }
     return;
   }
   const launcher = event.target.closest('[data-showcase-open]');
@@ -21,8 +24,11 @@ catalog.addEventListener('click', (event) => {
   const demo = target ? document.getElementById(target) : event.target.closest('.showcase-demo');
   if (!demo) return;
   if (launcher) {
-    const dialog = demo.querySelector('dialog');
-    dialog.dispatchEvent(new CustomEvent(`cm:${dialog.dataset.cmController}-open-request`));
+    const dialog = demo.querySelector('dialog[data-cm-controller]');
+    if (dialog) {
+      launcher.focus({ preventScroll: true });
+      dialog.dispatchEvent(new CustomEvent(`cm:${dialog.dataset.cmController}-open-request`));
+    }
   }
   selectShowcaseNavItem(event.target.closest('[data-cm-nav-menu-value]'));
   handleShowcaseDemoClick(demo, event);

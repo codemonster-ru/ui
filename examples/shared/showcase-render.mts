@@ -52,6 +52,7 @@ import {
 import { ShowcaseStateExample } from './showcase-layout-source.mts';
 
 const registry = { ...components, ...layouts } as Record<string, unknown>;
+const drawerAliasOpenEvent = 'showcase-drawer-alias-open';
 const invalidFieldMessages: Record<string, string> = {
   'checkbox-default--invalid': 'Select an update preference.',
   'checkbox-default--invalid-indeterminate': 'Review your update preferences.',
@@ -148,7 +149,12 @@ export function selectShowcaseCanonicalCase<T extends { id: string }>(slug: stri
   return fixture;
 }
 
-export function renderShowcaseCanonicalCase(slug: string, id: string, content: VNodeChild, requestOpen?: () => void) {
+export function renderShowcaseCanonicalCase(
+  slug: string,
+  id: string,
+  content: VNodeChild,
+  requestOpen?: (event: MouseEvent) => void,
+) {
   const title = showcaseComponentTitle(slug);
   return h('details', { class: 'showcase-public-example' }, [
     h('summary', `Public ${title} example`),
@@ -185,7 +191,10 @@ export const ShowcaseCanonicalVueCase = defineComponent({
       Object.entries(fixture.slots).map(([name, content]) => [name, prepareContent(content, prefix, options)]),
     );
     return () =>
-      renderShowcaseCanonicalCase(slug, fixture.id, h(component, { ...props }, slots), () => (props.open = true));
+      renderShowcaseCanonicalCase(slug, fixture.id, h(component, { ...props }, slots), ({ currentTarget }) => {
+        (currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+        props.open = true;
+      });
   },
 });
 
@@ -442,6 +451,9 @@ const Example = defineComponent({
     const modal = modalExamples.has(example.slug);
     const title = showcaseComponentTitle(example.slug);
     const id = `preview-${example.id}`;
+    const openModal = () => {
+      props.open = true;
+    };
     const demo = () =>
       h(
         'div',
@@ -467,9 +479,11 @@ const Example = defineComponent({
                   'data-showcase-open': '',
                   variant: 'secondary',
                   'aria-label': `${example.label} (${title})`,
-                  onClick: () => {
-                    props.open = true;
+                  onClick: ({ currentTarget }: MouseEvent) => {
+                    (currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+                    openModal();
                   },
+                  [`on:${drawerAliasOpenEvent}`]: example.id === 'drawer-default' ? openModal : undefined,
                 },
                 () =>
                   h(
@@ -543,10 +557,14 @@ function renderModalExamples(slug: string, examples: ShowcaseExample[], options:
               'aria-label': 'md (Drawer)',
               'data-showcase-open': target,
               onClick: ({ currentTarget }: MouseEvent) => {
-                (currentTarget as HTMLElement).ownerDocument
+                const launcher = currentTarget as HTMLButtonElement;
+                const primary = launcher.ownerDocument
                   .getElementById(target)
-                  ?.querySelector<HTMLElement>('[data-showcase-open]')
-                  ?.click();
+                  ?.querySelector<HTMLButtonElement>('[data-showcase-open]');
+                if (!primary) return;
+
+                launcher.focus({ preventScroll: true });
+                primary.dispatchEvent(new Event(drawerAliasOpenEvent));
               },
             },
             () => 'md',

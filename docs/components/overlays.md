@@ -65,10 +65,22 @@ import { CmDialog, CmDrawer, CmPopover, CmTooltip } from '@codemonster-ru/ui-vue
 const confirmOpen = ref(false);
 const detailsOpen = ref(false);
 const helpOpen = ref(false);
+
+function focusLauncher(event: MouseEvent): void {
+  (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+}
 </script>
 
 <template>
-  <button type="button" @click="confirmOpen = true">Delete project</button>
+  <button
+    type="button"
+    @click="
+      focusLauncher($event);
+      confirmOpen = true;
+    "
+  >
+    Delete project
+  </button>
   <CmDialog id="delete-project" v-model:open="confirmOpen" title="Delete project?" size="lg" dividers>
     <template #header>Delete <strong>project</strong>?</template>
     <template #actions><button type="button">Preview impact</button></template>
@@ -79,7 +91,15 @@ const helpOpen = ref(false);
     </template>
   </CmDialog>
 
-  <button type="button" @click="detailsOpen = true">Project details</button>
+  <button
+    type="button"
+    @click="
+      focusLauncher($event);
+      detailsOpen = true;
+    "
+  >
+    Project details
+  </button>
   <CmDrawer id="project-details" v-model:open="detailsOpen" title="Project details" side="end" size="md">
     Project owners can change visibility and access.
   </CmDrawer>
@@ -136,9 +156,13 @@ internals:
 
 ```ts
 const dialog = document.querySelector('#delete-project-dialog');
-document.querySelector('#open-confirm')?.addEventListener('click', () => {
-  dialog?.dispatchEvent(new CustomEvent('cm:dialog-open-request'));
-});
+const opener = document.querySelector<HTMLButtonElement>('#open-confirm');
+if (dialog && opener) {
+  opener.addEventListener('click', () => {
+    opener.focus({ preventScroll: true });
+    dialog.dispatchEvent(new CustomEvent('cm:dialog-open-request'));
+  });
+}
 dialog?.addEventListener('cm:dialog-open-change', (event) => {
   console.log((event as CustomEvent<{ open: boolean }>).detail.open);
 });

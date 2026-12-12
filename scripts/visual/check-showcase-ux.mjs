@@ -2201,6 +2201,16 @@ async function checkInlineExamples(page, base, adapter) {
   if (page.viewportSize().width >= 1440) {
     assert(widths[0] < widths[1] && widths[1] < widths[2], `${adapter}: dialog widths are distinguishable`);
   }
+  const dialogDemo = exampleDemo(page, 'dialog-default');
+  const dialogLauncher = dialogDemo.getByRole('button', { name: 'md (Dialog)', exact: true });
+  const dialogModal = dialogDemo.locator('dialog:modal');
+  await dialogLauncher.click();
+  await dialogModal.getByRole('button', { name: 'Close', exact: true }).click();
+  await dialogModal.waitFor({ state: 'hidden' });
+  assert(
+    await dialogLauncher.evaluate((button) => document.activeElement === button),
+    `${adapter}: Dialog returns focus to the pointer-activated launcher`,
+  );
   for (const [id, selector] of [
     ['data-table-default--loadingVariant-mask', '.cm-data-table__loading-mask svg'],
     ['data-table-default--loadingVariant-skeleton', 'tbody[aria-busy] .cm-data-table__skeleton'],

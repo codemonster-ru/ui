@@ -15,6 +15,11 @@ const open = ref(false);
 const busy = ref(false);
 const error = ref('');
 
+function openFromLauncher(event: MouseEvent): void {
+  (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+  open.value = true;
+}
+
 async function archiveDraft(): Promise<void> {
   await Promise.resolve();
 }
@@ -36,7 +41,7 @@ async function confirm(): Promise<void> {
 </script>
 
 <template>
-  <CmButton variant="danger" @click="open = true">Archive draft</CmButton>
+  <CmButton variant="danger" @click="openFromLauncher">Archive draft</CmButton>
   <CmConfirmDialog
     v-model:open="open"
     title="Archive this draft?"
@@ -65,7 +70,8 @@ Run `npm run build:vanilla` and serve `examples/vanilla/dist`. Open
 Use the native [Dialog markup](../../contracts/dialog/contract.md) and put `autofocus` on
 Cancel. Initialize the Dialog controller. The example dispatches
 `cm:dialog-open-request` and `cm:dialog-close-request`, and listens for
-`cm:dialog-open-change`. The shared controller handles modal focus, Escape, and restoration
-to the invoking button. The application owns backdrop clicks and sets
+`cm:dialog-open-change`. The application focuses the invoking button before requesting open.
+The shared controller handles modal focus, Escape, and restoration to that button.
+The application owns backdrop clicks and sets
 `data-cm-dialog-dismissible="false"` with disabled action buttons while its request is pending.
 On failure it keeps the dialog open, announces the error, and enables retry.
