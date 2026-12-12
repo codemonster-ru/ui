@@ -373,6 +373,9 @@ async function checkPopoverExamples(page, adapter) {
   ]) {
     const sample = exampleDemo(page, `popover-default${suffix}`);
     const trigger = sample.getByRole('button', { name: 'Shortcuts' });
+    if (page.viewportSize().width >= 1440) {
+      await trigger.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    }
     await trigger.click();
     const popover = sample.getByRole('dialog');
     await popover.getByText('Press S to save.', { exact: true }).waitFor();
@@ -444,7 +447,7 @@ async function checkCorePopupLayers(page, adapter) {
         exampleDemo(page, neighborId).locator(neighborSelector),
         `${adapter}: ${id} stays above ${neighborId}`,
       );
-      await page.keyboard.press('Escape');
+      await trigger.press('Escape');
       await popup.waitFor({ state: 'hidden' });
     }
   }
