@@ -52,9 +52,17 @@
   color: var(--cm-color-interactive-primary-subtle-foreground);
 }
 
-.cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled, :focus-visible)) {
-  outline: var(--cm-border-width) solid currentcolor;
-  outline-offset: calc(-1 * var(--cm-border-width));
+.cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled)) {
+  position: relative;
+}
+
+.cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled))::after {
+  position: absolute;
+  inset-block: 30%;
+  inset-inline-end: 0.25rem;
+  border-inline-end: var(--cm-border-width-thick) solid currentcolor;
+  pointer-events: none;
+  content: '';
 }
 
 .cm-nav-menu__item--disabled,
