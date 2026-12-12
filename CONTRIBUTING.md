@@ -28,6 +28,32 @@ explains how to run both integrations locally.
   visual changes, capture before and after. The
   [visual CI job](./.github/workflows/ci.yml) compares Vue and Vanilla rendering and behavior.
 
+### Verify Showcase against installed packages
+
+Follow the [Showcase dependency boundary](./docs/architecture/package-boundaries.md#showcase-and-independent-consumer)
+when adding or updating a demo. Keep the reproducible component example available even when
+you also show a customized application recipe.
+
+Install the locked workspace tooling and its Playwright browsers. Build the packages before
+running the local parity check:
+
+```sh
+npm ci
+npx --no-install playwright install chromium firefox webkit
+npm run build
+npm run check:showcase-consumer-parity
+```
+
+The check builds the showcase and installs the candidate archives in a temporary application.
+It compares component regions under matched conditions, probes the cascade of the actual
+showcase, and runs failure controls. `SHOWCASE_BROWSER` selects one Playwright engine for
+iteration. Keep the report and diagnostic images with your verification evidence.
+
+Automated Playwright results record representative engines and scenarios. The
+[release checklist](./docs/release-checklist.md) separately covers native browsers and
+assistive technology. The standalone Razor Composer adapter owns its release and its pinned
+asset cohort.
+
 Describe the problem, the change, and the checks you ran when opening a pull request. Release
 verification follows the [release checklist](./docs/release-checklist.md).
 
