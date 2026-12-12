@@ -297,9 +297,10 @@ async function checkButtonStates(page, sourceStyles, negative = false) {
   const id = 'button-default';
   const example = page.locator(`[data-showcase-example="${id}"]`);
   const button = example.locator('.cm-button').first();
+  let injected;
   if (negative) {
     const css = `[data-showcase-example="${id}"] .cm-button:is(:hover, :focus-visible) { text-shadow: 1px 1px magenta; }`;
-    await page.addStyleTag({ content: css });
+    injected = await page.addStyleTag({ content: css });
     await button.evaluate((node) => {
       node.style.backgroundColor = 'magenta';
     });
@@ -324,10 +325,7 @@ async function checkButtonStates(page, sourceStyles, negative = false) {
     await button.evaluate((node) => node.blur());
     if (negative) {
       await button.evaluate((node) => node.style.removeProperty('background-color'));
-      await page
-        .locator('style')
-        .filter({ hasText: 'text-shadow: 1px 1px magenta' })
-        .evaluate((node) => node.remove());
+      await injected.evaluate((node) => node.remove());
     }
   }
 }

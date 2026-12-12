@@ -81,8 +81,10 @@ export function probeShowcaseCascade({ sourceStyles, properties, inherited, nega
       !node.closest('[data-showcase-recipe]') &&
       (!(openOverlay || caseId) || node.dataset.showcaseExample === (openOverlay || caseId)),
   );
-  const regionId = ({ dataset }) =>
-    dataset.showcaseCanonical ? 'canonical:' + dataset.showcaseCanonical : dataset.showcaseExample;
+  const regionId = (region) => {
+    const { showcaseCanonical, showcaseExample } = region?.dataset ?? {};
+    return showcaseCanonical ? 'canonical:' + showcaseCanonical : (showcaseExample ?? openOverlay);
+  };
   function regionChildren(region) {
     const nodes = [...region.querySelectorAll('*')];
     if (openOverlay) {
