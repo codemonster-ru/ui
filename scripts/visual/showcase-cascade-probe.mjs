@@ -8,6 +8,15 @@ const appearance = [
   'border-left',
   'border-radius',
   'box-shadow',
+  'text-shadow',
+  'filter',
+  'backdrop-filter',
+  'clip-path',
+  'mask-image',
+  'mask-mode',
+  'mask-position',
+  'mask-size',
+  'caret-color',
   'outline',
   'opacity',
   'visibility',
@@ -63,14 +72,58 @@ export const inheritedProperties = inherited;
 // Runs in the browser with the real Showcase DOM, app state and production styles unchanged at
 // capture time. The second snapshot removes only Showcase declarations that can style a protected
 // node or inherit into it, keeping application layout/placement on ancestors.
-export function probeShowcaseCascade({ sourceStyles, properties, inherited, negative = false }) {
+export function probeShowcaseCascade({ sourceStyles, properties, inherited, negative = false, openOverlay, caseId }) {
   const candidateSelector = ':is([data-showcase-example], [data-showcase-canonical])';
   const examples = [...document.querySelectorAll(candidateSelector)];
   const excluded = examples.filter((node) => node.closest('[data-showcase-recipe]'));
-  const activeExamples = examples.filter((node) => !node.closest('[data-showcase-recipe]'));
+  const activeExamples = examples.filter(
+    (node) =>
+      !node.closest('[data-showcase-recipe]') &&
+      (!(openOverlay || caseId) || node.dataset.showcaseExample === (openOverlay || caseId)),
+  );
   const regionId = ({ dataset }) =>
     dataset.showcaseCanonical ? 'canonical:' + dataset.showcaseCanonical : dataset.showcaseExample;
-  const protectedChildren = new Set(activeExamples.flatMap((region) => [...region.querySelectorAll('*')]));
+  function regionChildren(region) {
+    const nodes = [...region.querySelectorAll('*')];
+    if (openOverlay) {
+      for (const trigger of region.querySelectorAll('[aria-expanded="true"][aria-controls]')) {
+        const panel = document.getElementById(trigger.getAttribute('aria-controls'));
+        if (panel) nodes.push(panel, ...panel.querySelectorAll('*'));
+      }
+    }
+    return [...new Set(nodes)];
+  }
+  const protectedChildren = new Set(activeExamples.flatMap(regionChildren));
+  // Published gallery variants use props, data and the canonical markup. Reject direct paint
+  // declarations on their library elements. Native slot content and library sizing/position
+  // properties have separate ownership and retain their inline values.
+  const inlinePaint = [...protectedChildren].flatMap((node) => {
+    if (!node.style || ![...node.classList].some((name) => name.startsWith('cm-'))) return [];
+    const properties = Array.from(node.style).filter((property) =>
+      /^(?:background(?:-|$)|color$|(?:text|box)-shadow$|mask(?:-|$)|(?:backdrop-)?filter$|clip-path$|appearance$|caret-color$|stroke(?:-|$)|fill$)/u.test(
+        property,
+      ),
+    );
+    return properties.length
+      ? [{ id: regionId(node.closest(candidateSelector)), className: node.getAttribute('class'), properties }]
+      : [];
+  });
+  const stackingProperties = ['position', 'z-index', 'isolation', 'transform', 'contain', 'will-change'];
+  const overlayAncestors = new Set();
+  if (openOverlay) {
+    for (const example of activeExamples) {
+      for (let node = example; node; node = node.parentElement) overlayAncestors.add(node);
+    }
+    for (const element of protectedChildren) {
+      if (!element.matches('[role="dialog"], [role="listbox"]')) continue;
+      for (let node = element.parentElement; node; node = node.parentElement) overlayAncestors.add(node);
+    }
+  }
+  const stackingSnapshot = () =>
+    [...overlayAncestors].map((node) => [
+      node.getAttribute('class') || node.localName,
+      ...stackingProperties.map((property) => getComputedStyle(node).getPropertyValue(property)),
+    ]);
   const ancestors = new Set(activeExamples);
   for (const example of activeExamples) {
     for (let node = example.parentElement; node; node = node.parentElement) ancestors.add(node);
@@ -82,7 +135,7 @@ export function probeShowcaseCascade({ sourceStyles, properties, inherited, nega
     new Map(
       activeExamples.map((region) => {
         const anchor = region.getBoundingClientRect();
-        const nodes = [...region.querySelectorAll('*')];
+        const nodes = regionChildren(region);
         const computed = nodes.map((node) => {
           const style = getComputedStyle(node);
           const geometry = node.getClientRects().length ? box(node.getBoundingClientRect(), anchor) : null;
@@ -125,6 +178,7 @@ export function probeShowcaseCascade({ sourceStyles, properties, inherited, nega
   }
 
   const before = snapshot();
+  const stackBefore = stackingSnapshot();
   const changedRules = [];
   const restore = [];
   for (const sheet of document.styleSheets) {
@@ -135,10 +189,12 @@ export function probeShowcaseCascade({ sourceStyles, properties, inherited, nega
       const targets = [...document.querySelectorAll(elementSelector)];
       const affectsComponent = targets.some((node) => protectedChildren.has(node));
       const affectsAncestors = targets.some((node) => ancestors.has(node));
-      if (!affectsComponent && !affectsAncestors) return;
+      const affectsOverlayStack = targets.some((node) => overlayAncestors.has(node));
+      if (!affectsComponent && !affectsAncestors && !affectsOverlayStack) return;
       const declarations = Array.from(rule.style).filter(
         (property) =>
           affectsComponent ||
+          (affectsOverlayStack && stackingProperties.includes(property)) ||
           (affectsAncestors &&
             (inherited.includes(property) ||
               (property.startsWith('--') && property !== '--showcase-variant-width') ||
@@ -154,6 +210,9 @@ export function probeShowcaseCascade({ sourceStyles, properties, inherited, nega
     });
   }
   const after = snapshot();
+  const stacking = stackingSnapshot().flatMap((next, i) =>
+    JSON.stringify(next) === JSON.stringify(stackBefore[i]) ? [] : [{ before: stackBefore[i], after: next }],
+  );
   for (const reset of restore.reverse()) reset();
   injected?.remove();
   const mismatches = [];
@@ -177,6 +236,8 @@ export function probeShowcaseCascade({ sourceStyles, properties, inherited, nega
     excluded: excluded.map(regionId),
     changedRules,
     mismatches,
+    stacking,
+    inlinePaint,
   };
 }
 

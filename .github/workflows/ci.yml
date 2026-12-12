@@ -211,7 +211,7 @@ jobs:
           set -euo pipefail
           if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
             echo "affected=true" >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$BASE_SHA" HEAD -- packages examples contracts scripts package.json package-lock.json .npmrc .nvmrc .github/workflows/ci.yml; then
+          elif git diff --quiet "$BASE_SHA" HEAD -- packages examples contracts scripts docs package.json package-lock.json tsconfig.base.json .npmrc .nvmrc .github/workflows/ci.yml; then
             echo "affected=false" >> "$GITHUB_OUTPUT"
           else
             echo "affected=true" >> "$GITHUB_OUTPUT"

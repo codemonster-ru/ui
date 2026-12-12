@@ -3,6 +3,7 @@ import { execFile as execFileCallback } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { build as bundle } from 'esbuild';
@@ -15,10 +16,12 @@ const run = promisify(execFileCallback);
 const contentTypes = new Map([
   ['.css', 'text/css; charset=utf-8'],
   ['.html', 'text/html; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
   ['.mjs', 'text/javascript; charset=utf-8'],
   ['.png', 'image/png'],
   ['.svg', 'image/svg+xml'],
+  ['.txt', 'text/plain; charset=utf-8'],
   ['.woff2', 'font/woff2'],
 ]);
 
@@ -58,9 +61,10 @@ export async function preparePackedVisualConsumer(repository, temporary, cases) 
   const visual = join(consumer, 'scripts/visual/cross-platform-fixture');
   await mkdir(tarballs, { recursive: true });
   await mkdir(visual, { recursive: true });
-  const artifacts = discoverCodeMonsterUiWorkspaces(join(repository, 'packages')).map((workspace) =>
-    packCodeMonsterUiWorkspace(workspace, tarballs),
-  );
+  const artifacts = discoverCodeMonsterUiWorkspaces(join(repository, 'packages')).map((workspace) => ({
+    ...packCodeMonsterUiWorkspace(workspace, tarballs),
+    workspace: dirname(workspace.manifestPath),
+  }));
   const { packages } = JSON.parse(await readFile(join(repository, 'package-lock.json'), 'utf8'));
   await writeFile(
     join(consumer, 'package.json'),
@@ -100,6 +104,20 @@ export async function preparePackedVisualConsumer(repository, temporary, cases) 
     );
     assert.equal(lockEntry.integrity, artifact.integrity, `${artifact.name} must resolve from its local npm pack`);
     assert.equal(lockEntry.version, artifact.version);
+    const browserFiles = artifact.files.filter(({ path }) => path.startsWith('dist/'));
+    // Showcase builds resolve the workspace output. Verify that those same browser inputs
+    // were delivered through npm pack before comparing them with the isolated installation.
+    for (const { path } of browserFiles) {
+      const [workspaceFile, installedFile] = await Promise.all([
+        readFile(join(artifact.workspace, path)),
+        readFile(join(packageDirectory, path)),
+      ]);
+      assert(
+        workspaceFile.equals(installedFile),
+        `${artifact.name}/${path}: installed bytes differ from Showcase build input`,
+      );
+    }
+    artifact.verifiedDistFiles = browserFiles.length;
     artifact.sha256 = createHash('sha256')
       .update(await readFile(artifact.path))
       .digest('hex');
@@ -113,6 +131,8 @@ export async function preparePackedVisualConsumer(repository, temporary, cases) 
     'public-styles.ts',
     'confirm.html',
     'confirm.ts',
+    'historical.html',
+    'historical.ts',
   ]) {
     await cp(join(repository, 'scripts/visual/cross-platform-fixture', file), join(visual, file));
   }
@@ -156,7 +176,7 @@ export async function preparePackedVisualConsumer(repository, temporary, cases) 
       outDir,
       emptyOutDir: true,
       target: 'esnext',
-      rollupOptions: { input: [join(visual, 'index.html'), join(visual, 'confirm.html')] },
+      rollupOptions: { input: ['index', 'confirm', 'historical'].map((entry) => join(visual, entry + '.html')) },
     },
     logLevel: 'error',
     plugins: [
@@ -182,8 +202,25 @@ export async function preparePackedVisualConsumer(repository, temporary, cases) 
     target: 'es2022',
   });
   await cp(join(repository, 'contracts/avatar/fixture.png'), join(outDir, 'avatar.png'));
+  for (const name of ['tokens', 'css']) {
+    await cp(join(consumer, 'node_modules', '@codemonster-ru', `ui-${name}`, 'dist'), join(outDir, 'linked', name), {
+      recursive: true,
+    });
+  }
+  const iconManifest = join(consumer, 'icon-catalog.mjs');
+  await writeFile(iconManifest, "export { iconNames } from '@codemonster-ru/ui-icons/catalog';\n");
+  const { iconNames } = await import(pathToFileURL(iconManifest));
+  await writeFile(join(outDir, 'linked/icons.json'), JSON.stringify([...iconNames].sort()));
   const template = await readFile(join(outDir, 'index.html'), 'utf8');
   const service = await serveVisualOutput(outDir, (url) => {
+    if (url.pathname === '/linked.html') {
+      return `<!doctype html><html lang="en" data-cm-theme="light"><head><meta charset="utf-8">
+        <title>Public stylesheets via link</title>
+        <link rel="stylesheet" href="/linked/tokens/tokens.css">
+        <link rel="stylesheet" href="/linked/css/fonts.css">
+        <link rel="stylesheet" href="/linked/css/styles.css"></head>
+        <body><main id="linked" data-fixture-ready>${files.get('button-default')}${files.get('container-default')}</main></body></html>`;
+    }
     if (url.pathname !== '/' || url.searchParams.get('platform') !== 'vanilla') return null;
     const canonicalHtml = files.get(url.searchParams.get('case'));
     if (!canonicalHtml) return null;
@@ -196,12 +233,13 @@ export async function preparePackedVisualConsumer(repository, temporary, cases) 
   });
   return {
     ...service,
-    artifacts: artifacts.map(({ name, version, filename, integrity, sha256 }) => ({
+    artifacts: artifacts.map(({ name, version, filename, integrity, sha256, verifiedDistFiles }) => ({
       name,
       version,
       filename,
       integrity,
       sha256,
+      verifiedDistFiles,
     })),
     lock,
   };

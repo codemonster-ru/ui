@@ -9,6 +9,7 @@ import { transform } from 'esbuild';
 import { chromium, firefox, webkit } from 'playwright';
 import { PNG } from 'pngjs';
 import config from '../../contracts/visual.config.json' with { type: 'json' };
+import recipeSources from '../../examples/shared/showcase-layout-source.json' with { type: 'json' };
 import { collectComponentCases } from '../contracts/component-cases.mjs';
 import { preparePackedVisualConsumer, serveVisualOutput } from './packed-visual-consumer.mjs';
 import {
@@ -48,15 +49,16 @@ const prioritySlugs = new Set([
 ]);
 const knownSlugs = [...new Set(cases.map(({ componentSlug }) => componentSlug))].sort();
 const casesById = new Map(cases.map((entry) => [entry.id, entry]));
-const layoutRecipes = [
-  'admin-layout',
-  'admin-shell',
-  'app-shell',
-  'auth-layout',
-  'document-layout',
-  'error-layout',
-  'setup-layout',
-];
+const layoutRecipes = {
+  'admin-layout': '.cm-admin-layout .cm-admin-layout__content',
+  'admin-shell': '.cm-admin-shell .cm-data-table',
+  'app-shell': '.cm-app-shell main',
+  'auth-layout': '.cm-auth-layout form',
+  'document-layout': '.cm-document-layout main',
+  'error-layout': '.cm-error-layout h1',
+  'setup-layout': '.cm-setup-layout [data-preview-next]',
+};
+const painted = new Set(['input', 'button', 'badge']);
 
 const interactionCases = [
   { id: 'accordion-default', target: '.cm-accordion__trigger', attribute: 'aria-expanded', expected: 'true' },
@@ -140,18 +142,11 @@ async function mirrorPlacement(source, target) {
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const computed = getComputedStyle(region);
     const wrapper = Object.fromEntries(
-      ['display', 'position', 'justify-content', 'align-items', 'gap', 'isolation', 'min-height'].map((property) => [
+      ['display', 'justify-content', 'align-items', 'gap', 'min-height'].map((property) => [
         property,
         computed.getPropertyValue(property),
       ]),
     );
-    for (let ancestor = region; ancestor; ancestor = ancestor.parentElement) {
-      const color = getComputedStyle(ancestor).backgroundColor;
-      if (!['transparent', 'rgba(0, 0, 0, 0)'].includes(color)) {
-        wrapper['background-color'] = color;
-        break;
-      }
-    }
     const { x, y, width } = region.getBoundingClientRect();
     return { wrapper: { ...wrapper, width: `${width}px` }, x, y };
   });
@@ -188,12 +183,13 @@ async function captureComponent(locator) {
   }
 }
 
-async function compareDirect(page, packed, consumer, adapter, profile, id, pixelName) {
+async function compareDirect(page, packed, consumer, adapter, profile, id, pixelName, changePacked) {
   const example = page.locator(`[data-showcase-canonical="${id}"]`);
   const rendered = example.locator(':scope > :not(template)').first();
   assert(await rendered.count(), `Missing Showcase region for matched case ${id}`);
   const canonical = await fixture(packed, consumer, adapter, profile, id, { comparison: 'true' });
   await mirrorPlacement(example, canonical);
+  if (changePacked) await changePacked(canonical);
   const packaged = canonical.locator(':scope > :not(template)').first();
   await Promise.all([page.mouse.move(1, 1), packed.mouse.move(1, 1)]);
   const [actual, expected] = await Promise.all([
@@ -237,7 +233,15 @@ async function compareDirect(page, packed, consumer, adapter, profile, id, pixel
   return { id, slug: casesById.get(id).componentSlug, nodes: actual.length, mismatches, ...(pixels ? { pixels } : {}) };
 }
 
-async function compareInteraction(page, packed, consumer, adapter, profile, contract) {
+function cascadeFailed({ mismatches, stacking, inlinePaint }) {
+  return Boolean(mismatches.length || stacking.length || inlinePaint.length);
+}
+
+function directFailed({ mismatches, pixels, error }) {
+  return Boolean(error || mismatches.length || pixels?.count || pixels?.sizes);
+}
+
+async function compareInteraction(page, packed, consumer, adapter, profile, contract, privateStyles) {
   const { id, target, attribute, expected } = contract;
   const showcase = page.locator(`[data-showcase-example="${id}"]`);
   const canonical = await fixture(packed, consumer, adapter, profile, id, { behavior: 'true' });
@@ -247,19 +251,249 @@ async function compareInteraction(page, packed, consumer, adapter, profile, cont
     const initial = await trigger.getAttribute(attribute);
     await trigger.click();
     const active = await trigger.getAttribute(attribute);
+    let hit;
+    let cascade;
+    if (id !== 'accordion-default' && active === expected) {
+      const panelId = await trigger.getAttribute('aria-controls');
+      const side = root === showcase ? page : packed;
+      assert(panelId, `${id}: opened control must name its panel`);
+      const panel = side.locator(`[id="${panelId}"]`);
+      hit = await panel.evaluate((element) => {
+        const { left, top, right, bottom } = element.getBoundingClientRect();
+        const x = (Math.max(left, 0) + Math.min(right, innerWidth)) / 2;
+        const y = (Math.max(top, 0) + Math.min(bottom, innerHeight)) / 2;
+        return element.contains(document.elementFromPoint(x, y));
+      });
+      if (root === showcase && privateStyles) {
+        cascade = await side.evaluate(probeShowcaseCascade, {
+          sourceStyles: privateStyles,
+          properties: measuredProperties,
+          inherited: inheritedProperties,
+          openOverlay: id,
+        });
+      }
+    }
     if (id !== 'accordion-default') await trigger.press('Escape');
     else await trigger.click();
     const restored = await trigger.getAttribute(attribute);
-    tests.push({ initial, active, restored });
+    tests.push({ initial, active, restored, hit, cascade });
   }
   return {
     id,
     expected,
     tests,
     passed: tests.every(
-      ({ initial, active, restored }) => active === expected && initial !== expected && restored === initial,
+      ({ initial, active, restored, hit, cascade }) =>
+        active === expected &&
+        initial !== expected &&
+        restored === initial &&
+        hit !== false &&
+        (!cascade || !cascadeFailed(cascade)),
     ),
   };
+}
+
+async function checkButtonStates(page, sourceStyles, negative = false) {
+  const id = 'button-default';
+  const example = page.locator(`[data-showcase-example="${id}"]`);
+  const button = example.locator('.cm-button').first();
+  if (negative) {
+    const css = `[data-showcase-example="${id}"] .cm-button:is(:hover, :focus-visible) { text-shadow: 1px 1px magenta; }`;
+    await page.addStyleTag({ content: css });
+    await button.evaluate((node) => {
+      node.style.backgroundColor = 'magenta';
+    });
+    sourceStyles = [...sourceStyles, css];
+  }
+  const probe = () =>
+    page.evaluate(probeShowcaseCascade, {
+      sourceStyles,
+      properties: measuredProperties,
+      inherited: inheritedProperties,
+      caseId: id,
+    });
+  try {
+    await button.hover();
+    const hover = await probe();
+    await page.mouse.move(1, 1);
+    await button.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    assert(await button.evaluate((node) => node.matches(':focus-visible')), 'Button keyboard focus was not observable');
+    return { hover, focus: await probe() };
+  } finally {
+    await button.evaluate((node) => node.blur());
+    if (negative) {
+      await button.evaluate((node) => node.style.removeProperty('background-color'));
+      await page
+        .locator('style')
+        .filter({ hasText: 'text-shadow: 1px 1px magenta' })
+        .evaluate((node) => node.remove());
+    }
+  }
+}
+
+async function compareDataTable(page, packed, consumer, adapter, profile) {
+  const id = 'data-table-raw-rows';
+  const gallery = page.locator(`[data-showcase-example="${id}"]`);
+  const canonical = await fixture(packed, consumer, adapter, profile, id, { behavior: 'true' });
+  const observed = [];
+  for (const root of [gallery, canonical]) {
+    const sort = root.locator('button[data-cm-data-table-sort="profile.name"]');
+    const header = sort.locator('xpath=ancestor::th');
+    const names = root.locator('tbody td[data-cm-data-table-column="profile.name"]');
+    const before = await names.allTextContents();
+    await sort.press('Enter');
+    const ascending = await names.allTextContents();
+    const direction = await header.getAttribute('aria-sort');
+    const focused = await sort.evaluate((button) => button === document.activeElement);
+    observed.push({ before, ascending, direction, focused });
+  }
+  const expected = {
+    before: ['Zephyr', 'Apollo', 'Luna'],
+    ascending: ['Apollo', 'Luna', 'Zephyr'],
+    direction: 'ascending',
+    focused: true,
+  };
+  return {
+    id,
+    observed,
+    expected,
+    passed: observed.every((entry) => JSON.stringify(entry) === JSON.stringify(expected)),
+  };
+}
+
+async function checkPublicCssModes(page, consumer) {
+  const checks = [];
+  for (const mode of ['linked', 'historical']) {
+    await ready(page, new URL(`${mode}.html`, consumer).href, `#${mode}[data-fixture-ready]`);
+    const result = await page.evaluate((mode) => {
+      const root = document.getElementById(mode);
+      const button = getComputedStyle(root.querySelector('.cm-button'));
+      const layout = getComputedStyle(root.querySelector('.cm-container'));
+      const css = [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n'));
+      const tokens = getComputedStyle(document.documentElement);
+      return {
+        mode,
+        buttonDisplay: button.display,
+        border: button.borderTopWidth,
+        buttonPadding: button.paddingInlineStart,
+        buttonFont: button.fontFamily,
+        containerMaxSize: layout.maxInlineSize,
+        publicToken: tokens.getPropertyValue('--cm-space-4').trim(),
+        completeStyles: css.some((source) => source.includes('.cm-command-palette')),
+      };
+    }, mode);
+    assert.equal(result.buttonDisplay, 'inline-flex', `${mode}: published Button CSS`);
+    assert(Number.parseFloat(result.border) > 0 && Number.parseFloat(result.buttonPadding) > 0, `${mode}: Button box`);
+    assert(Number.parseFloat(result.containerMaxSize) > 0, `${mode}: Layouts container CSS`);
+    assert(result.publicToken, `${mode}: public token stylesheet`);
+    assert.equal(result.completeStyles, mode === 'linked', `${mode}: full CSS must not mask missing historical styles`);
+    checks.push(result);
+  }
+  return checks;
+}
+
+async function checkLayoutRecipes(page, adapter, origin, sources, profile) {
+  const entries = await page.locator('[data-showcase-recipe]').evaluateAll((regions) =>
+    regions.map((region) => {
+      const frame = region.querySelector('iframe.layout-preview__frame');
+      if (frame) frame.loading = 'eager';
+      return {
+        recipe: region.dataset.showcaseRecipe,
+        frame: frame?.getAttribute('src'),
+        html: frame?.getAttribute('srcdoc'),
+        title: frame?.title,
+        links: [...region.querySelectorAll('details.showcase-recipe-source a')].map((link) => link.href),
+      };
+    }),
+  );
+  assert.deepEqual(entries.map(({ recipe }) => recipe).sort(), Object.keys(layoutRecipes).sort());
+  const records = [];
+  for (const { recipe, frame, html, title, links } of entries) {
+    assert(title, `${recipe}: documented iframe title is missing`);
+    if (adapter === 'vue') {
+      const url = new URL(frame, origin);
+      assert.equal(url.origin, new URL(origin).origin);
+      assert.equal(url.pathname, '/layout-example.html');
+      assert.equal(url.searchParams.get('layout'), recipe);
+    } else {
+      assert(html, `${recipe}: inline HTML is missing`);
+    }
+    const linksByPath = new Map(
+      links.map((link) => {
+        const url = new URL(link);
+        assert.equal(url.origin, new URL(origin).origin);
+        assert(url.pathname.startsWith('/recipe-source/'), `Unexpected recipe source URL ${link}`);
+        return [url.pathname.slice('/recipe-source/'.length), url.href];
+      }),
+    );
+    const files = [...recipeSources.shared, ...recipeSources[adapter]].map((source) => `${source}.txt`);
+    if (adapter === 'vanilla') files.push(`${recipe}.html.txt`);
+    assert.equal(links.length, files.length, `${recipe}: duplicate or missing source disclosure link`);
+    assert.deepEqual([...linksByPath.keys()].sort(), files.sort(), `${recipe}: source disclosure files`);
+    for (const [path, url] of linksByPath) {
+      if (!sources.has(url)) {
+        const response = await page.request.get(url);
+        try {
+          assert(response.ok(), `Unable to read recipe source ${url}: ${response.status()}`);
+          const expected =
+            path === `${recipe}.html.txt` ? html : await readFile(join(repository, path.slice(0, -4)), 'utf8');
+          assert.equal(await response.text(), expected, `Published recipe source must match ${path}`);
+          sources.add(url);
+        } finally {
+          await response.dispose();
+        }
+      }
+    }
+    const preview = page.locator(`[data-showcase-recipe="${recipe}"] iframe.layout-preview__frame`);
+    const document = preview.contentFrame();
+    const component = document.locator(layoutRecipes[recipe]).first();
+    await component.waitFor({ state: 'visible' });
+    await preview.locator('xpath=self::iframe[@data-preview-ready]').waitFor({ state: 'attached' });
+    assert.equal(
+      await document.locator('html').getAttribute('data-cm-theme'),
+      profile.theme,
+      `${recipe}: preview theme`,
+    );
+    const observed = await component.evaluate(async (element) => {
+      await element.ownerDocument.fonts.ready;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return {
+        viewport: [innerWidth, innerHeight],
+        content: element.textContent.trim().replace(/\s+/gu, ' ').slice(0, 160),
+      };
+    });
+    assert(observed.content.length > 0, `${recipe}: component did not render meaningful content`);
+    const record = { recipe, title, source: frame, sourceFiles: files, ...observed };
+    if (recipe === 'admin-shell' && profile.dir === 'ltr') {
+      const table = document.getByRole('table', { name: 'Warehouse availability' });
+      const pagination = document.getByRole('navigation', { name: 'Table pagination' });
+      const items = table.locator('tbody tr:visible td:nth-child(4)');
+      const first = await items.allTextContents();
+      assert.deepEqual(first, ['24', '0', '7', '31', '16', '4', '12', '18', '22', '9']);
+      const viewport = table.locator('..');
+      assert.equal(await viewport.getAttribute('tabindex'), '0');
+      if (profile.viewport === 'mobile') {
+        assert(
+          await viewport.evaluate((element) => element.scrollWidth > element.clientWidth),
+          'Warehouse table needs horizontal scrolling in the narrow recipe',
+        );
+      }
+      await pagination.getByRole('button', { name: 'Go to page 2' }).press('Enter');
+      await pagination.getByText('11-15 of 15', { exact: true }).waitFor();
+      const second = await items.allTextContents();
+      assert.deepEqual(second, ['14', '36', '5', '27', '48']);
+      await pagination.getByRole('button', { name: 'Previous page' }).press('Enter');
+      await pagination.getByText('1-10 of 15', { exact: true }).waitFor();
+      assert.deepEqual(await items.allTextContents(), first);
+      assert(await pagination.locator('[aria-current="page"]').evaluate((node) => node === document.activeElement));
+      record.warehouse = { first, second, caption: await table.locator('caption').textContent() };
+    }
+    record.errors = await document.locator('html').evaluate(() => window.showcaseParityFrameErrors);
+    assert.deepEqual(record.errors, [], `${recipe}: uncaught browser errors`);
+    records.push(record);
+  }
+  return records;
 }
 
 async function compareConfirm(page, packed, consumer, adapter, profile) {
@@ -321,45 +555,55 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
     sample.some(({ styleChanges }) => styleChanges.some(([name]) => name === 'font-family' || name === 'color')),
   );
   const geometry = mutation.mismatches.some(({ sample }) => sample.some((entry) => entry.geometry));
-  const button = page.locator('[data-showcase-example="button-default"] .cm-button').first();
-  const before = await captureComponent(button);
-  await button.evaluate((el) => {
-    el.style.background = 'magenta';
-  });
-  const after = await captureComponent(button);
-  await button.evaluate((el) => {
-    el.style.removeProperty('background');
-  });
-  const visual = (differingPixels(before, after).count ?? 0) > 0;
+  const paint = await compareDirect(
+    page,
+    packed,
+    consumer,
+    adapter,
+    profile,
+    'button-default',
+    'negative-painted-button',
+    (root) =>
+      root.locator('.cm-button').evaluate((button) => {
+        button.style.backgroundColor = 'magenta';
+      }),
+  );
+  const visual = directFailed(paint) && paint.pixels?.count > 0;
   const trigger = page.locator('[data-showcase-example="accordion-default"] .cm-accordion__trigger').first();
   await trigger.evaluate((el) =>
     el.addEventListener('click', (event) => event.stopImmediatePropagation(), { capture: true, once: true }),
   );
-  await trigger.click();
-  const behavior = (await trigger.getAttribute('aria-expanded')) === 'false';
-  const canonical = await fixture(packed, consumer, adapter, profile, 'button-default');
-  const missingPublicCss = await canonical.locator('.cm-button').evaluate((control) => {
-    const before = getComputedStyle(control).borderTopWidth;
-    const sheet = [...document.styleSheets].find((candidate) =>
-      [...candidate.cssRules].some((rule) => rule.cssText.includes('.cm-button')),
-    );
-    if (!sheet) return false;
-    sheet.disabled = true;
-    try {
-      return getComputedStyle(control).borderTopWidth !== before;
-    } finally {
-      sheet.disabled = false;
-    }
-  });
-  return { inherited, geometry, visual, behavior, missingPublicCss };
+  const behavior = !(await compareInteraction(page, packed, consumer, adapter, profile, interactionCases[0])).passed;
+  const missingPublicCss = directFailed(
+    await compareDirect(page, packed, consumer, adapter, profile, 'button-default', undefined, (root) =>
+      root.evaluate(() => {
+        const sheet = [...document.styleSheets].find((candidate) =>
+          [...candidate.cssRules].some((rule) => rule.cssText.includes('.cm-button')),
+        );
+        if (!sheet) throw new Error('Packed Button stylesheet not present at the start of the negative control');
+        sheet.disabled = true;
+      }),
+    ),
+  );
+  const states = await checkButtonStates(page, privateStyles, true);
+  const interactivePaint = Object.values(states).every(
+    (state) =>
+      cascadeFailed(state) &&
+      state.inlinePaint.length > 0 &&
+      state.mismatches.some(({ sample }) =>
+        sample.some(({ styleChanges }) => styleChanges.some(([property]) => property === 'text-shadow')),
+      ),
+  );
+  return { inherited, geometry, visual, behavior, missingPublicCss, interactivePaint };
 }
 
-async function checkEngine(engine, consumer, showcases, privateStyles) {
+async function checkEngine(engine, consumer, showcases, privateStyles, publicIcons) {
   const browser = await engines[engine].launch({
     executablePath: engine === 'chromium' ? process.env.SHOWCASE_CHROME || undefined : undefined,
   });
   const result = { name: engine, version: browser.version(), measurements: [], warnings: [] };
   reports.engines.push(result);
+  const disclosedSources = new Set();
   try {
     for (const { name, width, height } of config.viewports) {
       for (const { name: theme } of config.themes) {
@@ -374,6 +618,10 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
               locale: 'en-US',
             });
             await context.addInitScript(({ theme, dir }) => {
+              window.showcaseParityFrameErrors = [];
+              window.addEventListener('error', (event) => {
+                if (event.message) window.showcaseParityFrameErrors.push(event.message);
+              });
               try {
                 localStorage.setItem('cm-showcase-theme', theme);
               } catch {}
@@ -397,6 +645,7 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
               const pageErrors = [];
               const collectWarning = (error) => pageErrors.push(error.message);
               const collectConsole = (message) => {
+                if (/ResizeObserver loop/iu.test(message.text())) pageErrors.push(message.text());
                 if (['warning', 'error'].includes(message.type())) {
                   result.warnings.push({
                     identity,
@@ -435,9 +684,9 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                     assert(slug, `Showcase canonical marker references unknown case ${id}`);
                     assert(!observed.has(slug), `Showcase has multiple designated canonical samples for ${slug}`);
                     observed.add(slug);
-                    const fullCatalogProfile = name === 'desktop' && theme === 'light' && dir === 'ltr';
+                    const fullCatalogProfile = name === 'desktop' && dir === 'ltr';
                     if (!fullCatalogProfile && !prioritySlugs.has(slug)) continue;
-                    const capture = slug === 'input' && dir === 'ltr';
+                    const capture = (slug === 'input' && dir === 'ltr') || (fullCatalogProfile && painted.has(slug));
                     try {
                       row.direct.push(
                         await compareDirect(
@@ -457,12 +706,21 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                 };
                 await compareCatalogue();
                 if (dir === 'ltr' && name === 'desktop') {
+                  row.buttonStates = await checkButtonStates(page, privateStyles);
                   row.interactions = [];
                   for (const contract of interactionCases) {
-                    row.interactions.push(await compareInteraction(page, packed, consumer, adapter, profile, contract));
+                    row.interactions.push(
+                      await compareInteraction(page, packed, consumer, adapter, profile, contract, privateStyles),
+                    );
+                  }
+                  try {
+                    row.interactions.push(await compareDataTable(page, packed, consumer, adapter, profile));
+                  } catch (error) {
+                    row.interactions.push({ id: 'data-table-raw-rows', error: error.message, passed: false });
                   }
                   if (theme === 'light' && adapter === 'vue') {
                     row.controls = await negativeControls(page, packed, consumer, adapter, profile, privateStyles);
+                    row.cssModes = await checkPublicCssModes(packed, consumer);
                   }
                   row.documentedRecipes = [];
                   for (const recipe of [compareConfirm, compareTheme]) {
@@ -480,18 +738,7 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                   properties: measuredProperties,
                   inherited: inheritedProperties,
                 });
-                row.recipes = await page.locator('iframe.layout-preview__frame').evaluateAll((frames) =>
-                  frames.map((frame) => ({
-                    title: frame.title,
-                    recipe: frame.closest('[data-showcase-recipe]')?.dataset.showcaseRecipe,
-                    source: frame.getAttribute('src'),
-                  })),
-                );
-                assert.deepEqual(
-                  row.recipes.map(({ recipe }) => recipe).sort(),
-                  layoutRecipes,
-                  'Layout recipe exemptions must match documented, separately identified application examples',
-                );
+                row.recipes = await checkLayoutRecipes(page, adapter, origin, disclosedSources, profile);
                 assert.equal(
                   row.core.excluded.length + row.layouts.excluded.length,
                   0,
@@ -508,6 +755,7 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                         sample.dataset.contrastBackground,
                         style.getPropertyValue(sample.dataset.contrastForeground).trim(),
                         style.getPropertyValue(sample.dataset.contrastBackground).trim(),
+                        sample.closest('[data-cm-theme]').dataset.cmTheme,
                       ];
                     }),
                   );
@@ -515,8 +763,46 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                   row.colors.length > 0 && row.colors.every(([, , foreground, background]) => foreground && background),
                   'Showcase color-reference samples must resolve public token values',
                 );
+                await ready(packed, new URL('linked.html', consumer).href, '#linked[data-fixture-ready]');
+                const tokens = await packed.evaluate(
+                  (samples) =>
+                    samples.map(([foreground, background, , , theme]) => {
+                      const target = document.createElement('div');
+                      target.dataset.cmTheme = theme;
+                      document.body.append(target);
+                      try {
+                        const style = getComputedStyle(target);
+                        return [style.getPropertyValue(foreground).trim(), style.getPropertyValue(background).trim()];
+                      } finally {
+                        target.remove();
+                      }
+                    }),
+                  row.colors,
+                );
+                assert.deepEqual(
+                  row.colors.map(([, , foreground, background]) => [foreground, background]),
+                  tokens,
+                  'Showcase color reference must agree with installed public CSS',
+                );
                 await ready(page, new URL('icons/', origin).href, '[data-icon-name]');
                 await compareCatalogue();
+                row.iconNames = await page.locator('[data-icon-name]').evaluateAll((entries) =>
+                  entries.map((entry) => ({
+                    name: entry.dataset.iconName,
+                    hasGeometry: Boolean(
+                      entry.querySelector('svg :is(path, circle, rect, polygon, polyline, line, use)'),
+                    ),
+                  })),
+                );
+                assert(
+                  row.iconNames.every(({ hasGeometry }) => hasGeometry),
+                  'Every public icon row must render SVG geometry',
+                );
+                assert.deepEqual(
+                  row.iconNames.map(({ name }) => name).sort(),
+                  publicIcons,
+                  'Installed public icon names',
+                );
                 row.icons = await page.evaluate(probeShowcaseCascade, {
                   sourceStyles: privateStyles,
                   properties: measuredProperties,
@@ -528,6 +814,7 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                 };
               } catch (error) {
                 row.error = error.message;
+                console.error(`[showcase-consumer-parity] ${identity}: ${error.message}`);
               } finally {
                 page.off('pageerror', collectWarning);
                 packed.off('pageerror', collectWarning);
@@ -535,23 +822,16 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
                 packed.off('console', collectConsole);
                 for (const warning of new Set(pageErrors))
                   result.warnings.push({ identity, type: 'pageerror', warning });
-                row.pageErrors = [...new Set(pageErrors)].filter(
-                  (error) =>
-                    !/^ResizeObserver loop (?:limit exceeded|completed with undelivered notifications)\.?$/u.test(
-                      error,
-                    ),
-                );
+                row.pageErrors = [...new Set(pageErrors)];
               }
               if (
                 row.error ||
                 row.pageErrors?.length ||
-                row.core?.mismatches.length ||
-                row.layouts?.mismatches.length ||
-                row.icons?.mismatches.length ||
-                row.catalogue?.missing.length ||
-                row.direct?.some(
-                  ({ mismatches, pixels, error }) => error || mismatches.length || pixels?.count || pixels?.sizes,
+                [row.core, row.layouts, row.icons, ...Object.values(row.buttonStates ?? {})].some(
+                  (probe) => probe && cascadeFailed(probe),
                 ) ||
+                row.catalogue?.missing.length ||
+                row.direct?.some(directFailed) ||
                 row.interactions?.some(({ passed }) => !passed) ||
                 row.documentedRecipes?.some(({ passed }) => !passed) ||
                 (row.controls && Object.values(row.controls).some((observed) => !observed))
@@ -622,12 +902,15 @@ try {
       ]),
     );
   }
+  const publicIcons = await fetch(new URL('linked/icons.json', consumer.url)).then((response) => response.json());
   const vue = await serveVisualOutput(join(repository, 'examples/ui-showcase/dist'));
   services.push(vue);
   const vanilla = await serveVisualOutput(join(repository, 'examples/vanilla/dist'));
   services.push(vanilla);
   for (const engine of selectedEngines) {
-    await timed(engine, () => checkEngine(engine, consumer.url, { vue: vue.url, vanilla: vanilla.url }, privateStyles));
+    await timed(engine, () =>
+      checkEngine(engine, consumer.url, { vue: vue.url, vanilla: vanilla.url }, privateStyles, publicIcons),
+    );
   }
   if (reports.findings.length) process.exitCode = 1;
 } catch (error) {
