@@ -43,6 +43,25 @@ inside composed examples and keep styling on the showcase shell. Dialogs, drawer
 open from their own buttons so their native backdrop, keyboard behavior, and focus can be inspected.
 The existing resizable workspace previews still provide a separate viewport for package media queries.
 
-Vue also shows Confirm Dialog in **Modals and Commands** and Theme Provider in **Theme**. A running
-Theme Provider example applies to the whole document. **Restore showcase theme** returns to the
-previous showcase mode and restores the saved preference.
+Both showcases show Confirm Dialog compositions in **Modals and Commands**.
+
+## Public examples and application recipes
+
+The **Public … example** in each catalog panel renders the checked-in component contract
+with the published components, controllers, tokens, fonts, and CSS. The catalog owns the space
+around them. Put sample widths, stacking, and scroll containers on the surrounding elements.
+Use the component's props, attributes, documented CSS custom properties, and events for its
+appearance and behavior. The Colors swatches apply the displayed tokens to ordinary HTML.
+Navigation and icon search and copy are features of the showcase application. Overlay
+examples use an ordinary text element in the public Button label slot to let the
+application's launcher copy wrap at narrow widths and large text sizes.
+
+The resizable **Application recipe** previews on Layouts include application data, CSS, and
+interactions. Open **View recipe source** for the files from the running build, including the
+Vanilla HTML. The Vue source uses explicit public imports in `layout-example.ts` and
+`LayoutExample.vue`. The Vanilla recipe uses the rendered HTML, the same application CSS,
+and the DOM controllers registered by `runtime.mjs`. For a standalone Vanilla application,
+load the package token, font, and component styles in the order shown in the HTML. Mount the
+public controllers, load the recipe CSS, and adapt the example's inputs, events, and data
+to the application. The parent frame's width picker, resizing, and theme synchronization
+are preview controls.

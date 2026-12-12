@@ -1,6 +1,11 @@
-import { defineComponent, type PropType } from 'vue';
+import { defineComponent, h, type PropType } from 'vue';
 import { showcaseComponentCases, showcasePanelExamples, type ShowcaseCase } from '../../shared/showcase-cases.mts';
-import { renderShowcasePanel, staticShowcaseContent } from '../../shared/showcase-render.mts';
+import {
+  ShowcaseCanonicalVueCase,
+  renderShowcasePanel,
+  selectShowcaseCanonicalCase,
+  staticShowcaseContent,
+} from '../../shared/showcase-render.mts';
 
 const manifests = import.meta.glob<Parameters<typeof showcaseComponentCases>[2]>('../../../contracts/*/manifest.json', {
   eager: true,
@@ -22,6 +27,11 @@ const options = {
   staticContent: staticShowcaseContent,
 };
 
+export function renderPublicExample(slug: string) {
+  const fixture = selectShowcaseCanonicalCase(slug, byComponent.get(slug) ?? []);
+  return h(ShowcaseCanonicalVueCase, { slug, fixture, options });
+}
+
 export default defineComponent({
   name: 'ContractExamples',
   props: {
@@ -36,6 +46,10 @@ export default defineComponent({
         manifests[`../../../contracts/${component}/manifest.json`],
       ),
     );
-    return () => renderShowcasePanel(slug, heading, examples, options, slots.default);
+    return () =>
+      renderShowcasePanel(slug, heading, examples, options, slots.default, () => [
+        renderPublicExample(slug),
+        slug === 'data-table' ? renderPublicExample('column-chooser') : null,
+      ]);
   },
 });

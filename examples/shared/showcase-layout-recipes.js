@@ -30,15 +30,40 @@ export async function revealLayoutPreview(content) {
   await document.fonts.ready;
 
   if (content) {
+    const host = frame.ownerDocument.defaultView;
     function fit() {
-      const height = Math.ceil(content.getBoundingClientRect().height);
-      if (height > 0 && frame.style.blockSize !== `${height}px`) {
-        frame.style.blockSize = `${height}px`;
-      }
+      const max = Number.parseFloat(host.getComputedStyle(frame).maxBlockSize);
+      const height = Math.min(Math.ceil(content.getBoundingClientRect().height), Number.isFinite(max) ? max : Infinity);
+      if (height > 0 && height !== frame.getBoundingClientRect().height) frame.style.blockSize = `${height}px`;
     }
 
-    fit();
-    new ResizeObserver(fit).observe(content, { box: 'border-box' });
+    let pending = 0;
+    const observer = new ResizeObserver(() => {
+      // Resizing the host iframe here can invalidate a child observer in the same delivery cycle.
+      if (pending) return;
+      pending = host.requestAnimationFrame(() => {
+        pending = 0;
+        fit();
+      });
+    });
+    const observe = () => {
+      fit();
+      // Let the child finish its initial observer delivery after the initial host fit.
+      pending = host.requestAnimationFrame(() => {
+        pending = 0;
+        observer.observe(content, { box: 'border-box' });
+      });
+    };
+
+    observe();
+    window.addEventListener('pagehide', () => {
+      observer.disconnect();
+      host.cancelAnimationFrame(pending);
+      pending = 0;
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) observe();
+    });
   }
   frame.setAttribute('data-preview-ready', '');
 }

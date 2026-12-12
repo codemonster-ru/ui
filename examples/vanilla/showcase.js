@@ -10,6 +10,12 @@ document.getElementById('showcase-navigation')?.addEventListener('focusin', reve
 
 const catalog = document.querySelector('.showcase-catalog');
 catalog.addEventListener('click', (event) => {
+  const canonicalLauncher = event.target.closest('[data-showcase-canonical-open]');
+  if (canonicalLauncher) {
+    const dialog = canonicalLauncher.parentElement.querySelector('dialog[data-cm-controller]');
+    dialog.dispatchEvent(new CustomEvent(`cm:${dialog.dataset.cmController}-open-request`));
+    return;
+  }
   const launcher = event.target.closest('[data-showcase-open]');
   const target = launcher?.dataset.showcaseOpen;
   const demo = target ? document.getElementById(target) : event.target.closest('.showcase-demo');
@@ -110,7 +116,7 @@ if (confirmationExamples) {
     const requestClose = () => dialog.dispatchEvent(new CustomEvent('cm:dialog-close-request'));
     const report = (result) => {
       status.textContent = `${launcher.textContent.trim()} · ${result}`;
-      status.style.removeProperty('display');
+      status.hidden = false;
     };
     let confirming = false;
 
@@ -138,8 +144,8 @@ if (confirmationExamples) {
       const setLoading = (loading) => {
         dialog.dataset.cmDialogDismissible = String(!loading);
         cancel.disabled = confirm.disabled = close.disabled = loading;
-        close.style.display = loading ? 'none' : '';
-        finish.style.display = loading ? '' : 'none';
+        close.hidden = loading;
+        finish.hidden = !loading;
         surface.toggleAttribute('data-autofocus', loading);
         cancel.toggleAttribute('data-autofocus', !loading);
         if (loading) {

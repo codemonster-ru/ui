@@ -1,0 +1,29 @@
+{
+  "shared": [
+    "examples/ui-showcase/README.md",
+    "examples/shared/showcase-layout-example.css",
+    "examples/shared/showcase-layout-data.mts",
+    "examples/shared/showcase-layout-recipes.js",
+    "examples/shared/showcase-inline.mjs",
+    "examples/shared/showcase-theme.js",
+    "examples/shared/annabel-logo-icon.svg",
+    "examples/shared/vueforge-logo-icon.svg"
+  ],
+  "vue": [
+    "examples/ui-showcase/layout-example.html",
+    "examples/ui-showcase/src/layout-example.ts",
+    "examples/ui-showcase/src/LayoutExample.vue",
+    "examples/ui-showcase/src/LayoutPreview.vue",
+    "examples/ui-showcase/src/LayoutRegionControls.vue",
+    "examples/ui-showcase/src/dev-previews.ts",
+    "examples/shared/showcase-layout-source.mts"
+  ],
+  "vanilla": [
+    "scripts/build/build-vanilla-showcase.mjs",
+    "examples/ui-showcase/src/LayoutExample.vue",
+    "examples/ui-showcase/src/LayoutRegionControls.vue",
+    "examples/vanilla/layout-example.js",
+    "examples/vanilla/runtime.mjs",
+    "examples/vanilla/showcase-layouts.js"
+  ]
+}

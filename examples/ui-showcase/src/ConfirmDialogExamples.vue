@@ -75,7 +75,7 @@ async function finishLoading(id: string, event: MouseEvent) {
           :data-showcase-open="staticPreview ? '' : undefined"
           @click="open(sample)"
         >
-          {{ sample.label }}
+          <span class="showcase-launcher-label">{{ sample.label }}</span>
         </CmButton>
         <CmConfirmDialog
           v-bind="sample.props"
@@ -106,7 +106,7 @@ async function finishLoading(id: string, event: MouseEvent) {
       </div>
     </CmInline>
     <CmInline role="status" data-confirm-result>
-      <CmBadge v-if="staticPreview || lastResult" v-show="lastResult" variant="outline">{{ lastResult }}</CmBadge>
+      <CmBadge v-if="staticPreview || lastResult" :hidden="!lastResult" variant="outline">{{ lastResult }}</CmBadge>
     </CmInline>
   </CmStack>
 </template>

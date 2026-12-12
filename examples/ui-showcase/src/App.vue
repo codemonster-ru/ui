@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import showcasePages from '../../shared/showcase-pages.json';
-import ContractExamples from './ContractExamples';
+import ContractExamples, { renderPublicExample } from './ContractExamples';
 import ConfirmDialogExamples from './ConfirmDialogExamples.vue';
 import ColorsShowcase from './ColorsShowcase.vue';
 import { renderShowcaseTypography } from '../../shared/showcase-typography.mts';
 import { defineAsyncComponent, type Component } from 'vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import LayoutShowcase from './LayoutShowcase.vue';
-import { CmBadge, CmGrid, CmIcon, CmIconButton, CmLink, CmSection, useCmTheme } from '@codemonster-ru/ui-vue';
+import { CmBadge, CmGrid, CmIcon, CmIconButton, CmSection, useCmTheme } from '@codemonster-ru/ui-vue';
 import { coreShowcaseGroups, renderShowcaseNavigation } from '../../shared/showcase-navigation.mts';
 import { revealShowcaseLink } from '../../shared/showcase-navigation.js';
 
@@ -18,15 +18,16 @@ const currentPage = page.id;
 document.title = `${page.label} · CodeMonster UI Vue`;
 const Navigation = () => renderShowcaseNavigation(currentPage, location.pathname, '');
 const Typography = () => renderShowcaseTypography();
+const IconExample = () => renderPublicExample('icon');
 
 const { resolvedTheme, toggleTheme } = useCmTheme();
 </script>
 
 <template>
-  <CmLink class="showcase-skip" href="#showcase-main">Skip to content</CmLink>
+  <a class="showcase-skip" href="#showcase-main">Skip to content</a>
   <header class="showcase-topbar">
     <div class="showcase-header">
-      <CmLink class="showcase-brand" href="/">CodeMonster UI <CmBadge>Vue</CmBadge></CmLink>
+      <a class="showcase-brand" href="/">CodeMonster UI <CmBadge>Vue</CmBadge></a>
       <div class="showcase-menu" @focusin="revealShowcaseLink"><Navigation /></div>
       <CmIconButton
         class="showcase-theme"
@@ -62,6 +63,9 @@ const { resolvedTheme, toggleTheme } = useCmTheme();
     <div v-else-if="currentPage === 'layouts'" class="layout-guide">
       <LayoutShowcase />
     </div>
-    <IconsShowcase v-else />
+    <template v-else>
+      <IconsShowcase />
+      <IconExample />
+    </template>
   </main>
 </template>
