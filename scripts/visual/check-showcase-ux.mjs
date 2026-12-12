@@ -2387,9 +2387,12 @@ async function checkPageParity() {
             const capture = async (page) => {
               const frame = page.locator(`#demo-${slug} iframe`);
               await frame.scrollIntoViewIfNeeded();
+              await frame.and(page.locator('[data-preview-ready]')).waitFor({ state: 'visible' });
               const preview = frame.contentFrame();
               await preview.locator(`.cm-${slug}`).first().waitFor();
-              return captureShowcaseContent(preview.locator('body'));
+              const content = await captureShowcaseContent(preview.locator('body'));
+              assert(content.text.length > 0, `${slug}: ready preview exposes text at ${width} px in ${theme}`);
+              return content;
             };
             assert.deepEqual(await capture(vue), await capture(vanilla), `${slug}: matching preview at ${width} px`);
           }
