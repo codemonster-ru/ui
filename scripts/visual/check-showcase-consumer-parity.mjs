@@ -13,6 +13,11 @@ import recipeSources from '../../examples/shared/showcase-layout-source.json' wi
 import { collectComponentCases } from '../contracts/component-cases.mjs';
 import { preparePackedVisualConsumer, serveVisualOutput } from './packed-visual-consumer.mjs';
 import {
+  comparePublishedLayout,
+  initializeRecipeDirection,
+  preparePublishedLayoutReplay,
+} from './published-layout-replay.mjs';
+import {
   componentSnapshot,
   inheritedProperties,
   measuredProperties,
@@ -434,7 +439,7 @@ async function checkPublicCssModes(page, consumer) {
   return checks;
 }
 
-async function checkLayoutRecipes(page, adapter, origin, sources, profile) {
+async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, sources, profile) {
   const entries = await page.locator('[data-showcase-recipe]').evaluateAll((regions) =>
     regions.map((region) => {
       const frame = region.querySelector('iframe.layout-preview__frame');
@@ -507,6 +512,10 @@ async function checkLayoutRecipes(page, adapter, origin, sources, profile) {
     });
     assert(observed.content.length > 0, `${recipe}: component did not render meaningful content`);
     const record = { recipe, title, source: frame, sourceFiles: files, ...observed };
+    const control =
+      recipe === 'error-layout' && profile.viewport === 'desktop' && profile.theme === 'light' && profile.dir === 'ltr';
+    record.replay = await comparePublishedLayout(replay, replayOrigin, adapter, recipe, profile, document, control);
+    record.viewport = record.replay.viewport;
     if (recipe === 'admin-shell' && profile.dir === 'ltr') {
       const table = document.getByRole('table', { name: 'Warehouse availability' });
       const pagination = document.getByRole('navigation', { name: 'Table pagination' });
@@ -652,7 +661,7 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
   return { inherited, geometry, visual, behavior, missingPublicCss, interactivePaint, overlayCompositing };
 }
 
-async function checkEngine(engine, consumer, showcases, privateStyles, publicIcons) {
+async function checkEngine(engine, consumer, showcases, replayOrigin, privateStyles, publicIcons) {
   const browser = await engines[engine].launch({
     executablePath: engine === 'chromium' ? process.env.SHOWCASE_CHROME || undefined : undefined,
   });
@@ -786,6 +795,7 @@ async function checkEngine(engine, consumer, showcases, privateStyles, publicIco
                     }
                   }
                 }
+                await Promise.all([page, packed].map((target) => target.addInitScript(initializeRecipeDirection, dir)));
                 await ready(page, new URL('layouts/', origin).href, 'iframe.layout-preview__frame');
                 await compareCatalogue();
                 row.layouts = await page.evaluate(probeShowcaseCascade, {
@@ -793,7 +803,20 @@ async function checkEngine(engine, consumer, showcases, privateStyles, publicIco
                   properties: measuredProperties,
                   inherited: inheritedProperties,
                 });
-                row.recipes = await checkLayoutRecipes(page, adapter, origin, disclosedSources, profile);
+                const outerViewport = packed.viewportSize();
+                try {
+                  row.recipes = await checkLayoutRecipes(
+                    page,
+                    packed,
+                    replayOrigin,
+                    adapter,
+                    origin,
+                    disclosedSources,
+                    profile,
+                  );
+                } finally {
+                  await packed.setViewportSize(outerViewport);
+                }
                 assert.equal(
                   row.core.excluded.length + row.layouts.excluded.length,
                   0,
@@ -904,6 +927,11 @@ async function checkEngine(engine, consumer, showcases, privateStyles, publicIco
                 ) ||
                 row.colorComponents?.control === false ||
                 row.icons?.control === false ||
+                row.recipes?.some(
+                  ({ replay }) =>
+                    replay.count > 0 ||
+                    (replay.control && (!replay.control.colorDriftDetected || !replay.control.restored)),
+                ) ||
                 row.catalogue?.missing.length ||
                 row.direct?.some(directFailed) ||
                 row.interactions?.some(({ passed }) => !passed) ||
@@ -981,9 +1009,15 @@ try {
   services.push(vue);
   const vanilla = await serveVisualOutput(join(repository, 'examples/vanilla/dist'));
   services.push(vanilla);
+  const showcases = { vue: vue.url, vanilla: vanilla.url };
+  const recipeReplay = await timed('publishedRecipeReplay', () =>
+    preparePublishedLayoutReplay(consumer.installation, showcases, Object.keys(layoutRecipes)),
+  );
+  services.push(recipeReplay);
+  reports.publishedRecipeSources = recipeReplay.sources;
   for (const engine of selectedEngines) {
     await timed(engine, () =>
-      checkEngine(engine, consumer.url, { vue: vue.url, vanilla: vanilla.url }, privateStyles, publicIcons),
+      checkEngine(engine, consumer.url, showcases, recipeReplay.url, privateStyles, publicIcons),
     );
   }
   if (reports.findings.length) process.exitCode = 1;

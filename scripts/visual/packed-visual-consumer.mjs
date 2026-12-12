@@ -240,6 +240,7 @@ export async function preparePackedVisualConsumer(repository, temporary, cases) 
   });
   return {
     ...service,
+    installation: consumer,
     artifacts: artifacts.map(({ name, version, filename, integrity, sha256, verifiedDistFiles }) => ({
       name,
       version,

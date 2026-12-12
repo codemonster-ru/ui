@@ -174,6 +174,22 @@ export function probeShowcaseCascade({
   const box = (rect, reference) =>
     [rect.x - reference.x, rect.y - reference.y, rect.width, rect.height].map((value) => Math.round(value * 16) / 16);
 
+  function geometryOf(node, region, anchor, vectorOnly) {
+    if (!node.getClientRects().length) return null;
+    if (vectorOnly && node !== region && node instanceof SVGGraphicsElement) {
+      const matrix = node.getCTM();
+      const viewportMatrix = region.getCTM();
+      if (matrix && viewportMatrix) {
+        // CSS table placement can change a deep path's screen-coordinate rounding without
+        // moving anything in the icon. Preserve vector bounds and the local SVG transform.
+        const { x, y, width, height } = node.getBBox();
+        const { a, b, c, d, e, f } = viewportMatrix.inverse().multiply(matrix);
+        return [x, y, width, height, a, b, c, d, e, f];
+      }
+    }
+    return box(node.getBoundingClientRect(), anchor);
+  }
+
   const snapshot = () =>
     new Map(
       activeExamples.map((region) => {
@@ -185,7 +201,7 @@ export function probeShowcaseCascade({
           references.has(region) && region.localName === 'svg' && !region.querySelector('text, foreignObject');
         const computed = nodes.map((node) => {
           const style = getComputedStyle(node);
-          const geometry = node.getClientRects().length ? box(node.getBoundingClientRect(), anchor) : null;
+          const geometry = geometryOf(node, region, anchor, vectorOnly);
           const signature = properties.map((key) =>
             vectorOnly && key === 'text-align' ? '' : style.getPropertyValue(key),
           );
