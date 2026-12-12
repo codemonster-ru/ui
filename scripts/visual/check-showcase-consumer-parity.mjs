@@ -73,7 +73,7 @@ async function timed(name, action) {
   }
 }
 
-function differingPixels(before, after) {
+function differingPixels(before, after, inset = { inline: 0, block: 0 }) {
   const a = PNG.sync.read(before);
   const b = PNG.sync.read(after);
   if (a.width !== b.width || a.height !== b.height)
@@ -83,11 +83,16 @@ function differingPixels(before, after) {
         [b.width, b.height],
       ],
     };
+  const { inline, block } = inset;
+  assert(a.width > 2 * inline && a.height > 2 * block, 'The measured image has no interior');
   let count = 0;
-  for (let offset = 0; offset < a.data.length; offset += 4) {
-    if ([0, 1, 2, 3].some((channel) => Math.abs(a.data[offset + channel] - b.data[offset + channel]) > 2)) count++;
+  for (let y = block; y < a.height - block; y++) {
+    for (let x = inline; x < a.width - inline; x++) {
+      const offset = 4 * (y * a.width + x);
+      if ([0, 1, 2, 3].some((channel) => Math.abs(a.data[offset + channel] - b.data[offset + channel]) > 2)) count++;
+    }
   }
-  return { count };
+  return { count, area: (a.width - 2 * inline) * (a.height - 2 * block), inset };
 }
 
 async function readPrivateStyles() {
@@ -130,7 +135,9 @@ async function fixture(page, consumer, adapter, profile, id, extra = {}) {
 }
 
 async function mirrorPlacement(source, target) {
-  const layout = await source.evaluate((region) => {
+  const layout = await source.evaluate(async (region) => {
+    region.scrollIntoView({ block: 'start', inline: 'nearest' });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const computed = getComputedStyle(region);
     const wrapper = Object.fromEntries(
       ['display', 'position', 'justify-content', 'align-items', 'gap', 'isolation', 'min-height'].map((property) => [
@@ -145,11 +152,20 @@ async function mirrorPlacement(source, target) {
         break;
       }
     }
-    return { ...wrapper, width: `${region.getBoundingClientRect().width}px` };
+    const { x, y, width } = region.getBoundingClientRect();
+    return { wrapper: { ...wrapper, width: `${width}px` }, x, y };
   });
-  await target.evaluate((region, layout) => {
+  await target.evaluate(async (region, { wrapper, x, y }) => {
     region.classList.remove('cm-visual-adapter-root');
-    for (const [name, value] of Object.entries(layout)) region.style.setProperty(name, value);
+    for (const [name, value] of Object.entries(wrapper)) region.style.setProperty(name, value);
+    // Body margins position the fixture in viewport coordinates without making the fixture a
+    // containing block for positioned descendants. The preview shell stays outside the region.
+    document.body.style.marginTop = `${y}px`;
+    document.body.style.marginLeft = `${x}px`;
+    region.style.marginLeft = '0';
+    region.style.marginRight = 'auto';
+    window.dispatchEvent(new Event('resize'));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   }, layout);
 }
 
@@ -179,6 +195,7 @@ async function compareDirect(page, packed, consumer, adapter, profile, id, pixel
   const canonical = await fixture(packed, consumer, adapter, profile, id, { comparison: 'true' });
   await mirrorPlacement(example, canonical);
   const packaged = canonical.locator(':scope > :not(template)').first();
+  await Promise.all([page.mouse.move(1, 1), packed.mouse.move(1, 1)]);
   const [actual, expected] = await Promise.all([
     rendered.evaluate(componentSnapshot, measuredProperties),
     packaged.evaluate(componentSnapshot, measuredProperties),
@@ -204,12 +221,13 @@ async function compareDirect(page, packed, consumer, adapter, profile, id, pixel
   }
   let pixels;
   if (pixelName && !mismatches.some(({ type }) => type === 'markup')) {
-    // Inputs and accordion surfaces have a fully painted component region. Capture its border box
-    // without the unrelated application or fixture document background.
+    // Rounded input outlines can land on different device pixels inside a grid. The computed and
+    // geometry probes check its complete border box. Compare the painted interior and retain full
+    // PNGs for inspection. The existing full-frame canonical threshold is applied separately.
     const before = await captureComponent(rendered);
     const after = await captureComponent(packaged);
-    pixels = differingPixels(before, after);
-    if (pixels.count || pixels.sizes) {
+    pixels = differingPixels(before, after, { inline: 12, block: 6 });
+    if (pixels.count || pixels.sizes || profile.theme === 'light') {
       await Promise.all([
         writeFile(join(artifactDirectory, `${pixelName}-showcase.png`), before),
         writeFile(join(artifactDirectory, `${pixelName}-packed.png`), after),
@@ -254,12 +272,13 @@ async function compareConfirm(page, packed, consumer, adapter, profile) {
     [packed, packed.locator('#confirmation > button')],
   ]) {
     const dialog = side.getByRole('dialog', { name: 'Archive project?' });
-    await launcher.click();
+    await launcher.focus();
+    await launcher.press('Enter');
     await dialog.waitFor({ state: 'visible' });
     const focused = await dialog.evaluate((panel) =>
       panel.contains(document.activeElement) ? document.activeElement.textContent.trim() : '',
     );
-    await dialog.getByRole('button', { name: 'Archive', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Archive', exact: true }).press('Enter');
     await dialog.waitFor({ state: 'hidden' });
     const restored = await launcher.evaluate((node) => node === document.activeElement);
     checks.push({ focused, restored });
@@ -346,31 +365,31 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
       for (const { name: theme } of config.themes) {
         for (const dir of ['ltr', 'rtl']) {
           const profile = { viewport: name, width, height, theme, dir };
-          const context = await browser.newContext({
-            viewport: { width, height },
-            colorScheme: theme,
-            reducedMotion: 'reduce',
-            deviceScaleFactor: 2,
-            locale: 'en-US',
-          });
-          await context.addInitScript(({ theme, dir }) => {
+          for (const [adapter, origin] of Object.entries(showcases)) {
+            const context = await browser.newContext({
+              viewport: { width, height },
+              colorScheme: theme,
+              reducedMotion: 'reduce',
+              deviceScaleFactor: 2,
+              locale: 'en-US',
+            });
+            await context.addInitScript(({ theme, dir }) => {
+              try {
+                localStorage.setItem('cm-showcase-theme', theme);
+              } catch {}
+              document.addEventListener(
+                'DOMContentLoaded',
+                () => {
+                  document.documentElement.dir = dir;
+                },
+                { once: true },
+              );
+            }, profile);
             try {
-              localStorage.setItem('cm-showcase-theme', theme);
-            } catch {}
-            document.addEventListener(
-              'DOMContentLoaded',
-              () => {
-                document.documentElement.dir = dir;
-              },
-              { once: true },
-            );
-          }, profile);
-          try {
-            const page = await context.newPage();
-            const packed = await context.newPage();
-            page.setDefaultTimeout(5000);
-            packed.setDefaultTimeout(5000);
-            for (const [adapter, origin] of Object.entries(showcases)) {
+              const page = await context.newPage();
+              const packed = await context.newPage();
+              page.setDefaultTimeout(5000);
+              packed.setDefaultTimeout(5000);
               const row = { ...profile, adapter };
               result.measurements.push(row);
               const identity = `${engine}/${adapter}/${name}/${theme}/${dir}`;
@@ -539,9 +558,9 @@ async function checkEngine(engine, consumer, showcases, privateStyles) {
               ) {
                 reports.findings.push(identity);
               }
+            } finally {
+              await context.close();
             }
-          } finally {
-            await context.close();
           }
         }
       }

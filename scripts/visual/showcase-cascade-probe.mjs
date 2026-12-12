@@ -185,6 +185,14 @@ export function componentSnapshot(element, properties) {
   return [element, ...element.querySelectorAll('*')].map((node) => {
     const style = getComputedStyle(node);
     const rect = node.getBoundingClientRect();
+    let offset = anchor;
+    for (let parent = node; parent; parent = parent.parentElement) {
+      if (getComputedStyle(parent).position === 'fixed') {
+        offset = { x: 0, y: 0 };
+        break;
+      }
+      if (parent === element) break;
+    }
     return {
       tag: node.localName,
       text: [...node.childNodes]
@@ -194,7 +202,7 @@ export function componentSnapshot(element, properties) {
         .join(' '),
       styles: properties.map((key) => style.getPropertyValue(key)),
       geometry: node.getClientRects().length
-        ? [rect.x - anchor.x, rect.y - anchor.y, rect.width, rect.height].map((value) => Math.round(value * 16) / 16)
+        ? [rect.x - offset.x, rect.y - offset.y, rect.width, rect.height].map((value) => Math.round(value * 16) / 16)
         : null,
     };
   });
