@@ -2376,6 +2376,8 @@ async function checkPageParity() {
           ].map(async ([page, base]) => {
             await page.goto(url(base, path));
             await page.locator(ready).first().waitFor();
+            // Vanilla reveals the theme control after starting its component controllers.
+            await page.locator('.showcase-theme').waitFor({ state: 'visible' });
             if (name === 'colors')
               await page.locator('[data-contrast-foreground]').first().filter({ hasText: /:1$/u }).waitFor();
           }),
