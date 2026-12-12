@@ -368,7 +368,13 @@ async function checkPublicCssModes(page, consumer) {
       const root = document.getElementById(mode);
       const button = getComputedStyle(root.querySelector('.cm-button'));
       const layout = getComputedStyle(root.querySelector('.cm-container'));
-      const css = [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n'));
+      const hasPalette = (rules) =>
+        [...rules].some(
+          (rule) =>
+            rule.selectorText?.includes('.cm-command-palette') ||
+            (rule.styleSheet && hasPalette(rule.styleSheet.cssRules)) ||
+            (rule.cssRules && hasPalette(rule.cssRules)),
+        );
       const tokens = getComputedStyle(document.documentElement);
       return {
         mode,
@@ -378,7 +384,7 @@ async function checkPublicCssModes(page, consumer) {
         buttonFont: button.fontFamily,
         containerMaxSize: layout.maxInlineSize,
         publicToken: tokens.getPropertyValue('--cm-space-4').trim(),
-        completeStyles: css.some((source) => source.includes('.cm-command-palette')),
+        completeStyles: [...document.styleSheets].some((sheet) => hasPalette(sheet.cssRules)),
       };
     }, mode);
     assert.equal(result.buttonDisplay, 'inline-flex', `${mode}: published Button CSS`);
