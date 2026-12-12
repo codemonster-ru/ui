@@ -302,8 +302,14 @@
 }
 
 /* Keep wheel and touch scrolling inside the preview when it reaches either end. */
-html:has(.cm-document-layout) {
+html[data-preview-scroll-contained] {
   overscroll-behavior-y: contain;
+}
+
+@media (scripting: none) {
+  html:has(.cm-document-layout) {
+    overscroll-behavior-y: contain;
+  }
 }
 
 .layout-example__document--plain-columns :is(.cm-document-layout__sidebar, .cm-document-layout__aside) {

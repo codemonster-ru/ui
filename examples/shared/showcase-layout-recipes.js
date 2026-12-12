@@ -20,10 +20,15 @@ export function mountLayoutRecipes(root) {
   return () => window.removeEventListener('resize', resize);
 }
 
-/** @param {Element | null} content */
-export async function revealLayoutPreview(content) {
+/** @param {Element | null} content
+ * @param {boolean} [containScroll]
+ */
+export async function revealLayoutPreview(content, containScroll = false) {
   const frame = window.frameElement;
-  if (!frame?.matches('iframe.layout-preview__frame')) return;
+  if (!frame?.matches('iframe.layout-preview__frame')) {
+    if (containScroll) document.documentElement.setAttribute('data-preview-scroll-contained', '');
+    return;
+  }
 
   // Trigger layout so fonts used by the preview are included in the first measurement.
   document.body.getBoundingClientRect();
@@ -66,6 +71,9 @@ export async function revealLayoutPreview(content) {
     });
   }
   frame.setAttribute('data-preview-ready', '');
+  // Establish the scroll boundary while the frame is becoming a hit target.
+  // WebKit can retain the hidden iframe's input region if the boundary was set before reveal.
+  if (containScroll) document.documentElement.setAttribute('data-preview-scroll-contained', '');
 }
 
 /** @param {HTMLFormElement | null} form */
