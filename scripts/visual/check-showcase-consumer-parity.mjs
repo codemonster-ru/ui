@@ -59,6 +59,8 @@ const layoutRecipes = {
   'setup-layout': '.cm-setup-layout [data-preview-next]',
 };
 const painted = new Set(['input', 'button', 'badge']);
+const colorComponents = '.color-system__theme :is(.cm-button, .cm-input, .cm-alert, .cm-badge)';
+const iconComponents = '[data-icon-name] .cm-icon';
 
 const interactionCases = [
   { id: 'accordion-default', target: '.cm-accordion__trigger', attribute: 'aria-expanded', expected: 'true' },
@@ -304,6 +306,7 @@ async function checkButtonStates(page, sourceStyles, negative = false) {
     await button.evaluate((node) => {
       node.style.backgroundColor = 'magenta';
     });
+    await example.evaluate((node) => node.style.setProperty('--cm-button-padding-md', '73px'));
     sourceStyles = [...sourceStyles, css];
   }
   const probe = () =>
@@ -325,9 +328,35 @@ async function checkButtonStates(page, sourceStyles, negative = false) {
     await button.evaluate((node) => node.blur());
     if (negative) {
       await button.evaluate((node) => node.style.removeProperty('background-color'));
+      await example.evaluate((node) => node.style.removeProperty('--cm-button-padding-md'));
       await injected.evaluate((node) => node.remove());
     }
   }
+}
+
+async function checkReferenceCascade(page, sourceStyles, reference, negative) {
+  const probe = (sources) =>
+    page.evaluate(probeShowcaseCascade, {
+      sourceStyles: sources,
+      properties: measuredProperties,
+      inherited: inheritedProperties,
+      reference,
+    });
+  const result = await probe(sourceStyles);
+  assert(
+    result.compared.some(([id]) => id?.startsWith('reference:')),
+    'Reference page must expose public component regions',
+  );
+  if (negative) {
+    const css = `${reference} { filter: opacity(.4); }`;
+    const injected = await page.addStyleTag({ content: css });
+    try {
+      result.control = cascadeFailed(await probe([...sourceStyles, css]));
+    } finally {
+      await injected.evaluate((node) => node.remove());
+    }
+  }
+  return result;
 }
 
 async function compareDataTable(page, packed, consumer, adapter, profile) {
@@ -602,12 +631,25 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
   const interactivePaint = Object.values(states).every(
     (state) =>
       cascadeFailed(state) &&
-      state.inlinePaint.length > 0 &&
+      state.inlinePaint.some(({ properties }) => properties.includes('background-color')) &&
+      state.inlinePaint.some(({ properties }) => properties.includes('--cm-button-padding-md')) &&
       state.mismatches.some(({ sample }) =>
         sample.some(({ styleChanges }) => styleChanges.some(([property]) => property === 'text-shadow')),
       ),
   );
-  return { inherited, geometry, visual, behavior, missingPublicCss, interactivePaint };
+  const opacityCss = '[data-showcase-example="popover-default"] { opacity: .4; }';
+  const injected = await page.addStyleTag({ content: opacityCss });
+  let overlayCompositing;
+  try {
+    const state = await compareInteraction(page, packed, consumer, adapter, profile, interactionCases[2], [
+      ...privateStyles,
+      opacityCss,
+    ]);
+    overlayCompositing = !state.passed && state.tests[0]?.cascade?.stacking.length > 0;
+  } finally {
+    await injected.evaluate((node) => node.remove());
+  }
+  return { inherited, geometry, visual, behavior, missingPublicCss, interactivePaint, overlayCompositing };
 }
 
 async function checkEngine(engine, consumer, showcases, privateStyles, publicIcons) {
@@ -758,6 +800,12 @@ async function checkEngine(engine, consumer, showcases, privateStyles, publicIco
                   'Public component examples cannot be inside an application recipe',
                 );
                 await ready(page, new URL('colors/', origin).href, '#contrast-matrix');
+                row.colorComponents = await checkReferenceCascade(
+                  page,
+                  privateStyles,
+                  colorComponents,
+                  Boolean(row.controls),
+                );
                 row.colors = await page
                   .locator('[data-contrast-foreground][data-contrast-background]')
                   .evaluateAll((samples) =>
@@ -831,11 +879,7 @@ async function checkEngine(engine, consumer, showcases, privateStyles, publicIco
                   publicIcons,
                   'Installed public icon names',
                 );
-                row.icons = await page.evaluate(probeShowcaseCascade, {
-                  sourceStyles: privateStyles,
-                  properties: measuredProperties,
-                  inherited: inheritedProperties,
-                });
+                row.icons = await checkReferenceCascade(page, privateStyles, iconComponents, Boolean(row.controls));
                 row.catalogue = {
                   matched: [...observed].sort(),
                   missing: knownSlugs.filter((slug) => !observed.has(slug)),
@@ -855,9 +899,11 @@ async function checkEngine(engine, consumer, showcases, privateStyles, publicIco
               if (
                 row.error ||
                 row.pageErrors?.length ||
-                [row.core, row.layouts, row.icons, ...Object.values(row.buttonStates ?? {})].some(
+                [row.core, row.layouts, row.colorComponents, row.icons, ...Object.values(row.buttonStates ?? {})].some(
                   (probe) => probe && cascadeFailed(probe),
                 ) ||
+                row.colorComponents?.control === false ||
+                row.icons?.control === false ||
                 row.catalogue?.missing.length ||
                 row.direct?.some(directFailed) ||
                 row.interactions?.some(({ passed }) => !passed) ||
