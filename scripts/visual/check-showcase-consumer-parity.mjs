@@ -316,8 +316,8 @@ async function checkButtonStates(page, sourceStyles, negative = false) {
     await button.hover();
     const hover = await probe();
     await page.mouse.move(1, 1);
-    await button.press('Tab');
-    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await button.focus();
     assert(await button.evaluate((node) => node.matches(':focus-visible')), 'Button keyboard focus was not observable');
     return { hover, focus: await probe() };
   } finally {
@@ -780,10 +780,15 @@ async function checkEngine(engine, consumer, showcases, privateStyles, publicIco
                     samples.map(([foreground, background, , , theme]) => {
                       const target = document.createElement('div');
                       target.dataset.cmTheme = theme;
+                      target.style.color = `var(${foreground})`;
+                      target.style.backgroundColor = `var(${background})`;
                       document.body.append(target);
                       try {
                         const style = getComputedStyle(target);
-                        return [style.getPropertyValue(foreground).trim(), style.getPropertyValue(background).trim()];
+                        return [
+                          style.getPropertyValue(foreground).trim() ? style.color : '',
+                          style.getPropertyValue(background).trim() ? style.backgroundColor : '',
+                        ];
                       } finally {
                         target.remove();
                       }
