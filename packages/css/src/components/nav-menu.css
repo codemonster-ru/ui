@@ -52,6 +52,11 @@
   color: var(--cm-color-interactive-primary-subtle-foreground);
 }
 
+.cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled, :focus-visible)) {
+  outline: var(--cm-border-width) solid currentcolor;
+  outline-offset: calc(-1 * var(--cm-border-width));
+}
+
 .cm-nav-menu__item--disabled,
 .cm-nav-menu__item--disabled:is(:hover, :active) {
   color: var(--cm-color-text-muted);
@@ -346,11 +351,4 @@
   .cm-nav-menu__item--top:has(.cm-nav-menu__leading-icon)
   > :is(.cm-nav-menu__icon, .cm-nav-menu__external-icon) {
   display: none;
-}
-
-@media (forced-colors: active) {
-  .cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled, :focus-visible)) {
-    outline: var(--cm-border-width) solid CanvasText;
-    outline-offset: calc(-1 * var(--cm-border-width));
-  }
 }
