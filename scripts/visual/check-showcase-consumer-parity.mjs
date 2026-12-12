@@ -11,6 +11,7 @@ import { PNG } from 'pngjs';
 import config from '../../contracts/visual.config.json' with { type: 'json' };
 import recipeSources from '../../examples/shared/showcase-layout-source.json' with { type: 'json' };
 import { collectComponentCases } from '../contracts/component-cases.mjs';
+import { checkDocumentLayoutWheel } from './check-document-layout.mjs';
 import { preparePackedVisualConsumer, serveVisualOutput } from './packed-visual-consumer.mjs';
 import {
   comparePublishedLayout,
@@ -547,6 +548,15 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
       assert.deepEqual(await items.allTextContents(), first);
       assert(await pagination.locator('[aria-current="page"]').evaluate((node) => node === document.activeElement));
       record.warehouse = { first, second, caption: await table.locator('caption').textContent() };
+    }
+    if (
+      recipe === 'document-layout' &&
+      profile.viewport === 'desktop' &&
+      profile.theme === 'light' &&
+      profile.dir === 'ltr'
+    ) {
+      const frameDocument = await (await preview.elementHandle()).contentFrame();
+      record.wheel = await checkDocumentLayoutWheel(page, preview, frameDocument, `${adapter} ${recipe}`);
     }
     record.errors = await document.locator('html').evaluate(() => window.showcaseParityFrameErrors);
     assert.deepEqual(record.errors, [], `${recipe}: uncaught browser errors`);
