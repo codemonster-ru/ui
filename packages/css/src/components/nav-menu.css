@@ -88,6 +88,11 @@
   white-space: nowrap;
 }
 
+.cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled)) .cm-nav-menu__label {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 /* The disclosure points down or up in both writing directions. */
 .cm-nav-menu__icon {
   flex: 0 0 auto;
@@ -344,11 +349,6 @@
 }
 
 @media (forced-colors: active) {
-  .cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled)) .cm-nav-menu__label {
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-  }
-
   .cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled, :focus-visible)) {
     outline: var(--cm-border-width) solid CanvasText;
     outline-offset: calc(-1 * var(--cm-border-width));
