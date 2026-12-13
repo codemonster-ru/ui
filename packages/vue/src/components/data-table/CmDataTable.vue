@@ -23,7 +23,7 @@ import {
   type PropType,
 } from 'vue';
 
-import { mergeCmClasses, omitCmOwnedAttrs } from '../../internal/root-attributes';
+import { mergeCmClasses } from '../../internal/root-attributes';
 import { useCmHydratedBeforeMount } from '../../internal/hydration';
 import {
   ariaSortFor,
@@ -180,7 +180,6 @@ const slots = defineSlots<{
     | undefined;
 }>();
 const attrs = useAttrs();
-const scrollRegionLabel = computed(() => props.scrollRegionLabel?.trim() || undefined);
 const rawRows = computed(() => props.rowKey !== undefined);
 
 function columnSlot<Region extends 'header' | 'cell'>(region: Region, key: string): `${Region}${string}` {
@@ -524,19 +523,26 @@ const classes = computed(() =>
     attrs.class,
   ),
 );
-const rootAttrs = () =>
-  omitCmOwnedAttrs(attrs, [
-    'id',
-    'data-cm-controller',
-    'data-cm-data-table-sort-mode',
-    'data-cm-data-table-sort-key',
-    'data-cm-data-table-sort-direction',
-    'data-cm-data-table-page',
-    'data-cm-data-table-page-count',
-    'data-cm-data-table-page-size',
-    'data-cm-data-table-total-rows',
-    'data-cm-data-table-selected-count',
-  ]);
+const rootAttrs = () => ({
+  ...attrs,
+  id: props.id,
+  class: classes.value,
+  'data-cm-controller': 'data-table',
+  'data-cm-data-table-sort-mode': runtimeClientSorting.value ? 'client' : undefined,
+  'data-cm-data-table-sort-key': activeSort.value[0]?.key ?? '',
+  'data-cm-data-table-sort-direction': activeSort.value[0]?.direction ?? '',
+  'data-cm-data-table-page': localPage.value,
+  'data-cm-data-table-page-count': resolvedPageCount.value,
+  'data-cm-data-table-page-size': localPageSize.value,
+  'data-cm-data-table-total-rows': safeTotalRows.value ?? undefined,
+  'data-cm-data-table-selected-count': localSelectedRowIds.value.length,
+});
+
+function scrollRegionAttrs() {
+  const label = props.scrollRegionLabel?.trim();
+  return label ? { role: 'region', tabindex: 0, 'aria-label': label } : {};
+}
+
 const maskLoading = computed(() => props.loading && props.loadingVariant === 'mask');
 const state = computed(() => {
   if (props.loading && !maskLoading.value) return 'loading';
@@ -820,26 +826,8 @@ useCmHydratedBeforeMount();
 </script>
 
 <template>
-  <div
-    :id="props.id"
-    v-bind="rootAttrs()"
-    :class="classes"
-    data-cm-controller="data-table"
-    :data-cm-data-table-sort-mode="runtimeClientSorting ? 'client' : undefined"
-    :data-cm-data-table-sort-key="activeSort[0]?.key ?? ''"
-    :data-cm-data-table-sort-direction="activeSort[0]?.direction ?? ''"
-    :data-cm-data-table-page="localPage"
-    :data-cm-data-table-page-count="resolvedPageCount"
-    :data-cm-data-table-page-size="localPageSize"
-    :data-cm-data-table-total-rows="safeTotalRows ?? undefined"
-    :data-cm-data-table-selected-count="localSelectedRowIds.length"
-  >
-    <div
-      class="cm-data-table__scroll"
-      :role="scrollRegionLabel ? 'region' : undefined"
-      :tabindex="scrollRegionLabel ? 0 : undefined"
-      :aria-label="scrollRegionLabel"
-    >
+  <div v-bind="rootAttrs()">
+    <div class="cm-data-table__scroll" v-bind="scrollRegionAttrs()">
       <table
         ref="tableRef"
         class="cm-data-table__table"
