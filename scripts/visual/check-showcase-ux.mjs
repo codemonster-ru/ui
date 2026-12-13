@@ -2444,7 +2444,10 @@ async function checkColors(page, adapter) {
   assert.equal(new Set(canvases).size, 2, `${adapter}: light and dark use different canvas colors`);
   for (const theme of await themes.all()) {
     const link = theme.getByRole('link', { name: 'View ratios', exact: true });
-    assert.equal(await link.getAttribute('href'), '#contrast-matrix');
+    assert(
+      await link.evaluate((node) => node.href === new URL('#contrast-matrix', location.href).href),
+      `${adapter}: View ratios links to the contrast heading on the current page`,
+    );
     const selected = await theme
       .locator('.color-system__selected rect')
       .evaluateAll((samples) => samples.map((sample) => getComputedStyle(sample).fill));

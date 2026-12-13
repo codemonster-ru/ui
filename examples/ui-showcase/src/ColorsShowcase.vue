@@ -16,6 +16,8 @@ import {
 import { fillContrastTable } from '../../shared/showcase-reference.js';
 import { contrastRows, families, selectedSamples, surfaceSamples } from '../../shared/showcase-colors.mts';
 
+const { path = '' } = defineProps<{ path?: string }>();
+
 const statusTones = [
   { tone: 'success', label: 'Success', icon: checkCircle },
   { tone: 'info', label: 'Info', icon: info },
@@ -111,7 +113,7 @@ onMounted(() => {
           <CmInline>
             <CmButton>Primary</CmButton>
             <CmButton variant="secondary">Secondary</CmButton>
-            <CmLink href="#contrast-matrix" underline="always">View ratios</CmLink>
+            <CmLink :href="`${path}#contrast-matrix`" underline="always">View ratios</CmLink>
           </CmInline>
 
           <CmGrid class="color-system__samples">

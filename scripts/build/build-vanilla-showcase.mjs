@@ -338,7 +338,7 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
 
   const pages = {
     core: coreShowcaseGroups.map(({ id }) => sections.get(id)).join('\n'),
-    colors: serialize(await renderView('ColorsShowcase')),
+    colors: serialize(await renderView('ColorsShowcase', { path: './colors/' })),
     layouts: sections.get('layouts'),
     icons: sections.get('icons'),
   };
