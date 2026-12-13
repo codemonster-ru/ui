@@ -898,7 +898,7 @@ export function showcaseComponentCases(
   source: ShowcaseCase[],
   manifest: ComponentManifest,
 ): ShowcaseExample[] {
-  // Shell panels use an application recipe and a separate canonical example.
+  // Shell panels use a resizable application recipe.
   if (layoutPreviewSlugs.has(slug)) return [];
   const fixtures = adaptContracts(source.filter(({ id }) => !contractOnlyCases.has(id)));
   const cases = (slug === 'data-table' ? fixtures.map(adaptDataTableCase) : fixtures).sort((a, b) =>

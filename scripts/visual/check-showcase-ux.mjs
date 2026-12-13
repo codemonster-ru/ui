@@ -1480,7 +1480,7 @@ async function checkWarehouse(page, base, adapter) {
   assert.equal(await available.first().evaluate((cell) => getComputedStyle(cell).borderBlockStartWidth), '0px');
   await page.waitForFunction(
     ({ firstPageHeight }) => {
-      const frame = document.querySelector('#demo-admin-shell iframe');
+      const frame = document.querySelector('#demo-admin-shell iframe.layout-preview__frame');
       const shell = frame.contentDocument.querySelector('.layout-example__warehouse');
       const height = frame.contentWindow.innerHeight;
       return height < firstPageHeight && height === Math.ceil(shell.getBoundingClientRect().height);
@@ -1608,7 +1608,7 @@ async function expectPreviewWidth(frame, width) {
 
 async function checkLayoutReload(page, base) {
   await page.goto(url(base, 'layouts/'));
-  const preview = page.locator('#demo-setup-layout iframe');
+  const preview = page.locator('#demo-setup-layout iframe.layout-preview__frame');
   const user = preview.contentFrame().getByRole('textbox', { name: 'Database user' });
 
   for (const returnToTop of [false, true]) {
@@ -1630,7 +1630,7 @@ async function checkLayoutReload(page, base) {
 async function checkSetupLayout(page, base) {
   await page.goto(url(base, 'layouts/'));
   const example = page.locator('#demo-setup-layout');
-  const preview = example.locator('iframe');
+  const preview = example.locator('iframe.layout-preview__frame');
   await preview.scrollIntoViewIfNeeded();
   const frame = preview.contentFrame();
   const panel = frame.locator('.cm-setup-layout__panel');
@@ -2059,6 +2059,29 @@ async function checkInlineExamples(page, base, adapter) {
   for (const [route, slugs] of Object.entries(groups)) {
     await page.goto(url(base, route), { waitUntil: 'domcontentloaded' });
     await page.locator('#showcase-main > h1.showcase-page-heading').waitFor();
+    assert.equal(
+      await page.locator('#showcase-main details:not([data-showcase-example] details)').count(),
+      0,
+      `${adapter}: catalog has no collapsible wrappers on ${route}`,
+    );
+    const main = page.locator('#showcase-main');
+    assert.equal(
+      await main
+        .locator(
+          '[data-showcase-canonical], [data-showcase-contract-frame], [data-showcase-recipe-sources], a[href*="recipe-source/"]',
+        )
+        .count(),
+      0,
+      `${adapter}: verification examples and source links stay out of the catalog on ${route}`,
+    );
+    if (route === 'layouts/') {
+      assert.equal(await main.getByText('Component example', { exact: true }).count(), 0);
+      for (const { slug, title } of layoutExamples) {
+        const frame = page.locator(`#demo-${slug} iframe`);
+        assert.equal(await frame.count(), 1, `${adapter}: one preview for ${title}`);
+        assert.equal(await frame.getAttribute('title'), `${title} preview`);
+      }
+    }
     const sections = page.locator('[data-showcase-component]:visible');
     const visibleSlugs = await sections.evaluateAll((items) =>
       items.map((section) => section.dataset.showcaseComponent),
@@ -2410,7 +2433,7 @@ async function checkPageParity() {
         if (name === 'layouts') {
           for (const { slug } of layoutExamples) {
             const capture = async (page) => {
-              const frame = page.locator(`#demo-${slug} iframe`);
+              const frame = page.locator(`#demo-${slug} iframe.layout-preview__frame`);
               await frame.scrollIntoViewIfNeeded();
               await frame.and(page.locator('[data-preview-ready]')).waitFor({ state: 'visible' });
               const preview = frame.contentFrame();

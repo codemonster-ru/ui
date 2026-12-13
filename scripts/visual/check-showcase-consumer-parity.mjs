@@ -194,8 +194,8 @@ async function captureComponent(locator) {
   }
 }
 
-async function compareDirect(page, packed, consumer, adapter, profile, id, pixelName, changePacked) {
-  const example = page.locator(`[data-showcase-canonical="${id}"]`);
+async function compareDirect(page, packed, consumer, adapter, profile, id, { frame, pixelName, changePacked } = {}) {
+  const example = (frame ?? page).locator(`[data-showcase-canonical="${id}"]`);
   const rendered = example.locator(':scope > :not(template)').first();
   assert(await rendered.count(), `Missing Showcase region for matched case ${id}`);
   const [canonical, placement] = await Promise.all([
@@ -245,6 +245,25 @@ async function compareDirect(page, packed, consumer, adapter, profile, id, pixel
     }
   }
   return { id, slug: casesById.get(id).componentSlug, nodes: actual.length, mismatches, ...(pixels ? { pixels } : {}) };
+}
+
+async function layoutContractFrames(page) {
+  const frames = new Map();
+  for (const locator of await page.locator('iframe[data-showcase-contract-frame]').all()) {
+    const id = await locator.getAttribute('data-showcase-contract-frame');
+    const handle = await locator.elementHandle();
+    const frame = await handle.contentFrame();
+    await handle.dispose();
+    assert(frame && !frames.has(id), `Missing or duplicate layout contract frame for ${id}`);
+    await frame.locator(`[data-showcase-canonical="${id}"]`).waitFor({ state: 'visible' });
+    await frame.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    frames.set(id, frame);
+  }
+  assert.equal(frames.size, Object.keys(layoutRecipes).length, 'Layout contract frame inventory');
+  return frames;
 }
 
 function cascadeFailed({ mismatches, stacking, inlinePaint }) {
@@ -447,6 +466,9 @@ async function checkPublicCssModes(page, consumer) {
 }
 
 async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, sources, profile) {
+  const commonLinks = await page
+    .locator('[data-showcase-recipe-sources] .showcase-recipe-source-link')
+    .evaluateAll((links) => links.map((link) => link.href));
   const entries = await page.locator('[data-showcase-recipe]').evaluateAll((regions) =>
     regions.map((region) => {
       const frame = region.querySelector('iframe.layout-preview__frame');
@@ -456,7 +478,7 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
         frame: frame?.getAttribute('src'),
         html: frame?.getAttribute('srcdoc'),
         title: frame?.title,
-        links: [...region.querySelectorAll('details.showcase-recipe-source a')].map((link) => link.href),
+        links: [...region.querySelectorAll('.showcase-recipe-source-link')].map((link) => link.href),
       };
     }),
   );
@@ -473,7 +495,7 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
       assert(html, `${recipe}: inline HTML is missing`);
     }
     const linksByPath = new Map(
-      links.map((link) => {
+      [...commonLinks, ...links].map((link) => {
         const url = new URL(link);
         assert.equal(url.origin, new URL(origin).origin);
         assert(url.pathname.startsWith('/recipe-source/'), `Unexpected recipe source URL ${link}`);
@@ -482,8 +504,8 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
     );
     const files = [...recipeSources.shared, ...recipeSources[adapter]].map((source) => `${source}.txt`);
     if (adapter === 'vanilla') files.push(`${recipe}.html.txt`);
-    assert.equal(links.length, files.length, `${recipe}: duplicate or missing source disclosure link`);
-    assert.deepEqual([...linksByPath.keys()].sort(), files.sort(), `${recipe}: source disclosure files`);
+    assert.equal(commonLinks.length + links.length, files.length, `${recipe}: duplicate or missing recipe source link`);
+    assert.deepEqual([...linksByPath.keys()].sort(), files.sort(), `${recipe}: recipe source files`);
     for (const [path, url] of linksByPath) {
       if (!sources.has(url)) {
         const response = await page.request.get(url);
@@ -638,19 +660,13 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
     sample.some(({ styleChanges }) => styleChanges.some(([name]) => name === 'font-family' || name === 'color')),
   );
   const geometry = mutation.mismatches.some(({ sample }) => sample.some((entry) => entry.geometry));
-  const paint = await compareDirect(
-    page,
-    packed,
-    consumer,
-    adapter,
-    profile,
-    'button-default',
-    `${engine}-negative-painted-button`,
-    (root) =>
+  const paint = await compareDirect(page, packed, consumer, adapter, profile, 'button-default', {
+    pixelName: `${engine}-negative-painted-button`,
+    changePacked: (root) =>
       root.locator('.cm-button').evaluate((button) => {
         button.style.backgroundColor = 'magenta';
       }),
-  );
+  });
   const visual = directFailed(paint) && paint.pixels?.count > 0;
   const trigger = page.locator('[data-showcase-example="accordion-default"] .cm-accordion__trigger').first();
   await trigger.evaluate((el) =>
@@ -658,15 +674,16 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
   );
   const behavior = !(await compareInteraction(page, packed, consumer, adapter, profile, interactionCases[0])).passed;
   const missingPublicCss = directFailed(
-    await compareDirect(page, packed, consumer, adapter, profile, 'button-default', undefined, (root) =>
-      root.evaluate(() => {
-        const sheet = [...document.styleSheets].find((candidate) =>
-          [...candidate.cssRules].some((rule) => rule.cssText.includes('.cm-button')),
-        );
-        if (!sheet) throw new Error('Packed Button stylesheet not present at the start of the negative control');
-        sheet.disabled = true;
-      }),
-    ),
+    await compareDirect(page, packed, consumer, adapter, profile, 'button-default', {
+      changePacked: (root) =>
+        root.evaluate(() => {
+          const sheet = [...document.styleSheets].find((candidate) =>
+            [...candidate.cssRules].some((rule) => rule.cssText.includes('.cm-button')),
+          );
+          if (!sheet) throw new Error('Packed Button stylesheet not present at the start of the negative control');
+          sheet.disabled = true;
+        }),
+    }),
   );
   const states = await checkButtonStates(page, privateStyles, true);
   const interactivePaint = Object.values(states).every(
@@ -770,15 +787,11 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 assert(row.core.compared.length > 200, 'Showcase core example inventory is incomplete');
                 row.direct = [];
                 const observed = new Set();
-                const compareCatalogue = async () => {
-                  const caseIds = await page.locator('[data-showcase-canonical]').evaluateAll((markers) => {
-                    for (const marker of markers) {
-                      const enclosing = marker.closest('details');
-                      if (enclosing) enclosing.open = true;
-                    }
-                    return markers.map((marker) => marker.dataset.showcaseCanonical);
-                  });
-                  for (const id of caseIds) {
+                const compareCatalogue = async (frames = new Map()) => {
+                  const caseIds = await page
+                    .locator('[data-showcase-canonical]')
+                    .evaluateAll((markers) => markers.map((marker) => marker.dataset.showcaseCanonical));
+                  for (const id of [...caseIds, ...frames.keys()]) {
                     const slug = casesById.get(id)?.componentSlug;
                     assert(slug, `Showcase canonical marker references unknown case ${id}`);
                     assert(!observed.has(slug), `Showcase has multiple designated canonical samples for ${slug}`);
@@ -786,20 +799,23 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                     const fullCatalogProfile = name === 'desktop' && dir === 'ltr';
                     if (!fullCatalogProfile && !prioritySlugs.has(slug)) continue;
                     const capture = (slug === 'input' && dir === 'ltr') || (fullCatalogProfile && painted.has(slug));
+                    const frame = frames.get(id);
+                    const outerViewport = frame ? packed.viewportSize() : null;
                     try {
+                      if (frame) {
+                        const viewport = await frame.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+                        await packed.setViewportSize(viewport);
+                      }
                       row.direct.push(
-                        await compareDirect(
-                          page,
-                          packed,
-                          consumer,
-                          adapter,
-                          profile,
-                          id,
-                          capture ? identity.replaceAll('/', '-') + '-' + id : undefined,
-                        ),
+                        await compareDirect(page, packed, consumer, adapter, profile, id, {
+                          frame,
+                          pixelName: capture ? identity.replaceAll('/', '-') + '-' + id : undefined,
+                        }),
                       );
                     } catch (error) {
                       row.direct.push({ id, slug, error: error.message, mismatches: [] });
+                    } finally {
+                      if (outerViewport) await packed.setViewportSize(outerViewport);
                     }
                   }
                 };
@@ -842,14 +858,25 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 await measure('openLayouts', () =>
                   ready(page, new URL('layouts/', origin).href, 'iframe.layout-preview__frame'),
                 );
-                await measure('directComponents', compareCatalogue);
-                row.layouts = await measure('layoutCascade', () =>
-                  page.evaluate(probeShowcaseCascade, {
+                const frames = await layoutContractFrames(page);
+                await measure('directComponents', () => compareCatalogue(frames));
+                await measure('layoutCascade', async () => {
+                  const options = {
                     sourceStyles: privateStyles,
                     properties: measuredProperties,
                     inherited: inheritedProperties,
-                  }),
-                );
+                  };
+                  row.layouts = await page.evaluate(probeShowcaseCascade, options);
+                  row.layoutComponents = [];
+                  for (const [id, frame] of frames) {
+                    const probe = await frame.evaluate(probeShowcaseCascade, options);
+                    assert.deepEqual(
+                      probe.compared.map(([name]) => name),
+                      [`canonical:${id}`],
+                    );
+                    row.layoutComponents.push(probe);
+                  }
+                });
                 const outerViewport = packed.viewportSize();
                 try {
                   row.recipes = await measure('layoutRecipes', () =>
@@ -863,6 +890,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                   0,
                   'Public component examples cannot be inside an application recipe',
                 );
+                assert.equal(await page.locator('[data-showcase-recipe] [data-showcase-contract-frame]').count(), 0);
                 await ready(page, new URL('colors/', origin).href, '#contrast-matrix');
                 row.colorComponents = await checkReferenceCascade(
                   page,
@@ -965,9 +993,14 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
               if (
                 row.error ||
                 row.pageErrors?.length ||
-                [row.core, row.layouts, row.colorComponents, row.icons, ...Object.values(row.buttonStates ?? {})].some(
-                  (probe) => probe && cascadeFailed(probe),
-                ) ||
+                [
+                  row.core,
+                  row.layouts,
+                  row.colorComponents,
+                  row.icons,
+                  ...(row.layoutComponents ?? []),
+                  ...Object.values(row.buttonStates ?? {}),
+                ].some((probe) => probe && cascadeFailed(probe)) ||
                 row.colorComponents?.control === false ||
                 row.icons?.control === false ||
                 row.recipes?.some(
@@ -1039,18 +1072,34 @@ try {
     );
     if (chromeResults.some(({ status }) => status === 'rejected')) reports.findings.push('canonicalPackedChrome');
   }
-  if (process.env.CM_SHOWCASE_PARITY_USE_BUILT !== '1') {
-    await timed('showcaseBuilds', () =>
-      Promise.all([
-        run('npm', ['run', 'build', '-w', '@codemonster-ru/ui-showcase-example'], { cwd: repository }),
-        run(process.execPath, ['scripts/build/build-vanilla.mjs'], { cwd: repository }),
-      ]),
-    );
-  }
+  const vueOutput = join(temporary, 'showcase-vue');
+  const vanillaOutput = join(temporary, 'showcase-vanilla');
+  await timed('showcaseBuilds', () =>
+    Promise.all([
+      run(
+        'npm',
+        [
+          'run',
+          'build',
+          '-w',
+          '@codemonster-ru/ui-showcase-example',
+          '--',
+          '--mode',
+          'consumer-parity',
+          '--outDir',
+          vueOutput,
+        ],
+        { cwd: repository },
+      ),
+      run(process.execPath, ['scripts/build/build-vanilla.mjs', '--contract-fixtures', vanillaOutput], {
+        cwd: repository,
+      }),
+    ]),
+  );
   const publicIcons = await fetch(new URL('linked/icons.json', consumer.url)).then((response) => response.json());
-  const vue = await serveVisualOutput(join(repository, 'examples/ui-showcase/dist'));
+  const vue = await serveVisualOutput(vueOutput);
   services.push(vue);
-  const vanilla = await serveVisualOutput(join(repository, 'examples/vanilla/dist'));
+  const vanilla = await serveVisualOutput(vanillaOutput);
   services.push(vanilla);
   const showcases = { vue: vue.url, vanilla: vanilla.url };
   const recipeReplay = await timed('publishedRecipeReplay', () =>

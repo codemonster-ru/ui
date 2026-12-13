@@ -2,8 +2,9 @@
 import { CmGrid, CmSection } from '@codemonster-ru/ui-vue';
 import groups from '../../shared/showcase-groups.json';
 import { layoutExamples } from '../../shared/showcase-layout-data.mts';
+import { LayoutRecipeSources } from '../../shared/showcase-layout-source.mts';
 import LayoutPreview from './LayoutPreview.vue';
-import ContractExamples from './ContractExamples';
+import ContractExamples, { includeContractFixtures } from './ContractExamples';
 
 const layoutSlugs = groups.find(({ id }) => id === 'layouts')!.components;
 const shellSlugs = new Set<string>(layoutExamples.map(({ slug }) => slug));
@@ -44,4 +45,5 @@ const regions = layoutSlugs.filter((slug) => slug.endsWith('-area'));
       <ContractExamples v-for="slug in regions" :key="slug" :slug="slug" />
     </CmGrid>
   </CmSection>
+  <LayoutRecipeSources v-if="includeContractFixtures" adapter="vue" />
 </template>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { showcaseWrappingLabelStyle } from '../../shared/showcase-inline.mjs';
 import { nextTick, reactive, ref } from 'vue';
-import { ShowcaseStateExample } from '../../shared/showcase-layout-source.mts';
 import { CmBadge, CmButton, CmConfirmDialog, CmInline, CmStack } from '@codemonster-ru/ui-vue';
 
 type DialogProps = InstanceType<typeof CmConfirmDialog>['$props'];
@@ -111,6 +110,5 @@ async function finishLoading(id: string, event: MouseEvent) {
     <CmInline role="status" data-confirm-result>
       <CmBadge v-if="staticPreview || lastResult" :hidden="!lastResult" variant="outline">{{ lastResult }}</CmBadge>
     </CmInline>
-    <ShowcaseStateExample slug="confirm-dialog" :adapter="staticPreview ? 'vanilla' : 'vue'" />
   </CmStack>
 </template>

@@ -1,15 +1,22 @@
 import { cp, mkdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { build } from 'esbuild';
 import { buildVanillaShowcase } from './build-vanilla-showcase.mjs';
 import sources from '../../examples/shared/showcase-layout-source.json' with { type: 'json' };
 
 const root = resolve(import.meta.dirname, '../..');
 const source = resolve(root, 'examples/vanilla');
-const output = resolve(source, process.argv.includes('--dev') ? '.generated' : 'dist');
+const { values } = parseArgs({ options: { dev: { type: 'boolean' }, 'contract-fixtures': { type: 'string' } } });
+const fixtureOutput = values['contract-fixtures'];
+const output = fixtureOutput ? resolve(fixtureOutput) : resolve(source, values.dev ? '.generated' : 'dist');
 
-await rm(output, { recursive: true, force: true });
-await mkdir(output, { recursive: true });
+if (fixtureOutput) {
+  await mkdir(output);
+} else {
+  await rm(output, { recursive: true, force: true });
+  await mkdir(output, { recursive: true });
+}
 await build({
   entryPoints: [resolve(source, 'runtime.mjs')],
   outfile: resolve(output, 'runtime.js'),
@@ -46,13 +53,14 @@ await Promise.all([
   cp(resolve(root, 'examples/shared/showcase-layout-recipes.js'), resolve(output, 'showcase-layout-recipes.js')),
   cp(resolve(source, 'showcase-layouts.js'), resolve(output, 'showcase-layouts.js')),
   cp(resolve(source, 'layout-example.js'), resolve(output, 'layout-example.js')),
+  ...(fixtureOutput ? [cp(resolve(source, 'layout-contract.js'), resolve(output, 'layout-contract.js'))] : []),
   cp(resolve(source, 'showcase.js'), resolve(output, 'showcase.js')),
   cp(resolve(root, 'examples/shared/showcase-theme.js'), resolve(output, 'showcase-theme.js')),
   cp(resolve(root, 'examples/shared/showcase-navigation.js'), resolve(output, 'showcase-navigation.js')),
-  ...[...sources.shared, ...sources.states, ...sources.vanilla].map((path) =>
+  ...[...sources.shared, ...sources.vanilla].map((path) =>
     cp(resolve(root, path), resolve(output, `recipe-source/${path}.txt`)),
   ),
-  buildVanillaShowcase(resolve(root, 'contracts'), output),
+  buildVanillaShowcase(resolve(root, 'contracts'), output, Boolean(fixtureOutput)),
 ]);
 const packageStyles = [
   './packages/tokens/dist/tokens.css',

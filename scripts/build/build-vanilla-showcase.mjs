@@ -3,9 +3,11 @@ import { coreShowcaseGroups, renderShowcaseNavigation } from '../../examples/sha
 import { scopeShowcaseAttribute, showcaseExamplePrefix } from '../../examples/shared/showcase-inline.mjs';
 import { showcaseComponentCases, showcasePanelExamples } from '../../examples/shared/showcase-cases.mts';
 import {
+  renderLayoutContractFrame,
   renderShowcaseCanonicalCase,
   renderShowcasePanel,
   selectShowcaseCanonicalCase,
+  showcaseComponentTitle,
 } from '../../examples/shared/showcase-render.mts';
 import { renderToString } from 'vue/server-renderer';
 import { createSSRApp, createStaticVNode, h } from 'vue';
@@ -15,7 +17,7 @@ import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { renderShowcaseTypography } from '../../examples/shared/showcase-typography.mts';
 import { parseFragment, serialize } from 'parse5';
-import { LayoutRecipe } from '../../examples/shared/showcase-layout-source.mts';
+import { LayoutRecipe, LayoutRecipeSources } from '../../examples/shared/showcase-layout-source.mts';
 import {
   initialShellLayout,
   layoutExamples,
@@ -126,7 +128,7 @@ async function renderLayoutExample(slug, renderView) {
   return serialize(fragment);
 }
 
-export async function buildVanillaShowcase(contractsDirectory, output) {
+export async function buildVanillaShowcase(contractsDirectory, output, includeContractFixtures) {
   const server = await createServer({
     root: resolve(import.meta.dirname, '../..'),
     configFile: false,
@@ -134,7 +136,7 @@ export async function buildVanillaShowcase(contractsDirectory, output) {
     server: { middlewareMode: true, watch: null, ws: false },
   });
   try {
-    await writeShowcase(contractsDirectory, output, async (view, props = {}) => {
+    await writeShowcase(contractsDirectory, output, includeContractFixtures, async (view, props = {}) => {
       const { default: component } = await server.ssrLoadModule(`/examples/ui-showcase/src/${view}.vue`);
       const markup = await renderMarkup(() => h(component, { staticPreview: true, ...props }), `showcase-${view}`);
       return parseFragment(markup);
@@ -144,7 +146,7 @@ export async function buildVanillaShowcase(contractsDirectory, output) {
   }
 }
 
-async function writeShowcase(contractsDirectory, output, renderView) {
+async function writeShowcase(contractsDirectory, output, includeContractFixtures, renderView) {
   const { cases, errors } = collectComponentCases(contractsDirectory);
   if (errors.length > 0) throw new Error(errors.join('\n'));
 
@@ -176,12 +178,14 @@ async function writeShowcase(contractsDirectory, output, renderView) {
         ),
       ]),
   );
-  const renderPublicExample = (slug) => {
-    const { id, canonicalHtml } = selectShowcaseCanonicalCase(slug, casesByComponent.get(slug));
+  const canonicalFixture = (slug) => selectShowcaseCanonicalCase(slug, casesByComponent.get(slug));
+  const renderCanonicalSample = (slug) => {
+    const { id, canonicalHtml } = canonicalFixture(slug);
     const html = canonicalHtml.replace('src="/avatar.png"', 'src="./avatar.png"');
     const content = renderOptions.staticContent(html, showcaseExamplePrefix(`canonical-${id}`));
     return renderShowcaseCanonicalCase(slug, id, content);
   };
+  const renderContractFixture = (slug) => (includeContractFixtures ? renderCanonicalSample(slug) : null);
   const renderExamples = async (slug, heading = 'h3', before) => {
     const staticExamples = showcasePanelExamples(slug, (component) => examples.get(component)).map((example) => {
       if (example.id !== 'data-table-expansion') return example;
@@ -189,11 +193,22 @@ async function writeShowcase(contractsDirectory, output, renderView) {
       const defaultExpandedRowKeys = example.props.rows.map(({ id }) => id);
       return { ...example, props: { ...example.props, defaultExpandedRowKeys } };
     });
+    const frame =
+      before && includeContractFixtures
+        ? page(
+            `${showcaseComponentTitle(slug)} component example`,
+            await renderMarkup(() => renderCanonicalSample(slug)),
+            'layout-contract.js',
+            { styles: [packageStylesheet] },
+          )
+        : null;
     const html = await renderMarkup(
       () =>
         renderShowcasePanel(slug, heading, staticExamples, renderOptions, before, () => [
-          renderPublicExample(slug),
-          slug === 'data-table' ? renderPublicExample('column-chooser') : null,
+          frame
+            ? renderLayoutContractFrame(slug, canonicalFixture(slug).id, { srcdoc: frame })
+            : renderContractFixture(slug),
+          slug === 'data-table' ? renderContractFixture('column-chooser') : null,
         ]),
       `showcase-${slug}`,
     );
@@ -248,7 +263,7 @@ async function writeShowcase(contractsDirectory, output, renderView) {
                   ? await renderView('LayoutRegionControls', { slug, layout: initialShellLayout, options: [] })
                   : null;
               return renderExamples(slug, 'h3', () =>
-                h(LayoutRecipe, { slug, adapter: 'vanilla' }, () => [
+                h(LayoutRecipe, { slug, showRenderedHtml: includeContractFixtures }, () => [
                   h('fieldset', { id: `${slug}-preview-width`, class: 'layout-preview__sizes' }, [
                     h('legend', 'Width'),
                     h(
@@ -296,7 +311,7 @@ async function writeShowcase(contractsDirectory, output, renderView) {
               );
             }),
           );
-          const [shellGroup, primitiveGroup, regionGroup] = await Promise.all([
+          const [shellGroup, primitiveGroup, regionGroup, recipeSources] = await Promise.all([
             renderGroup('layout-shells', 'Application shells', shellPreviews),
             Promise.all(primitives.map((slug) => renderExamples(slug))).then((items) =>
               renderGroup('layout-primitives', 'Layout primitives', items),
@@ -304,12 +319,16 @@ async function writeShowcase(contractsDirectory, output, renderView) {
             Promise.all(regions.map((slug) => renderExamples(slug))).then((items) =>
               renderGroup('layout-components', 'Layout regions', items),
             ),
+            includeContractFixtures ? renderMarkup(() => h(LayoutRecipeSources, { adapter: 'vanilla' })) : '',
           ]);
-          return [id, `<div class="layout-guide">${shellGroup}${primitiveGroup}${regionGroup}</div>`];
+          return [id, `<div class="layout-guide">${shellGroup}${primitiveGroup}${regionGroup}${recipeSources}</div>`];
         }
         if (id === 'icons') {
           const gallery = serialize(await renderView('IconsShowcase', { staticPreview: undefined }));
-          return [id, gallery + (await renderMarkup(() => renderPublicExample('icon')))];
+          return [
+            id,
+            includeContractFixtures ? gallery + (await renderMarkup(() => renderContractFixture('icon'))) : gallery,
+          ];
         }
         const typeSamples = id === 'actions' ? typography : '';
         const samples = await Promise.all(slugs.map((slug) => renderExamples(slug)));

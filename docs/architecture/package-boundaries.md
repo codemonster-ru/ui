@@ -55,10 +55,11 @@ slots, and theme. The same requirement applies to a component nested in a compos
   container can constrain the available width or select a direction, theme, or breakpoint.
   Its private styles and helpers must not change the component's typography, tokens, internal
   layout, focus, accessibility state, or transitions.
-- A customized application recipe identifies itself beside the preview and provides the code
-  needed to reproduce it. State which assets, public configuration, CSS, and application
-  handlers contribute to the result. Keep a separate public example for the underlying
-  components. A recipe label alone does not exempt undocumented adjustments.
+- A customized application recipe identifies itself beside the preview. Keep the code needed
+  to reproduce it and a separate example of the underlying components in the verification build
+  or documentation. State which assets, public configuration, CSS, and application handlers
+  contribute to the result. The normal catalog shows one preview per application shell.
+  A recipe label alone does not exempt undocumented adjustments.
 - The independent test app installs the packed candidate outside the workspaces. It consumes
   public entries and shared declarative contracts. Showcase CSS, JavaScript, rendered markup,
   and source aliases are outside its dependency boundary.

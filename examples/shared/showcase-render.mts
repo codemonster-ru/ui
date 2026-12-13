@@ -51,7 +51,6 @@ import {
   showcaseWrappingLabelStyle,
   skeletonLoadDelay,
 } from './showcase-inline.mjs';
-import { ShowcaseStateExample } from './showcase-layout-source.mts';
 
 const registry = { ...components, ...layouts } as Record<string, unknown>;
 const drawerAliasOpenEvent = 'showcase-drawer-alias-open';
@@ -151,6 +150,18 @@ export function selectShowcaseCanonicalCase<T extends { id: string }>(slug: stri
   return fixture;
 }
 
+export function renderLayoutContractFrame(slug: string, id: string, source: { src: string } | { srcdoc: string }) {
+  return [
+    h('p', { class: 'showcase-muted' }, 'Component example'),
+    h('iframe', {
+      class: 'layout-contract-frame',
+      'data-showcase-contract-frame': id,
+      title: `${showcaseComponentTitle(slug)} component example`,
+      ...source,
+    }),
+  ];
+}
+
 export function renderShowcaseCanonicalCase(
   slug: string,
   id: string,
@@ -158,8 +169,7 @@ export function renderShowcaseCanonicalCase(
   requestOpen?: (event: MouseEvent) => void,
 ) {
   const title = showcaseComponentTitle(slug);
-  return h('details', { class: 'showcase-public-example' }, [
-    h('summary', `Public ${title} example`),
+  return h('div', { class: 'showcase-contract-fixture' }, [
     modalExamples.has(slug)
       ? h(components.CmButton, { 'data-showcase-canonical-open': '', onClick: requestOpen }, () =>
           h(
@@ -629,7 +639,6 @@ export function renderShowcasePanel(
             ])
           : null,
       canonical?.(),
-      h(ShowcaseStateExample, { slug, adapter: options.staticPreview ? 'vanilla' : 'vue' }),
     ],
   );
 }

@@ -30,7 +30,7 @@ function setLayout(value: ShellLayout) {
 </script>
 
 <template>
-  <LayoutRecipe :slug="slug" adapter="vue">
+  <LayoutRecipe :slug="slug">
     <fieldset :id="`${slug}-preview-width`" class="layout-preview__sizes">
       <legend>Width</legend>
       <div class="layout-preview__width-options">

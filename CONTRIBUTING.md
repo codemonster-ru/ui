@@ -31,8 +31,8 @@ explains how to run both integrations locally.
 ### Verify Showcase against installed packages
 
 Follow the [Showcase dependency boundary](./docs/architecture/package-boundaries.md#showcase-and-independent-consumer)
-when adding or updating a demo. Keep the reproducible component example available even when
-you also show a customized application recipe.
+when adding or updating a demo. Keep a reproducible component example and its recipe source
+in the verification build or documentation for customized application recipes.
 
 Install the locked workspace tooling and its Playwright browsers. Build the packages before
 running the local parity check:

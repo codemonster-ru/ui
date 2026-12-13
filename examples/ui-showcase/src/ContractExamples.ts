@@ -2,6 +2,7 @@ import { defineComponent, h, type PropType } from 'vue';
 import { showcaseComponentCases, showcasePanelExamples, type ShowcaseCase } from '../../shared/showcase-cases.mts';
 import {
   ShowcaseCanonicalVueCase,
+  renderLayoutContractFrame,
   renderShowcasePanel,
   selectShowcaseCanonicalCase,
   staticShowcaseContent,
@@ -27,9 +28,15 @@ const options = {
   staticContent: staticShowcaseContent,
 };
 
-export function renderPublicExample(slug: string) {
-  const fixture = selectShowcaseCanonicalCase(slug, byComponent.get(slug) ?? []);
-  return h(ShowcaseCanonicalVueCase, { slug, fixture, options });
+const canonicalFixture = (slug: string) => selectShowcaseCanonicalCase(slug, byComponent.get(slug) ?? []);
+export const includeContractFixtures = import.meta.env.MODE === 'consumer-parity';
+
+export function renderCanonicalVueSample(slug: string) {
+  return h(ShowcaseCanonicalVueCase, { slug, fixture: canonicalFixture(slug), options });
+}
+
+export function renderContractFixture(slug: string) {
+  return includeContractFixtures ? renderCanonicalVueSample(slug) : null;
 }
 
 export default defineComponent({
@@ -47,9 +54,22 @@ export default defineComponent({
       ),
     );
     return () =>
-      renderShowcasePanel(slug, heading, examples, options, slots.default, () => [
-        renderPublicExample(slug),
-        slug === 'data-table' ? renderPublicExample('column-chooser') : null,
-      ]);
+      renderShowcasePanel(
+        slug,
+        heading,
+        examples,
+        options,
+        slots.default,
+        includeContractFixtures
+          ? () => [
+              slots.default
+                ? renderLayoutContractFrame(slug, canonicalFixture(slug).id, {
+                    src: `/layout-contract.html?layout=${slug}`,
+                  })
+                : renderCanonicalVueSample(slug),
+              slug === 'data-table' ? renderCanonicalVueSample('column-chooser') : null,
+            ]
+          : undefined,
+      );
   },
 });

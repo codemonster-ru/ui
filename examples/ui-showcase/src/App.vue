@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import showcasePages from '../../shared/showcase-pages.json';
-import ContractExamples, { renderPublicExample } from './ContractExamples';
+import ContractExamples, { renderContractFixture } from './ContractExamples';
 import ConfirmDialogExamples from './ConfirmDialogExamples.vue';
 import ColorsShowcase from './ColorsShowcase.vue';
 import { renderShowcaseTypography } from '../../shared/showcase-typography.mts';
@@ -18,7 +18,7 @@ const currentPage = page.id;
 document.title = `${page.label} · CodeMonster UI Vue`;
 const Navigation = () => renderShowcaseNavigation(currentPage, location.pathname, '');
 const Typography = () => renderShowcaseTypography();
-const IconExample = () => renderPublicExample('icon');
+const IconFixture = () => renderContractFixture('icon');
 
 const { resolvedTheme, toggleTheme } = useCmTheme();
 </script>
@@ -65,7 +65,7 @@ const { resolvedTheme, toggleTheme } = useCmTheme();
     </div>
     <template v-else>
       <IconsShowcase />
-      <IconExample />
+      <IconFixture />
     </template>
   </main>
 </template>
