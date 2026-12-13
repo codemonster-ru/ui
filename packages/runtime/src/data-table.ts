@@ -10,10 +10,11 @@ import {
 import {
   measureDataTableColumnContent,
   measureDataTableResizeBoundary,
-  observeDataTableResizeGuide,
   resizedDataTableWidths,
+  setDataTableResizeAria,
   type CmDataTableResizeBoundary,
 } from './data-table-resize.js';
+import { mountDataTableWidthEditor } from './data-table-width-editor.js';
 import { dispatchCmEvent } from './events.js';
 import { observeDataTablePins } from './data-table-pinning.js';
 import type { CmController, CmControllerFactory } from './runtime.js';
@@ -56,6 +57,7 @@ const selectAllSelector = '[data-cm-data-table-select-all]';
 const pageSelector = '[data-cm-data-table-page-action]';
 const pageSizeSelector = '[data-cm-data-table-page-size-control]';
 const resizeSelector = '[data-cm-data-table-resize]';
+const resizeValueAttributes = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'];
 
 function positiveInteger(value: string | null, fallback: number): number {
   const parsed = Number(value);
@@ -84,7 +86,8 @@ export class CmDataTableController implements CmController {
   readonly #originalOrder = new WeakMap<HTMLTableRowElement, number>();
   #nextRowIndex = 0;
   #stopPinning: (() => void) | undefined;
-  #stopResizeGuide?: () => void;
+  #stopWidthEditor?: () => void;
+  readonly #authoredResizeAria = new WeakMap<HTMLElement, (string | null)[]>();
   #drag:
     | {
         handle: HTMLElement;
@@ -123,10 +126,20 @@ export class CmDataTableController implements CmController {
     }
     for (const handle of this.#table.querySelectorAll<HTMLElement>(resizeSelector)) {
       if (handle.closest('table') !== this.#table) continue;
-      this.#stopResizeGuide ??= observeDataTableResizeGuide(this.#table);
       const boundary = measureDataTableResizeBoundary(handle);
-      if (boundary) this.#resizeAria(handle, boundary);
+      if (boundary) this.#setResizeAria(handle, boundary);
     }
+    const label = (name: string) => this.#root.getAttribute(`data-cm-data-table-width-editor-${name}`) ?? undefined;
+    this.#stopWidthEditor = mountDataTableWidthEditor(
+      this.#table,
+      (handle, boundary, delta) => this.#commitResize(handle, boundary, delta),
+      {
+        trigger: label('label'),
+        column: label('column-label'),
+        width: label('value-label'),
+        apply: label('apply-label'),
+      },
+    );
     this.#root.addEventListener('click', this.#handleClick);
     this.#root.addEventListener('change', this.#handleChange);
     this.#root.addEventListener('cm:select-value-change', this.#handlePageSizeSelection);
@@ -154,8 +167,18 @@ export class CmDataTableController implements CmController {
     }
     this.#drag?.handle.removeAttribute('data-cm-data-table-resizing');
     this.#drag = undefined;
-    this.#stopResizeGuide?.();
-    this.#stopResizeGuide = undefined;
+    this.#stopWidthEditor?.();
+    this.#stopWidthEditor = undefined;
+    for (const handle of this.#table.querySelectorAll<HTMLElement>(resizeSelector)) {
+      const authoredValues = this.#authoredResizeAria.get(handle);
+      if (!authoredValues) continue;
+      resizeValueAttributes.forEach((attribute, index) => {
+        const value = authoredValues[index];
+        if (value === null) handle.removeAttribute(attribute);
+        else handle.setAttribute(attribute, value);
+      });
+      this.#authoredResizeAria.delete(handle);
+    }
     if (this.#stopPinning) {
       this.#stopPinning();
       this.#stopPinning = undefined;
@@ -175,10 +198,14 @@ export class CmDataTableController implements CmController {
     return handle?.closest('table') === this.#table ? handle : null;
   }
 
-  #resizeAria(handle: HTMLElement, boundary: CmDataTableResizeBoundary, width = boundary.value): void {
-    handle.setAttribute('aria-valuemin', String(boundary.minimum));
-    handle.setAttribute('aria-valuemax', String(boundary.maximum));
-    handle.setAttribute('aria-valuenow', String(width));
+  #setResizeAria(handle: HTMLElement, boundary: CmDataTableResizeBoundary, width = boundary.value): void {
+    if (!this.#authoredResizeAria.has(handle)) {
+      this.#authoredResizeAria.set(
+        handle,
+        resizeValueAttributes.map((attribute) => handle.getAttribute(attribute)),
+      );
+    }
+    setDataTableResizeAria(handle, boundary, width);
   }
 
   #applyResize(handle: HTMLElement, boundary: CmDataTableResizeBoundary, delta: number): CmDataTableColumnWidths {
@@ -188,15 +215,20 @@ export class CmDataTableController implements CmController {
       if (cell.closest('table') === this.#table && typeof width === 'string') cell.style.inlineSize = width;
     }
     this.#table.setAttribute('data-cm-data-table-fixed-columns', '');
-    this.#resizeAria(handle, boundary, Number.parseFloat(widths[boundary.column]));
+    this.#setResizeAria(handle, boundary, Number.parseFloat(widths[boundary.column]));
     dispatchCmEvent(this.#root, 'data-table-column-widths-change', { columnWidths: { ...widths } });
     return widths;
+  }
+
+  #commitResize(handle: HTMLElement, boundary: CmDataTableResizeBoundary, delta: number): void {
+    const columnWidths = this.#applyResize(handle, boundary, delta);
+    dispatchCmEvent(this.#root, 'data-table-column-resize-end', { columnWidths });
   }
 
   readonly #handleResizeFocus = (event: Event): void => {
     const handle = this.#resizeHandle(event);
     const boundary = handle && measureDataTableResizeBoundary(handle);
-    if (handle && boundary) this.#resizeAria(handle, boundary);
+    if (handle && boundary) this.#setResizeAria(handle, boundary);
   };
 
   readonly #handleResizeKey = (event: Event): void => {
@@ -207,20 +239,14 @@ export class CmDataTableController implements CmController {
     const boundary = handle && measureDataTableResizeBoundary(handle);
     if (!handle || !boundary) return;
     event.preventDefault();
-    const columnWidths = this.#applyResize(
-      handle,
-      boundary,
-      (event.key === 'ArrowRight' ? 8 : -8) * boundary.direction,
-    );
-    dispatchCmEvent(this.#root, 'data-table-column-resize-end', { columnWidths });
+    this.#commitResize(handle, boundary, (event.key === 'ArrowRight' ? 8 : -8) * boundary.direction);
   };
 
   readonly #handleResizeDoubleClick = (event: Event): void => {
     const handle = this.#resizeHandle(event);
     const boundary = handle && measureDataTableResizeBoundary(handle);
     if (!handle || !boundary) return;
-    const columnWidths = this.#applyResize(handle, boundary, measureDataTableColumnContent(handle) - boundary.value);
-    dispatchCmEvent(this.#root, 'data-table-column-resize-end', { columnWidths });
+    this.#commitResize(handle, boundary, measureDataTableColumnContent(handle) - boundary.value);
   };
 
   #pointerEvent(event: Event): PointerEvent | null {

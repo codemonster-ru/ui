@@ -12,6 +12,69 @@ const scenarioFiles = (await readdir(resolve(contractDirectory, 'behavior')))
   .filter((file) => file.endsWith('.scenario.json'))
   .sort();
 
+test('authored resizable tables enhance one bounded width editor and release it on stop', async (t) => {
+  const markup = await readFile(resolve(contractDirectory, 'cases/resizable.html'), 'utf8');
+  const { window } = new JSDOM(`<form>${markup}</form>`);
+  t.after(() => window.close());
+  const { document } = window;
+  const root = document.querySelector('.cm-data-table');
+  const table = root.querySelector('table');
+  for (const cell of table.tHead.rows[0].cells) {
+    cell.getBoundingClientRect = () => ({ width: Number.parseFloat(cell.style.inlineSize) });
+  }
+  root.setAttribute('data-cm-data-table-width-editor-label', 'Column "sizes" <safe>');
+  const changes = [];
+  const ends = [];
+  root.addEventListener('cm:data-table-column-widths-change', ({ detail }) => changes.push(detail.columnWidths));
+  root.addEventListener('cm:data-table-column-resize-end', ({ detail }) => ends.push(detail.columnWidths));
+  const runtime = new CmRuntime().register('data-table', createCmDataTableController);
+  const editorSelector = '.cm-data-table__width-editor';
+  assert.equal(root.querySelector(editorSelector), null);
+
+  runtime.start(root);
+  runtime.start(root);
+  assert.equal(root.querySelectorAll(editorSelector).length, 1);
+  const editor = root.querySelector(editorSelector);
+  const summary = editor.querySelector('summary');
+  const input = editor.querySelector('input');
+  const column = editor.querySelector('select');
+  const apply = editor.querySelector('button');
+  assert.equal(summary.textContent, 'Column "sizes" <safe>');
+  assert.equal(summary.firstElementChild, null);
+  const opened = new Promise((resolve) => editor.addEventListener('toggle', resolve, { once: true }));
+  summary.click();
+  await opened;
+
+  assert.deepEqual(
+    [...column.options].map(({ text }) => text),
+    ['Resize Name column'],
+  );
+  assert.equal(input.value, '240');
+  assert.match(input.labels[0].textContent, /96–480/u);
+  input.value = 'invalid';
+  apply.click();
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+  assert.equal(document.querySelector('form').checkValidity(), true);
+  assert.deepEqual(changes, []);
+  assert.deepEqual(ends, []);
+
+  input.value = '277';
+  apply.click();
+  const widths = { name: '277px', status: '299px' };
+  assert.deepEqual(changes, [widths]);
+  assert.deepEqual(ends, [widths]);
+  assert.equal(editor.open, false);
+  assert.equal(document.activeElement, summary);
+  assert.equal(table.tHead.rows[0].cells[0].style.inlineSize, '277px');
+
+  summary.click();
+  runtime.stop(root);
+  await new Promise((resolve) => window.setTimeout(resolve, 0));
+  assert.equal(root.querySelector(editorSelector), null);
+  runtime.start(root);
+  assert.equal(root.querySelectorAll(editorSelector).length, 1);
+});
+
 test('pinned cells track measured header widths and release the authored table on stop', async (t) => {
   const html = await readFile(resolve(contractDirectory, 'cases/pinned.html'), 'utf8');
   const { window } = new JSDOM(html);

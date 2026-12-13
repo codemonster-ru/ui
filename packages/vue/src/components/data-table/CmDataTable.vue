@@ -4,15 +4,16 @@ import { chevronDown } from '@codemonster-ru/ui-icons/controls';
 import {
   measureDataTableColumnContent,
   measureDataTableResizeBoundary,
+  mountDataTableWidthEditor,
   observeDataTablePins,
-  observeDataTableResizeGuide,
   resizedDataTableWidths,
+  setDataTableResizeAria,
   type CmDataTableResizeBoundary,
 } from '@codemonster-ru/ui-runtime/data-table-dom';
 import { computed, nextTick, onMounted, ref, useAttrs, watch, type CSSProperties, type PropType } from 'vue';
 
 import { mergeCmClasses, omitCmOwnedAttrs } from '../../internal/root-attributes';
-import { useCmHydrated } from '../../internal/hydration';
+import { useCmHydratedBeforeMount } from '../../internal/hydration';
 import {
   ariaSortFor,
   clampPage,
@@ -174,10 +175,11 @@ const rawRows = computed(() => props.rowKey !== undefined);
 function columnSlot<Region extends 'header' | 'cell'>(region: Region, key: string): `${Region}${string}` {
   const name = `${region}-${key}` as const;
   if (slots[name] || !idPattern.test(key)) return name;
-  return `${region}${key
-    .split('-')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join('')}`;
+  return (region + titledKey(key, '')) as `${Region}${string}`;
+}
+
+function warnInvalid(kind: string, value: string | number): void {
+  warnCm(`Invalid DataTable ${kind}: ${value}. Skipped.`);
 }
 
 const normalizedColumns = computed(() => {
@@ -197,7 +199,7 @@ const normalizedColumns = computed(() => {
       (column.pinned !== undefined && column.pinned !== 'start' && column.pinned !== 'end') ||
       keys.has(column.key)
     ) {
-      warnCm(`Invalid DataTable column: ${column.key}. The column is not rendered.`);
+      warnInvalid('column', column.key);
       continue;
     }
     keys.add(column.key);
@@ -225,13 +227,13 @@ const normalizedRows = computed(() => {
   const rowKey = props.rowKey;
   for (const [sourceIndex, record] of props.rows.entries()) {
     if (record === null || typeof record !== 'object') {
-      warnCm(`Invalid DataTable row at source index ${sourceIndex}. The row is not rendered.`);
+      warnInvalid('row at source index', sourceIndex);
       continue;
     }
     if (rowKey !== undefined) {
       const id = rawRowId(record, sourceIndex, rowKey);
       if (id === undefined || ids.has(id)) {
-        warnCm(`Invalid DataTable row key at source index ${sourceIndex}. The row is not rendered.`);
+        warnInvalid('row key at source index', sourceIndex);
         continue;
       }
       const cells = Object.fromEntries(
@@ -255,12 +257,12 @@ const normalizedRows = computed(() => {
       ids.has(row.id) ||
       (row.selectable !== undefined && typeof row.selectable !== 'boolean')
     ) {
-      warnCm(`Invalid DataTable row: ${row.id}. The row is not rendered.`);
+      warnInvalid('row', row.id);
       continue;
     }
     const invalidCell = Object.entries(row.cells).find(([key, value]) => !keys.has(key) || !isCellValue(value));
     if (invalidCell) {
-      warnCm(`Invalid DataTable cell: ${row.id}.${invalidCell[0]}. The row is not rendered.`);
+      warnInvalid('cell', `${row.id}.${invalidCell[0]}`);
       continue;
     }
     ids.add(row.id);
@@ -275,15 +277,14 @@ const requestedColumns = computed(() => {
     return normalizedColumns.value;
   }
   const columns = new Map(normalizedColumns.value.map((column) => [column.key, column]));
-  const seen = new Set<string>();
   const visible: CmDataTableColumn[] = [];
   for (const key of props.visibleColumnKeys) {
-    const column = typeof key === 'string' ? columns.get(key) : undefined;
-    if (!column || seen.has(key)) {
-      warnCm(`Invalid DataTable visible column: ${String(key)}. The column is not rendered.`);
+    const column = columns.get(key);
+    if (!column) {
+      warnInvalid('visible column', String(key));
       continue;
     }
-    seen.add(key);
+    columns.delete(key);
     visible.push(column);
   }
   return visible;
@@ -324,38 +325,30 @@ const fixedColumns = computed(
     visibleColumns.value.length > 0 &&
     visibleColumns.value.every((column) => /^\d+(?:\.\d+)?px$/u.test(activeColumnWidths.value[column.key] ?? '')),
 );
-const resizeValues = ref<Record<string, { minimum: number; maximum: number; value: number }>>({});
 let drag: { handle: HTMLElement; boundary: CmDataTableResizeBoundary; start: number; pointer: number } | null = null;
-
-watch([tableRef, () => props.resizableColumns], ([table, resizable], _, onCleanup) => {
-  if (table && resizable) onCleanup(observeDataTableResizeGuide(table));
-});
 
 watch([visibleColumns, () => props.resizableColumns], () => {
   drag?.handle.removeAttribute('data-cm-data-table-resizing');
   drag = null;
   previewColumnWidths.value = null;
-  resizeValues.value = {};
   void nextTick(measureVisibleResizeValues);
 });
 
 assertCm(idPattern.test(props.id), 'DataTable id must use lowercase kebab-case.');
 const normalizedPageSizeOptions = computed(() => {
-  const seen = new Set<number>();
-  const options: number[] = [];
+  const options = new Set<number>();
   for (const option of props.pageSizeOptions) {
-    if (!Number.isInteger(option) || option < 1 || seen.has(option)) {
-      warnCm('DataTable pageSizeOptions must contain unique positive integers. The option is dropped.');
+    if (!Number.isInteger(option) || option < 1 || options.has(option)) {
+      warnCm('DataTable pageSizeOptions must contain unique positive integers. Option skipped.');
       continue;
     }
-    seen.add(option);
-    options.push(option);
+    options.add(option);
   }
-  if (options.length > 0 && !seen.has(safePageSize.value)) {
-    warnCm('DataTable pageSizeOptions must contain pageSize. The active size is appended.');
-    options.push(safePageSize.value);
+  if (options.size > 0 && !options.has(safePageSize.value)) {
+    warnCm('DataTable pageSizeOptions must contain pageSize. Active size added.');
+    options.add(safePageSize.value);
   }
-  return options;
+  return [...options];
 });
 const pageSizeId = computed(() => `${props.id}-page-size`);
 const pageSizeChoices = computed(() =>
@@ -363,10 +356,7 @@ const pageSizeChoices = computed(() =>
 );
 
 function safeCount(value: number): number {
-  const usable = assertCm(
-    Number.isInteger(value) && value > 0,
-    'DataTable page, pageCount, and pageSize must be positive integers.',
-  );
+  const usable = assertCm(Number.isInteger(value) && value > 0, 'DataTable page values must be positive integers.');
   return usable ? value : 1;
 }
 const safePage = computed(() => safeCount(props.page));
@@ -378,7 +368,7 @@ const safeTotalRows = computed(() => {
   if (props.totalRows === null) return null;
   const usable = assertCm(
     Number.isInteger(props.totalRows) && props.totalRows >= 0,
-    'DataTable totalRows must be a non-negative integer or null.',
+    'Invalid DataTable totalRows. Use a non-negative integer or null.',
   );
   return usable ? props.totalRows : null;
 });
@@ -397,27 +387,21 @@ if (
     props.selectAllLabel,
   ].some((value) => !value.trim())
 ) {
-  warnCm('DataTable labels must be non-empty strings.');
+  warnCm('DataTable labels cannot be empty.');
 }
-if (!props.pageSummaryTemplate.includes('{page}') || !props.pageSummaryTemplate.includes('{pageCount}')) {
-  warnCm('DataTable pageSummaryTemplate must contain {page} and {pageCount}.');
-}
-if (
-  !props.paginationSummaryTemplate.includes('{firstRow}') ||
-  !props.paginationSummaryTemplate.includes('{lastRow}') ||
-  !props.paginationSummaryTemplate.includes('{totalRows}')
-) {
-  warnCm('DataTable paginationSummaryTemplate must contain first, last, and total row placeholders.');
-}
-if (!props.selectRowLabelTemplate.includes('{row}')) {
-  warnCm('DataTable selectRowLabelTemplate must contain {row}.');
-}
-if (
-  [props.sortAscendingLabelTemplate, props.sortDescendingLabelTemplate, props.clearSortLabelTemplate].some(
-    (template) => !template.includes('{column}'),
-  )
-) {
-  warnCm('DataTable sort label templates must contain {column}.');
+const templateFields = {
+  pageSummaryTemplate: ['{page}', '{pageCount}'],
+  paginationSummaryTemplate: ['{firstRow}', '{lastRow}', '{totalRows}'],
+  selectRowLabelTemplate: ['{row}'],
+  sortAscendingLabelTemplate: ['{column}'],
+  sortDescendingLabelTemplate: ['{column}'],
+  clearSortLabelTemplate: ['{column}'],
+} as const;
+for (const name of Object.keys(templateFields) as (keyof typeof templateFields)[]) {
+  const fields = templateFields[name];
+  if (fields.some((field) => !props[name].includes(field))) {
+    warnCm(`DataTable ${name} must contain ${fields.join(', ')}.`);
+  }
 }
 
 function normalizeSort(sort: CmDataTableSort | null): CmDataTableSort | null {
@@ -522,10 +506,10 @@ const partiallySelected = computed(() => selectionState.value.partial);
 const classes = computed(() =>
   mergeCmClasses(
     'cm-data-table',
-    props.density === 'compact' ? 'cm-data-table--compact' : undefined,
-    props.striped ? 'cm-data-table--striped' : undefined,
-    props.columnDividers ? 'cm-data-table--column-dividers' : undefined,
-    props.stickyHeader ? 'cm-data-table--sticky-header' : undefined,
+    props.density === 'compact' && 'cm-data-table--compact',
+    props.striped && 'cm-data-table--striped',
+    props.columnDividers && 'cm-data-table--column-dividers',
+    props.stickyHeader && 'cm-data-table--sticky-header',
     attrs.class,
   ),
 );
@@ -585,7 +569,7 @@ function cellAttrs(column: CmDataTableColumn) {
 function cellStyle(column: CmDataTableColumn): CSSProperties | undefined {
   const width = activeColumnWidths.value[column.key] ?? column.width;
   const { minWidth, maxWidth, verticalAlign, nowrap } = column;
-  const offset = column.pinned ? pinOffsets.value?.[column.key] : undefined;
+  const offset = pinOffsets.value?.[column.key];
   if (!(width || minWidth || maxWidth || verticalAlign || nowrap) && offset === undefined) return undefined;
   return {
     inlineSize: width,
@@ -604,11 +588,7 @@ function canResize(column: CmDataTableColumn, index: number): boolean {
 
 function measureResizeValues(handle: HTMLElement): void {
   const boundary = measureDataTableResizeBoundary(handle);
-  if (boundary) resizeValues.value[boundary.column] = boundary;
-}
-
-function updateResizeValues(event: Event): void {
-  if (event.currentTarget instanceof HTMLElement) measureResizeValues(event.currentTarget);
+  if (boundary) setDataTableResizeAria(handle, boundary);
 }
 
 function measureVisibleResizeValues(): void {
@@ -617,64 +597,75 @@ function measureVisibleResizeValues(): void {
   }
 }
 
-onMounted(measureVisibleResizeValues);
-
-function reportColumnWidths(boundary: CmDataTableResizeBoundary, delta: number, preview: boolean): void {
+function reportColumnWidths(
+  handle: HTMLElement,
+  boundary: CmDataTableResizeBoundary,
+  delta: number,
+  preview: boolean,
+): void {
   const widths = { ...activeColumnWidths.value, ...resizedDataTableWidths(boundary, delta) };
+  const uncontrolled = props.columnWidths === null;
   if (preview) previewColumnWidths.value = widths;
-  if (props.columnWidths === null) localColumnWidths.value = widths;
-  if (preview || props.columnWidths === null) {
-    resizeValues.value[boundary.column] = { ...boundary, value: Number.parseFloat(widths[boundary.column]) };
+  if (uncontrolled) localColumnWidths.value = widths;
+  if (preview || uncontrolled) {
+    setDataTableResizeAria(handle, boundary, Number.parseFloat(widths[boundary.column]));
   }
   emit('update:columnWidths', { ...widths });
   if (!preview) emit('column-resize-end', { ...widths });
 }
 
 function startResize(event: PointerEvent): void {
-  if (event.button !== 0 || drag || !(event.currentTarget instanceof HTMLElement)) return;
-  const boundary = measureDataTableResizeBoundary(event.currentTarget);
+  if (event.button !== 0 || drag) return;
+  const handle = event.currentTarget as HTMLElement;
+  const boundary = measureDataTableResizeBoundary(handle);
   if (!boundary) return;
-  drag = { handle: event.currentTarget, boundary, start: event.clientX, pointer: event.pointerId };
-  drag.handle.setAttribute('data-cm-data-table-resizing', '');
-  event.currentTarget.setPointerCapture?.(event.pointerId);
+  drag = { handle, boundary, start: event.clientX, pointer: event.pointerId };
+  handle.setAttribute('data-cm-data-table-resizing', '');
+  handle.setPointerCapture?.(event.pointerId);
 }
 
 function moveResize(event: PointerEvent): void {
   if (!drag || drag.pointer !== event.pointerId) return;
-  reportColumnWidths(drag.boundary, (event.clientX - drag.start) * drag.boundary.direction, true);
+  reportColumnWidths(drag.handle, drag.boundary, (event.clientX - drag.start) * drag.boundary.direction, true);
 }
 
 function finishResize(event: PointerEvent): void {
   if (!drag || drag.pointer !== event.pointerId) return;
-  drag.handle.removeAttribute('data-cm-data-table-resizing');
+  const { handle } = drag;
+  handle.removeAttribute('data-cm-data-table-resizing');
   drag = null;
   const widths = previewColumnWidths.value;
   previewColumnWidths.value = null;
   if (widths) emit('column-resize-end', { ...widths });
-  const handle = event.currentTarget;
-  if (props.columnWidths !== null && handle instanceof HTMLElement) {
-    void nextTick(() => measureResizeValues(handle));
-  }
-}
-
-function resizeWithKeyboard(event: KeyboardEvent): void {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-  if (!(event.currentTarget instanceof HTMLElement)) return;
-  const handle = event.currentTarget;
-  const boundary = measureDataTableResizeBoundary(handle);
-  if (!boundary) return;
-  event.preventDefault();
-  reportColumnWidths(boundary, (event.key === 'ArrowRight' ? 8 : -8) * boundary.direction, false);
   if (props.columnWidths !== null) void nextTick(() => measureResizeValues(handle));
 }
 
-function autosizeColumn(event: MouseEvent): void {
-  if (!(event.currentTarget instanceof HTMLElement)) return;
-  const handle = event.currentTarget;
+function commitResize(handle: HTMLElement, boundary: CmDataTableResizeBoundary, delta: number): void {
+  reportColumnWidths(handle, boundary, delta, false);
+  if (props.columnWidths !== null) void nextTick(() => measureResizeValues(handle));
+}
+
+watch(
+  [tableRef, () => visibleColumns.value.some(canResize)],
+  ([table, enabled], _, onCleanup) => {
+    if (!table || !enabled) return;
+    onCleanup(mountDataTableWidthEditor(table, commitResize, props.actionLabels?.widthEditor));
+  },
+  { flush: 'post' },
+);
+
+function resizeColumn(event: KeyboardEvent | MouseEvent): void {
+  const key = 'key' in event ? event.key : undefined;
+  if (key !== undefined && key !== 'ArrowLeft' && key !== 'ArrowRight') return;
+  const handle = event.currentTarget as HTMLElement;
   const boundary = measureDataTableResizeBoundary(handle);
   if (!boundary) return;
-  reportColumnWidths(boundary, measureDataTableColumnContent(handle) - boundary.value, false);
-  if (props.columnWidths !== null) void nextTick(() => measureResizeValues(handle));
+  if (key !== undefined) event.preventDefault();
+  const delta =
+    key === undefined
+      ? measureDataTableColumnContent(handle) - boundary.value
+      : (key === 'ArrowRight' ? 8 : -8) * boundary.direction;
+  commitResize(handle, boundary, delta);
 }
 
 function toggleExpandedRow(id: string): void {
@@ -708,14 +699,15 @@ function expansionSlot(): 'expanded-row' | 'expandedRow' | undefined {
   return slots.expandedRow ? 'expandedRow' : undefined;
 }
 
+function titledKey(key: string, separator: string): string {
+  return key
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(separator);
+}
+
 function rowLabel(id: string, index: number): string {
-  return (
-    props.rowLabelResolver?.(index) ??
-    id
-      .split('-')
-      .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
-      .join(' ')
-  );
+  return props.rowLabelResolver?.(index) ?? titledKey(id, ' ');
 }
 
 function expandedContentId(id: string): string {
@@ -727,38 +719,30 @@ function sortLabel(column: CmDataTableColumn): string {
   const entry = sortOrder.value.get(column.key);
   const action = sortLabelFor(entry?.sort ?? null, column.key);
   const labels = props.actionLabels;
-  const label = {
-    ascending: labels?.sortAscending,
-    clear: labels?.clearSort,
-    descending: labels?.sortDescending,
-  }[action]?.(column.header);
+  const labelOptions = {
+    ascending: [labels?.sortAscending, props.sortAscendingLabelTemplate],
+    clear: [labels?.clearSort, props.clearSortLabelTemplate],
+    descending: [labels?.sortDescending, props.sortDescendingLabelTemplate],
+  } as const;
+  const [resolveLabel, template] = labelOptions[action];
+  const label = resolveLabel?.(column.header);
   if (label !== undefined) return label;
-  const template = {
-    ascending: props.sortAscendingLabelTemplate,
-    clear: props.clearSortLabelTemplate,
-    descending: props.sortDescendingLabelTemplate,
-  }[action];
   const fallback = formatTemplate(template, { column: column.header });
   return activeSort.value.length > 1 && entry
     ? `${fallback}, sorted ${entry.sort.direction}, priority ${entry.priority}`
     : fallback;
 }
 
-function columnAriaSort(column: CmDataTableColumn): CmDataTableSortDirection | 'none' {
-  return ariaSortFor(activeSort.value[0] ?? null, column.key);
-}
-
 function changeSort(column: CmDataTableColumn): void {
   if (!column.sortable) return;
+  const current = sortOrder.value.get(column.key);
+  const sort = nextSortState(current?.sort ?? null, column.key);
   if (props.sortList !== undefined) {
-    const current = sortOrder.value.get(column.key);
-    const sort = nextSortState(current?.sort ?? null, column.key);
     const next = props.multiSort ? activeSort.value.filter(({ key }) => key !== column.key) : [];
     if (sort) next.splice(props.multiSort && current ? current.priority - 1 : next.length, 0, sort);
     emit('update:sortList', next);
     return;
   }
-  const sort = nextSortState(localSort.value, column.key);
   localSort.value = sort;
   emit('update:sort', sort);
   emit('sortChange', sort);
@@ -807,7 +791,8 @@ function changePageSize(pageSize: number): void {
   if (localPage.value !== 1) changePage(1);
 }
 
-useCmHydrated();
+onMounted(measureVisibleResizeValues);
+useCmHydratedBeforeMount();
 </script>
 
 <template>
@@ -860,7 +845,7 @@ useCmHydrated();
               :key="column.key"
               v-bind="{ ...cellAttrs(column), ...props.headerInteraction?.attrs(column, index, visibleColumns) }"
               :scope="column.scope ?? 'col'"
-              :aria-sort="column.sortable ? columnAriaSort(column) : undefined"
+              :aria-sort="column.sortable ? ariaSortFor(activeSort[0] ?? null, column.key) : undefined"
             >
               <CmButton
                 v-if="column.sortable"
@@ -902,19 +887,17 @@ useCmHydrated();
                   props.actionLabels?.resizeColumn?.(column.header) ??
                   formatTemplate(props.resizeColumnLabelTemplate, { column: column.header })
                 "
-                :aria-valuemin="resizeValues[column.key]?.minimum"
-                :aria-valuemax="resizeValues[column.key]?.maximum"
-                :aria-valuenow="resizeValues[column.key]?.value ?? 0"
+                aria-valuenow="0"
                 tabindex="0"
                 data-cm-data-table-resize
-                @focus="updateResizeValues"
+                @focus="measureResizeValues($event.currentTarget as HTMLElement)"
                 @pointerdown="startResize"
                 @pointermove="moveResize"
                 @pointerup="finishResize"
                 @pointercancel="finishResize"
                 @lostpointercapture="finishResize"
-                @keydown="resizeWithKeyboard"
-                @dblclick="autosizeColumn"
+                @keydown="resizeColumn"
+                @dblclick="resizeColumn"
               />
             </th>
           </tr>

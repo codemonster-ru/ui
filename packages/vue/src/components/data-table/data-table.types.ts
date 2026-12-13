@@ -55,6 +55,12 @@ export interface CmDataTableActionLabels {
   sortDescending?: (column: string) => string;
   clearSort?: (column: string) => string;
   resizeColumn?: (column: string) => string;
+  widthEditor?: {
+    trigger?: string;
+    column?: string;
+    width?: string;
+    apply?: string;
+  };
 }
 
 export interface CmDataTableProps<Row extends object = CmDataTableRow> {

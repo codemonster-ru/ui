@@ -101,9 +101,17 @@ rows compose `Skeleton` with an authored `Table`; DataTable does not own a secon
 With resizable columns, each adjacent resizable pair has a focusable vertical separator.
 Pointer drag, Left or Right Arrow, and double-click redistribute the pair's combined width,
 within the two columns' size bounds. Double-click fits the first column to its widest
-rendered cell. The Vue adapter reports `update:columnWidths` during a resize and
-`column-resize-end` at the end. Vanilla dispatches the corresponding
-`cm:data-table-column-widths-change` and `cm:data-table-column-resize-end` events.
+rendered cell. Enhancement adds one **Column widths** disclosure for a table with at least one
+resizable boundary. It offers each resizable boundary by the separator's accessible name,
+prefills the current width, and accepts whole-pixel values. Applying uses the current boundary and
+clamps the value to the displayed range. Invalid text is marked and keeps focus in the width field.
+Apply and Escape return focus to the disclosure. Escape and invalid input leave widths unchanged. The editor's labels are localizable
+through the [DataTable guide](../../docs/components/data-tables.md#resizing-columns).
+
+Vue reports `update:columnWidths` during a resize and `column-resize-end` at the end.
+Vanilla dispatches the corresponding `cm:data-table-column-widths-change` and
+`cm:data-table-column-resize-end` events. Applying a width through the disclosure emits one change
+and one resize-end through the same path as a committed separator action.
 
 A column's `pinned` value of `start` or `end` keeps it at that logical edge while the table scrolls.
 The Vue adapter groups the visible columns by pin side and retains each group's order. Vanilla

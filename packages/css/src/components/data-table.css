@@ -20,6 +20,19 @@
   --cm-data-table-pin-offset: 0px;
 }
 
+.cm-data-table__table[data-cm-data-table-measure] {
+  position: fixed;
+  inset-block-start: -10000px;
+  inset-inline-start: -10000px;
+  inline-size: max-content;
+  min-inline-size: 0;
+  visibility: hidden;
+}
+
+.cm-data-table__table[data-cm-data-table-measure] > tbody > tr > :is(th, td) {
+  white-space: nowrap;
+}
+
 .cm-data-table__table[data-cm-data-table-fixed-columns] {
   min-inline-size: calc(var(--cm-space-16) * 9);
   table-layout: fixed;
@@ -27,6 +40,25 @@
 
 .cm-data-table__table[data-cm-data-table-fixed-columns] :where(th, td) {
   overflow-wrap: anywhere;
+}
+
+.cm-data-table__width-editor {
+  padding: var(--cm-space-1) var(--cm-space-2);
+  overflow-wrap: anywhere;
+}
+
+.cm-data-table__width-editor > summary.cm-button {
+  display: list-item;
+  text-align: start;
+}
+
+.cm-data-table__width-editor > .cm-button {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.cm-data-table:has(> .cm-data-table__scroll > .cm-data-table__table[inert]) > .cm-data-table__width-editor {
+  display: none;
 }
 
 .cm-data-table__head th:where(:has(> .cm-data-table__sort)) {

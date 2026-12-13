@@ -89,6 +89,16 @@ export function measureDataTableResizeBoundary(handle: Element): CmDataTableResi
   };
 }
 
+export function setDataTableResizeAria(
+  handle: HTMLElement,
+  boundary: CmDataTableResizeBoundary,
+  width = boundary.value,
+): void {
+  handle.ariaValueMin = String(boundary.minimum);
+  handle.ariaValueMax = String(boundary.maximum);
+  handle.ariaValueNow = String(width);
+}
+
 export function resizedDataTableWidths(boundary: CmDataTableResizeBoundary, delta: number): CmDataTableColumnWidths {
   const value = Math.min(boundary.maximum, Math.max(boundary.minimum, Math.round(boundary.value + delta)));
   return {
@@ -109,25 +119,15 @@ export function measureDataTableColumnContent(handle: Element): number {
   const key = header.getAttribute('data-cm-data-table-column');
   sample.className = table.className;
   sample.setAttribute('aria-hidden', 'true');
-  Object.assign(sample.style, {
-    position: 'fixed',
-    insetBlockStart: '-10000px',
-    insetInlineStart: '-10000px',
-    inlineSize: 'max-content',
-    minInlineSize: '0',
-    visibility: 'hidden',
-  });
+  sample.setAttribute('data-cm-data-table-measure', '');
   for (const cell of table.querySelectorAll<HTMLTableCellElement>(columnSelector)) {
     if (cell.closest('table') !== table || cell.getAttribute('data-cm-data-table-column') !== key) continue;
     const clone = cell.cloneNode(true) as HTMLTableCellElement;
     clone.querySelector(resizerSelector)?.remove();
     clone.removeAttribute('data-cm-data-table-column');
-    Object.assign(clone.style, {
-      inlineSize: 'auto',
-      minInlineSize: '0',
-      maxInlineSize: 'none',
-      whiteSpace: 'nowrap',
-    });
+    clone.style.removeProperty('inline-size');
+    clone.style.removeProperty('min-inline-size');
+    clone.style.removeProperty('max-inline-size');
     body.insertRow().append(clone);
   }
   table.parentElement?.append(sample);
