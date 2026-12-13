@@ -1,51 +1,13 @@
+@import '../primitives/field-control.css';
 @import '../primitives/form-validation.css';
 
 .cm-input {
   display: block;
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-block-size: var(--cm-control-height-md);
-  padding: 0.3125rem var(--cm-space-3);
-  border: var(--cm-border-width) solid var(--cm-color-border-interactive);
-  border-radius: var(--cm-radius-control);
   appearance: none;
-  background: var(--cm-color-background-surface);
-  color: var(--cm-color-text-primary);
-  font-family: inherit;
-  font-size: var(--cm-font-size-xl);
-  font-weight: var(--cm-font-weight-regular);
-  line-height: var(--cm-line-height-tight);
-  transition:
-    background-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
-    border-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
-    color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard);
-}
-
-.cm-input--sm {
-  min-block-size: var(--cm-control-height-sm);
-  padding: var(--cm-space-1) var(--cm-space-2);
-  font-size: var(--cm-font-size-md);
-}
-
-.cm-input--md {
-  min-block-size: var(--cm-control-height-md);
-}
-
-.cm-input--lg {
-  min-block-size: var(--cm-control-height-lg);
-  padding: var(--cm-space-2) 0.875rem;
-  font-size: var(--cm-font-size-2xl);
 }
 
 .cm-input::placeholder {
   color: var(--cm-color-text-placeholder);
-}
-
-.cm-input:disabled {
-  border-color: var(--cm-color-border-disabled);
-  background: var(--cm-color-background-surface-disabled);
-  color: var(--cm-color-text-disabled);
-  cursor: not-allowed;
 }
 
 .cm-input:read-only:where(:not(:disabled)) {
@@ -155,38 +117,10 @@
 }
 
 .cm-input__action {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: 50%;
   inset-inline-end: var(--cm-input-action-inset);
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
   inline-size: var(--cm-input-action-size);
   block-size: var(--cm-input-action-size);
-  padding: 0;
-  border: 0;
-  border-radius: var(--cm-radius-control-tight);
-  background: transparent;
-  color: var(--cm-color-icon-secondary);
-  font: inherit;
-  cursor: pointer;
-  transform: translateY(-50%);
-}
-
-.cm-input__action:hover {
-  background: var(--cm-color-background-surface-hover);
-  color: var(--cm-color-icon-primary);
-}
-
-.cm-input__action:active {
-  background: var(--cm-color-background-surface-active);
-}
-
-.cm-input__action:focus-visible {
-  outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
-  outline-offset: var(--cm-border-width-thick);
 }
 
 .cm-input__action:has(+ .cm-input__action:not([hidden])) {

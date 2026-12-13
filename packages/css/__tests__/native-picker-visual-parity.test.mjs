@@ -4,33 +4,38 @@ import test from 'node:test';
 import { URL } from 'node:url';
 
 const readComponent = (slug) => readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8');
+const field = await readFile(new URL('../src/primitives/field-control.css', import.meta.url), 'utf8');
 
 test('preserves reference Select and DatePicker control geometry', async () => {
   const controls = await Promise.all(['select', 'date-picker'].map(readComponent));
 
   for (const css of controls) {
-    assert.match(css, /box-sizing: border-box;/u);
-    assert.match(css, /padding: 0\.3125rem var\(--cm-space-3\);/u);
-    assert.match(css, /font-size: var\(--cm-font-size-xl\);/u);
-    assert.match(css, /padding: var\(--cm-space-1\) var\(--cm-space-2\);/u);
-    assert.match(css, /font-size: var\(--cm-font-size-md\);/u);
-    assert.match(css, /padding: var\(--cm-space-2\) 0\.875rem;/u);
-    assert.match(css, /font-size: var\(--cm-font-size-2xl\);/u);
+    assert.match(css, /@import '\.\.\/primitives\/field-control\.css';/u);
   }
+  assert.match(field, /:is\(\.cm-input, \.cm-select, \.cm-date-picker\) \{[^}]*box-sizing: border-box;/u);
+  assert.match(field, /padding: 0\.3125rem var\(--cm-space-3\);/u);
+  assert.match(field, /font-size: var\(--cm-font-size-xl\);/u);
+  assert.match(
+    field,
+    /\.cm-select--sm, \.cm-date-picker--sm\) \{[^}]*padding: var\(--cm-space-1\) var\(--cm-space-2\);/u,
+  );
+  assert.match(field, /\.cm-select--sm, \.cm-date-picker--sm\) \{[^}]*font-size: var\(--cm-font-size-md\);/u);
+  assert.match(field, /\.cm-select--lg, \.cm-date-picker--lg\) \{[^}]*padding: var\(--cm-space-2\) 0\.875rem;/u);
+  assert.match(field, /\.cm-select--lg, \.cm-date-picker--lg\) \{[^}]*font-size: var\(--cm-font-size-2xl\);/u);
 });
 
 test('preserves reference native-control interaction states', async () => {
   const [select, datePicker] = await Promise.all(['select', 'date-picker'].map(readComponent));
 
-  for (const [component, css] of [
-    ['select', select],
-    ['date-picker', datePicker],
-  ]) {
-    assert.match(css, /border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u);
-    assert.match(css, new RegExp(`\\.cm-${component}__clear:focus-visible \\{[^}]*outline:`, 'u'));
+  for (const css of [select, datePicker]) {
     assert.match(css, /@import '\.\.\/primitives\/form-validation\.css';/u);
-    assert.match(css, /background: var\(--cm-color-background-surface-disabled\);/u);
   }
+  assert.match(field, /border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u);
+  assert.match(field, /\.cm-select__clear, \.cm-date-picker__clear\):focus-visible \{[^}]*outline:/u);
+  assert.match(
+    field,
+    /\.cm-select, \.cm-date-picker\):disabled \{[^}]*background: var\(--cm-color-background-surface-disabled\);/u,
+  );
 });
 
 test('positions clear actions and reserves trigger space only when the action is shown', async () => {
@@ -41,11 +46,7 @@ test('positions clear actions and reserves trigger space only when the action is
     ['date-picker', datePicker],
   ]) {
     const action = css.split(`.cm-${name}__clear {`)[1].split('}')[0];
-    assert.match(action, /position: absolute;/u);
     assert.ok(action.includes(`inset-inline-end: var(--cm-${name}-action-inset);`));
-    assert.match(action, /inline-size: var\(--cm-icon-size-xl\);/u);
-    assert.match(action, /block-size: var\(--cm-icon-size-xl\);/u);
-    assert.match(action, /border-radius: var\(--cm-radius-control-tight\);/u);
     const trigger = css
       .split(`.cm-${name}-wrap:has(> .cm-${name}__clear:not([hidden])) > .cm-${name} {`)[1]
       .split('}')[0];
@@ -55,4 +56,11 @@ test('positions clear actions and reserves trigger space only when the action is
       ),
     );
   }
+  assert.match(field, /\.cm-select__clear, \.cm-date-picker__clear\) \{[^}]*position: absolute;/u);
+  assert.match(field, /\.cm-select__clear, \.cm-date-picker__clear\) \{[^}]*inline-size: var\(--cm-icon-size-xl\);/u);
+  assert.match(field, /\.cm-select__clear, \.cm-date-picker__clear\) \{[^}]*block-size: var\(--cm-icon-size-xl\);/u);
+  assert.match(
+    field,
+    /\.cm-select__clear, \.cm-date-picker__clear\) \{[^}]*border-radius: var\(--cm-radius-control-tight\);/u,
+  );
 });

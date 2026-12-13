@@ -6,7 +6,11 @@ import {
   resolveCmAnchoredTarget,
   type CmAnchoredStyle,
 } from '@codemonster-ru/ui-runtime/anchored-position';
-import { authoredTriggerElement, CmAuthoredTrigger, disclosureTriggerActions } from '../../internal/disclosure-trigger';
+import {
+  CmDisclosureTrigger,
+  disclosureTriggerActions,
+  resolveDisclosureElement,
+} from '../../internal/disclosure-trigger';
 import { useCmFloatingPaint } from '../../internal/floating-paint';
 import { mergeCmClasses, omitCmOwnedAttrs } from '../../internal/root-attributes';
 import { useCmHydrated } from '../../internal/hydration';
@@ -102,7 +106,7 @@ function toggle(): void {
 
 const { activate, toggleFromSlot } = disclosureTriggerActions(toggle);
 function captureTrigger(element: Element | ComponentPublicInstance | null): void {
-  trigger.value = authoredTriggerElement(element);
+  trigger.value = resolveDisclosureElement(element);
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -167,11 +171,12 @@ useCmHydrated();
     :data-cm-popover-focus-on-open="props.focusOnOpen ? 'true' : undefined"
     @keydown="onKeydown"
   >
-    <CmAuthoredTrigger
-      v-if="props.triggerAsChild && $slots.trigger"
+    <CmDisclosureTrigger
       :id="`${props.id}-trigger`"
       :panel-id="`${props.id}-panel`"
       :label="props.label"
+      :aria-label="props.label"
+      :as-child="props.triggerAsChild && Boolean($slots.trigger)"
       :open="localOpen"
       :disabled="props.disabled"
       :capture="captureTrigger"
@@ -179,23 +184,8 @@ useCmHydrated();
       trigger-class="cm-popover__trigger"
       popup="dialog"
     >
-      <slot name="trigger" :open="localOpen" :toggle="toggleFromSlot" />
-    </CmAuthoredTrigger>
-    <button
-      v-else
-      :id="`${props.id}-trigger`"
-      ref="trigger"
-      class="cm-popover__trigger"
-      type="button"
-      :aria-label="props.label"
-      aria-haspopup="dialog"
-      :aria-expanded="localOpen"
-      :aria-controls="`${props.id}-panel`"
-      :disabled="props.disabled || undefined"
-      @click="activate"
-    >
       <slot name="trigger" :open="localOpen" :toggle="toggleFromSlot">{{ props.label }}</slot>
-    </button>
+    </CmDisclosureTrigger>
     <Teleport :to="teleportTarget ?? 'body'" :disabled="!teleportTarget">
       <div
         :id="`${props.id}-panel`"

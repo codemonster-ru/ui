@@ -16,14 +16,18 @@ for (const slug of ['checkbox', 'radio', 'switch', 'textarea']) {
 
 for (const slug of ['checkbox', 'radio', 'switch']) {
   test(`keeps the native ${slug} input focusable`, async () => {
-    const css = await readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8');
-    const inputRule = css.match(new RegExp(`\\.cm-${slug}__input\\s*\\{(?<declarations>[^}]*)\\}`, 'u'))?.groups
+    const [css, validation] = await Promise.all(
+      [`components/${slug}`, 'primitives/form-validation'].map((name) =>
+        readFile(new URL(`../src/${name}.css`, import.meta.url), 'utf8'),
+      ),
+    );
+    const inputRule = validation.match(new RegExp(`\\.cm-${slug}__input[^{]*\\{(?<declarations>[^}]*)\\}`, 'u'))?.groups
       ?.declarations;
 
+    assert.match(css, /@import '\.\.\/primitives\/form-validation\.css';/u);
     assert.ok(inputRule);
     assert.match(inputRule, /opacity: 0;/u);
     assert.doesNotMatch(inputRule, /display: none;/u);
-    const validation = await readFile(new URL('../src/primitives/form-validation.css', import.meta.url), 'utf8');
     assert.ok(validation.includes(`.cm-${slug}__input:enabled:focus-visible + .cm-${slug}__control`));
   });
 }

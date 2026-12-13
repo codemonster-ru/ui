@@ -1,0 +1,39 @@
+:is(.cm-table-wrap, .cm-data-table) {
+  display: flex;
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: var(--cm-border-width) solid var(--cm-color-border-divider);
+  border-radius: var(--cm-radius-surface);
+  background: var(--cm-color-background-surface);
+  color: var(--cm-color-text-primary);
+}
+
+:is(.cm-table__scroll, .cm-data-table__scroll) {
+  inline-size: 100%;
+  overflow-x: auto;
+}
+
+:is(.cm-table__scroll, .cm-data-table__scroll):where([role='region'][tabindex='0']):focus-visible {
+  outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
+  outline-offset: calc(-1 * var(--cm-focus-ring-width));
+}
+
+:is(.cm-table, .cm-data-table__table) {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--cm-color-text-primary);
+  font-size: var(--cm-font-size-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--cm-font-weight-regular);
+  line-height: var(--cm-line-height-normal);
+}
+
+:is(.cm-table__caption, .cm-data-table__caption) {
+  padding: var(--cm-field-padding-lg);
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
+  color: var(--cm-color-text-primary);
+  font-weight: var(--cm-font-weight-semibold);
+  text-align: start;
+}

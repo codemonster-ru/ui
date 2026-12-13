@@ -1,5 +1,6 @@
 @import '../primitives/floating-reveal.css';
 @import '../primitives/scroll-edge.css';
+@import './icon.css';
 
 /*
  * Wide menus cascade sideways. On narrow screens, opening a submenu expands its row so the

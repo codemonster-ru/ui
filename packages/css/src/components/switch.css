@@ -47,19 +47,6 @@
   --cm-switch-thumb-icon-size: var(--cm-icon-size-sm);
 }
 
-.cm-switch__input {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
-  border: 0;
-  clip-path: inset(50%);
-  opacity: 0;
-  white-space: nowrap;
-}
-
 .cm-switch__control {
   position: relative;
   display: inline-flex;

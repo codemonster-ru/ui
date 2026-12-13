@@ -7,6 +7,7 @@ const repositoryRoot = resolve(import.meta.dirname, '../..');
 const buttonContractDirectory = resolve(repositoryRoot, 'contracts/button');
 const manifest = JSON.parse(readFileSync(resolve(buttonContractDirectory, 'manifest.json'), 'utf8'));
 const buttonCss = readFileSync(resolve(repositoryRoot, 'packages/css/src/components/button.css'), 'utf8');
+const buttonBaseCss = readFileSync(resolve(repositoryRoot, 'packages/css/src/primitives/button-base.css'), 'utf8');
 const cardContractDirectory = resolve(repositoryRoot, 'contracts/card');
 const cardManifest = JSON.parse(readFileSync(resolve(cardContractDirectory, 'manifest.json'), 'utf8'));
 const cardCss = readFileSync(resolve(repositoryRoot, 'packages/css/src/components/card.css'), 'utf8');
@@ -71,9 +72,7 @@ test('keeps Button selectors aligned with its manifest and canonical HTML', () =
     'cm-button__spinner-track',
     'cm-button__spinner-value',
   ]);
-  const cssClasses = new Set(
-    [...buttonCss.matchAll(/\.(cm-button(?:--|__)[a-z0-9-]+|cm-button)\b/g)].map((match) => match[1]),
-  );
+  const buttonClasses = cssClasses('button');
   const canonicalClasses = canonicalButtonClasses();
 
   assert.deepEqual(
@@ -81,23 +80,26 @@ test('keeps Button selectors aligned with its manifest and canonical HTML', () =
     [],
   );
   assert.deepEqual(
-    [...cssClasses].filter((name) => !approvedClasses.has(name)),
+    [...buttonClasses].filter((name) => !approvedClasses.has(name)),
     [],
   );
   for (const className of canonicalClasses) {
-    assert.ok(cssClasses.has(className), `Canonical Button class has no CSS selector: ${className}`);
+    assert.ok(buttonClasses.has(className), `Canonical Button class has no CSS selector: ${className}`);
   }
 });
 
 test('preserves Button focus and disabled accessibility hooks', () => {
   assert.match(buttonCss, /\.cm-button:focus-visible[\s\S]*var\(--cm-color-focus-ring\)/);
-  assert.match(buttonCss, /\.cm-button:disabled,/);
-  assert.match(buttonCss, /\.cm-button\[aria-disabled='true'\]/);
+  assert.match(
+    buttonBaseCss,
+    /:is\(\.cm-button, \.cm-icon-button, \.cm-dropdown__trigger, \.cm-popover__trigger\):disabled/u,
+  );
+  assert.match(buttonBaseCss, /\.cm-button\[aria-disabled='true'\]/);
   assert.match(
     buttonCss,
     /@media \(forced-colors: active\)[\s\S]*\.cm-button:focus-visible\s*{[^}]*outline-color: CanvasText;/,
   );
-  assert.match(buttonCss, /border-color: GrayText;/);
+  assert.match(buttonBaseCss, /\.cm-button\[aria-disabled='true'\] \{[^}]*border-color: GrayText;/u);
   assert.doesNotMatch(buttonCss, /pointer-events:\s*none/);
   assert.doesNotMatch(buttonCss, /cm-button--(?:disabled|loading)|data-cm-state/);
 });

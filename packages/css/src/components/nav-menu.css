@@ -1,3 +1,5 @@
+@import './icon.css';
+
 /*
  * A collapsed branch stays in the markup. CSS collapses its grid track and removes its entries from
  * keyboard navigation, with no measured heights. Both adapters read the same expanded classes.

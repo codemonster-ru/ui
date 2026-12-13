@@ -37,5 +37,11 @@ test('preserves the reference IconButton geometry and shared variant states', ()
     css,
     /\.cm-icon-button--danger\s*\{[^}]*--cm-icon-button-status-color: var\(--cm-color-status-danger-border\);/u,
   );
-  assert.match(css, /\.cm-icon-button--secondary:active[\s\S]*border-color: var\(--cm-color-border-strong\);/);
+  assert.match(css, /@import '\.\.\/primitives\/button-base\.css';/u);
+  assert.match(css, /\.cm-icon-button--secondary\s*\{[^}]*background: var\(--cm-secondary-action-background\);/u);
+  assert.match(
+    css,
+    /\.cm-icon-button--secondary:active:where\(:enabled\)\s*\{[^}]*background: var\(--cm-secondary-action-active-background\);/u,
+  );
+  assert.doesNotMatch(css, /\.cm-icon-button--secondary[^{}]*\{[^}]*\bborder(?:-color)?:/u);
 });

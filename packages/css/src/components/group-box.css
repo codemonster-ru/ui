@@ -42,7 +42,9 @@
   padding-inline: 0;
 }
 
-.cm-group-box__trigger {
+/* Keep the legend layout when another stylesheet imports the shared button base. */
+.cm-group-box__trigger,
+.cm-group-box__legend > .cm-group-box__trigger {
   display: inline-grid;
   grid-template-columns: auto minmax(0, auto);
   align-content: center;

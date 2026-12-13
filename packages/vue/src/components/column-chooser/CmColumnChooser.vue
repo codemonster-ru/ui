@@ -27,7 +27,8 @@ import {
   resolveCmAnchoredTarget,
   type CmAnchoredStyle,
 } from '@codemonster-ru/ui-runtime/anchored-position';
-import { authoredTriggerElement, CmAuthoredTrigger } from '../../internal/disclosure-trigger';
+import { CmDisclosureTrigger, resolveDisclosureElement } from '../../internal/disclosure-trigger';
+import { useCmFloatingPaint } from '../../internal/floating-paint';
 import { assertCm } from '../../internal/warn';
 import type { CmColumnChooserColumn, CmColumnChooserTriggerScope } from './column-chooser.types';
 
@@ -58,6 +59,7 @@ const panel = ref<HTMLElement>();
 const panelStyle = shallowRef<CmAnchoredStyle>();
 const allInput = ref<HTMLInputElement>();
 const isOpen = ref(false);
+const painted = useCmFloatingPaint(isOpen, panel);
 
 const columnKeys = computed(() => props.columns.map(({ key }) => key));
 const localKeys = ref<string[] | null>(null);
@@ -79,9 +81,11 @@ watchEffect(() => {
 });
 
 const panelId = computed(() => `${props.id}-panel`);
-const classes = computed(() => mergeCmClasses('cm-popover', 'cm-column-chooser', attrs.class));
+const classes = computed(() =>
+  mergeCmClasses('cm-popover', 'cm-column-chooser', isOpen.value ? 'cm-popover--open' : undefined, attrs.class),
+);
 const rootAttrs = () => omitCmOwnedAttrs(attrs, ['class', 'data-cm-controller']);
-const teleportTarget = computed(() => (isOpen.value ? resolveCmAnchoredTarget(root.value, props.teleportTo) : null));
+const teleportTarget = computed(() => (painted.value ? resolveCmAnchoredTarget(root.value, props.teleportTo) : null));
 
 function columnLabel(column: CmColumnChooserColumn): string {
   return column.header?.trim() || column.key;
@@ -145,15 +149,16 @@ function toggle(event: MouseEvent): void {
 }
 
 function captureTrigger(element: Element | ComponentPublicInstance | null): void {
-  trigger.value = authoredTriggerElement(element);
+  trigger.value = resolveDisclosureElement(element);
 }
 
 watch(
-  [isOpen, trigger, panel, teleportTarget],
-  ([open, anchor, content, portal], _, onCleanup) => {
-    if (!open || !anchor || !content) return;
+  [painted, trigger, panel, teleportTarget],
+  ([visible, anchor, content, portal], _, onCleanup) => {
+    if (!visible || !anchor || !content) return;
     const document = anchor.ownerDocument;
     const dismissOutside = (event: MouseEvent) => {
+      if (!isOpen.value) return;
       const path = event.composedPath();
       if ((!root.value || !path.includes(root.value)) && !path.includes(content)) setOpen(false);
     };
@@ -187,11 +192,12 @@ useCmHydrated();
     data-cm-controller="popover column-chooser"
     @keydown="onKeydown"
   >
-    <CmAuthoredTrigger
-      v-if="props.triggerAsChild && slots.trigger"
+    <CmDisclosureTrigger
       :id="props.id"
       :panel-id="panelId"
       :label="props.triggerLabel"
+      :aria-label="props.triggerLabel"
+      :as-child="props.triggerAsChild && Boolean(slots.trigger)"
       :open="isOpen"
       :disabled="props.disabled"
       :capture="captureTrigger"
@@ -199,23 +205,8 @@ useCmHydrated();
       trigger-class="cm-popover__trigger cm-column-chooser__trigger"
       popup="dialog"
     >
-      <slot name="trigger" :visible-column-keys="visibleKeys" :disabled="props.disabled" />
-    </CmAuthoredTrigger>
-    <button
-      v-else
-      :id="props.id"
-      ref="trigger"
-      class="cm-popover__trigger cm-column-chooser__trigger"
-      type="button"
-      :aria-label="props.triggerLabel"
-      aria-haspopup="dialog"
-      :aria-expanded="isOpen"
-      :aria-controls="panelId"
-      :disabled="props.disabled || undefined"
-      @click="toggle"
-    >
       <slot name="trigger" :visible-column-keys="visibleKeys" :disabled="props.disabled">{{ props.triggerLabel }}</slot>
-    </button>
+    </CmDisclosureTrigger>
     <Teleport :to="teleportTarget ?? 'body'" :disabled="!teleportTarget">
       <div
         :id="panelId"

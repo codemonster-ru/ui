@@ -1,3 +1,5 @@
+@import './button-base.css';
+
 .cm-dropdown,
 .cm-dropdown--open,
 .cm-popover,
@@ -8,38 +10,16 @@
 }
 
 :is(.cm-dropdown__trigger, .cm-popover__trigger) {
-  display: inline-flex;
-  min-block-size: var(--cm-control-height-md);
-  align-items: center;
-  justify-content: center;
-  gap: var(--cm-button-gap);
-  padding: var(--cm-button-padding-md);
-  border: var(--cm-border-width) solid var(--cm-color-border-interactive);
-  border-radius: var(--cm-radius-control);
-  appearance: none;
-  background: var(--cm-color-background-surface);
+  background: var(--cm-secondary-action-background);
   color: var(--cm-color-text-primary);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--cm-control-font-size-md);
-  font-weight: var(--cm-font-weight-regular);
-  line-height: var(--cm-control-line-height);
-}
-
-:is(.cm-dropdown__trigger, .cm-popover__trigger):disabled {
-  border-color: var(--cm-color-border-disabled);
-  background: var(--cm-color-background-surface-disabled);
-  color: var(--cm-color-text-disabled);
-  cursor: not-allowed;
 }
 
 :is(.cm-dropdown__trigger, .cm-popover__trigger):hover:where(:not(:disabled)) {
-  background: var(--cm-color-background-surface-hover);
+  background: var(--cm-secondary-action-hover-background);
 }
 
 :is(.cm-dropdown__trigger, .cm-popover__trigger):active:where(:not(:disabled)) {
-  border-color: var(--cm-color-border-strong);
-  background: var(--cm-color-background-surface-active);
+  background: var(--cm-secondary-action-active-background);
 }
 
 :is(.cm-dropdown__trigger, .cm-popover__trigger):focus-visible {

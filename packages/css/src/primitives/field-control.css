@@ -1,0 +1,90 @@
+:is(.cm-input, .cm-select, .cm-date-picker) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--cm-control-height-md);
+  padding: 0.3125rem var(--cm-space-3);
+  border: var(--cm-border-width) solid var(--cm-color-border-interactive);
+  border-radius: var(--cm-radius-control);
+  background: var(--cm-color-background-surface);
+  color: var(--cm-color-text-primary);
+  font-family: inherit;
+  font-size: var(--cm-font-size-xl);
+  font-weight: var(--cm-font-weight-regular);
+  line-height: var(--cm-line-height-tight);
+  transition:
+    background-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
+    border-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
+    color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard);
+}
+
+:is(.cm-select, .cm-date-picker) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cm-space-2);
+  cursor: pointer;
+  text-align: start;
+}
+
+:is(.cm-input--sm, .cm-select--sm, .cm-date-picker--sm) {
+  min-block-size: var(--cm-control-height-sm);
+  padding: var(--cm-space-1) var(--cm-space-2);
+  font-size: var(--cm-font-size-md);
+}
+
+:is(.cm-input--md, .cm-select--md, .cm-date-picker--md) {
+  min-block-size: var(--cm-control-height-md);
+}
+
+:is(.cm-input--lg, .cm-select--lg, .cm-date-picker--lg) {
+  min-block-size: var(--cm-control-height-lg);
+  padding: var(--cm-space-2) 0.875rem;
+  font-size: var(--cm-font-size-2xl);
+}
+
+:is(.cm-input, .cm-select, .cm-date-picker):disabled {
+  border-color: var(--cm-color-border-disabled);
+  background: var(--cm-color-background-surface-disabled);
+  color: var(--cm-color-text-disabled);
+  cursor: not-allowed;
+}
+
+:is(.cm-input__action, .cm-select__clear, .cm-date-picker__clear) {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cm-radius-control-tight);
+  background: transparent;
+  color: var(--cm-color-icon-secondary);
+  font: inherit;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+:is(.cm-select__clear, .cm-date-picker__clear) {
+  inline-size: var(--cm-icon-size-xl);
+  block-size: var(--cm-icon-size-xl);
+}
+
+:is(.cm-select__clear-icon, .cm-date-picker__clear-icon) {
+  inline-size: var(--cm-icon-size-md);
+  block-size: var(--cm-icon-size-md);
+}
+
+:is(.cm-input__action, .cm-select__clear, .cm-date-picker__clear):hover {
+  background: var(--cm-color-background-surface-hover);
+  color: var(--cm-color-icon-primary);
+}
+
+:is(.cm-input__action, .cm-select__clear, .cm-date-picker__clear):active {
+  background: var(--cm-color-background-surface-active);
+}
+
+:is(.cm-input__action, .cm-select__clear, .cm-date-picker__clear):focus-visible {
+  outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
+  outline-offset: var(--cm-border-width-thick);
+}

@@ -4,23 +4,25 @@ import test from 'node:test';
 import { URL } from 'node:url';
 
 const readComponent = (slug) => readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8');
+const readFieldControl = () => readFile(new URL('../src/primitives/field-control.css', import.meta.url), 'utf8');
 
 test('preserves the reference Input size geometry and typography', async () => {
-  const input = await readComponent('input');
+  const [input, field] = await Promise.all([readComponent('input'), readFieldControl()]);
 
-  assert.match(input, /padding: 0\.3125rem var\(--cm-space-3\);/u);
-  assert.match(input, /font-size: var\(--cm-font-size-xl\);/u);
-  assert.match(input, /\.cm-input--sm[\s\S]*padding: var\(--cm-space-1\) var\(--cm-space-2\);/u);
-  assert.match(input, /\.cm-input--sm[\s\S]*font-size: var\(--cm-font-size-md\);/u);
-  assert.match(input, /\.cm-input--lg[\s\S]*padding: var\(--cm-space-2\) 0\.875rem;/u);
-  assert.match(input, /\.cm-input--lg[\s\S]*font-size: var\(--cm-font-size-2xl\);/u);
+  assert.match(input, /@import '\.\.\/primitives\/field-control\.css';/u);
+  assert.match(field, /padding: 0\.3125rem var\(--cm-space-3\);/u);
+  assert.match(field, /font-size: var\(--cm-font-size-xl\);/u);
+  assert.match(field, /\.cm-input--sm[^}]*padding: var\(--cm-space-1\) var\(--cm-space-2\);/u);
+  assert.match(field, /\.cm-input--sm[^}]*font-size: var\(--cm-font-size-md\);/u);
+  assert.match(field, /\.cm-input--lg[^}]*padding: var\(--cm-space-2\) 0\.875rem;/u);
+  assert.match(field, /\.cm-input--lg[^}]*font-size: var\(--cm-font-size-2xl\);/u);
 });
 
 test('preserves the reference Input state matrix and adornment geometry', async () => {
-  const input = await readComponent('input');
+  const [input, field] = await Promise.all([readComponent('input'), readFieldControl()]);
 
-  assert.match(input, /border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u);
-  assert.match(input, /\.cm-input__action:focus-visible \{[^}]*outline:/u);
+  assert.match(field, /border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u);
+  assert.match(field, /\.cm-input__action,[^}]*:focus-visible \{[^}]*outline:/u);
   assert.match(input, /\.cm-input:read-only:where\(:not\(:disabled\)\)::placeholder/u);
   assert.match(input, /\.cm-input-wrap:has\(\.cm-input__leading\) \.cm-input/u);
   assert.match(input, /padding-inline-start: 2\.125rem;/u);

@@ -1,3 +1,4 @@
+@import '../primitives/table-base.css';
 @import './button.css';
 @import './checkbox.css';
 @import './icon-button.css';
@@ -7,40 +8,16 @@
 @import './skeleton.css';
 
 .cm-data-table {
-  display: flex;
-  inline-size: 100%;
-  min-inline-size: 0;
   flex-direction: column;
-  overflow: hidden;
-  border: var(--cm-border-width) solid var(--cm-color-border-divider);
-  border-radius: var(--cm-radius-surface);
-  background: var(--cm-color-background-surface);
-  color: var(--cm-color-text-primary);
 }
 
 .cm-data-table__scroll {
   position: relative;
-  inline-size: 100%;
-  overflow-x: auto;
   container-type: inline-size;
-}
-
-.cm-data-table__scroll:where([role='region'][tabindex='0']):focus-visible {
-  outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
-  outline-offset: calc(-1 * var(--cm-focus-ring-width));
 }
 
 .cm-data-table__table {
   --cm-data-table-pin-offset: 0px;
-
-  inline-size: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  color: var(--cm-color-text-primary);
-  font-size: var(--cm-font-size-xl);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--cm-font-weight-regular);
-  line-height: var(--cm-line-height-normal);
 }
 
 .cm-data-table__table[data-cm-data-table-fixed-columns] {
@@ -120,12 +97,7 @@
   inset-inline: 0;
   box-sizing: border-box;
   inline-size: 100cqi;
-  padding: var(--cm-field-padding-lg);
-  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
-  color: var(--cm-color-text-primary);
-  font-weight: var(--cm-font-weight-semibold);
   overflow-wrap: anywhere;
-  text-align: start;
 }
 
 .cm-data-table__table :where(th, td) {

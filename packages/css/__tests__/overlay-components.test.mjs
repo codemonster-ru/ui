@@ -4,12 +4,15 @@ import test from 'node:test';
 import { URL } from 'node:url';
 import postcss from 'postcss';
 
-async function readBuiltStyles(slug) {
-  const entry = new URL(`../dist/components/${slug}.css`, import.meta.url);
+async function readStyleTree(entry) {
   const css = await readFile(entry, 'utf8');
-  const imports = [...css.matchAll(/@import '(\.\.\/primitives\/[^']+)';/gu)];
-  const primitives = await Promise.all(imports.map(([, file]) => readFile(new URL(file, entry), 'utf8')));
+  const imports = [...css.matchAll(/@import '(\.{1,2}\/[^']+\.css)';/gu)];
+  const primitives = await Promise.all(imports.map(([, file]) => readStyleTree(new URL(file, entry))));
   return [...primitives, css].join('\n');
+}
+
+function readBuiltStyles(slug) {
+  return readStyleTree(new URL(`../dist/components/${slug}.css`, import.meta.url));
 }
 
 for (const slug of ['dialog', 'drawer', 'dropdown', 'popover', 'tooltip']) {
@@ -31,7 +34,7 @@ test('preserves modal, focus, hidden, and logical-placement hooks', async () => 
   ]);
 
   assert.match(dialog, /:is\(\.cm-dialog, \.cm-drawer\)::backdrop/u);
-  assert.match(dialog, /:is\(\.cm-dialog__close, \.cm-drawer__close\):focus-visible/u);
+  assert.match(dialog, /:is\(\.cm-dialog__close, \.cm-drawer__close, \.cm-command-palette__close\):focus-visible/u);
   assert.match(drawer, /\.cm-drawer--start/u);
   assert.match(drawer, /inset-inline/u);
   assert.match(popover, /\.cm-popover__panel\[hidden\]/u);
@@ -61,9 +64,11 @@ test('keeps inline popups above floating labels and clear buttons', async () => 
   const layer = (css, part) => {
     let layerValue;
     postcss.parse(css).walkRules((rule) => {
-      if (!rule.selector.endsWith(part)) return;
+      const group = /^:is\(([^()]+)\)$/u.exec(rule.selector)?.[1];
+      if (!rule.selector.endsWith(part) && !group?.split(',').some((selector) => selector.trim() === part)) return;
       const declaration = rule.nodes.find((node) => node.type === 'decl' && node.prop === 'z-index');
-      assert.match(declaration?.value ?? '', /^\d+$/u, `Missing layer for ${part}`);
+      if (!declaration) return;
+      assert.match(declaration.value, /^\d+$/u, `Invalid layer for ${part}`);
       layerValue = Number(declaration.value);
       return false;
     });
@@ -132,6 +137,32 @@ test('makes reveal and safe exit motion available in each standalone anchored ov
     assert.match(css, /@supports \(interactivity: inert\)[\s\S]*?transition-behavior: allow-discrete/u);
     assert.match(css, /transition-property: opacity, translate, scale, display/u);
     assert.match(css, /&\[hidden\]\s*\{[^{}]*interactivity: inert/u);
+  }
+});
+
+test('uses the shared secondary action fill for standalone Dropdown and Popover triggers', async () => {
+  const trigger = ':is(.cm-dropdown__trigger, .cm-popover__trigger)';
+  const geometry = ':is(.cm-button, .cm-button--md, .cm-dropdown__trigger, .cm-popover__trigger)';
+  const boundary = ':is(.cm-button, .cm-icon-button, .cm-dropdown__trigger, .cm-popover__trigger)';
+
+  for (const slug of ['dropdown', 'popover']) {
+    const css = await readBuiltStyles(slug);
+    const rules = postcss.parse(css).nodes;
+    const ruleValue = (selector, property) =>
+      rules
+        .filter((rule) => rule.selector === selector)
+        .flatMap((rule) => rule.nodes)
+        .findLast((node) => node.prop === property)?.value;
+    assert.equal(ruleValue(geometry, 'padding'), 'var(--cm-button-padding-md)');
+    assert.equal(ruleValue(boundary, 'border'), 'var(--cm-border-width) solid transparent');
+
+    for (const [state, suffix] of [
+      ['', ''],
+      [':hover:where(:not(:disabled))', '-hover'],
+      [':active:where(:not(:disabled))', '-active'],
+    ]) {
+      assert.equal(ruleValue(`${trigger}${state}`, 'background'), `var(--cm-secondary-action${suffix}-background)`);
+    }
   }
 });
 
