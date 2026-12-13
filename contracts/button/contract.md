@@ -37,6 +37,10 @@ Use `cm-button--block` when the action should fill the available inline width.
 Invalid finite values produce a development diagnostic. Production adapters fall back to
 `primary` and `md` rather than rendering unapproved classes.
 
+Enabled `secondary` and `ghost` actions use the accent foreground on hover. Pressing an action
+uses its normal foreground with the pressed background. The same styles apply to native button and
+anchor roots, and to the matching [IconButton](../icon-button/contract.md) variants.
+
 ## Content
 
 Contract-owned content order is:

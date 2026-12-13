@@ -20,6 +20,11 @@ test('uses semantic tokens for document colors and typography', () => {
   assert.match(documentCss, /color: var\(--cm-color-text-primary\);/);
   assert.match(documentCss, /font-family: var\(--cm-font-family-base\);/);
   assert.match(documentCss, /font-size: 100%;/);
+  assert.match(documentCss, /a:hover:where\(:not\(\.cm-button\)\)\s*\{[^}]*color: var\(--cm-color-text-link-hover\);/u);
+  assert.match(
+    documentCss,
+    /a:active:where\(:not\(\.cm-button\)\)\s*\{[^}]*color: var\(--cm-color-text-link-active\);/u,
+  );
   assert.doesNotMatch(documentCss, /:root\s*\{[^}]*font-size: var\(--cm-font-size-/s);
   assert.match(documentCss, /\[data-cm-theme='dark'\]\s*\{\s*color-scheme: dark;/u);
   assert.match(documentCss, /\[data-cm-theme='light'\]\s*\{\s*color-scheme: light;/u);

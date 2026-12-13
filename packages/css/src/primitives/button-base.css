@@ -38,6 +38,31 @@
     var(--cm-color-background-surface-active),
     var(--cm-color-text-primary) 24%
   );
+  --cm-button-hover-background: var(--cm-secondary-action-hover-background);
+  --cm-button-active-background: var(--cm-secondary-action-active-background);
+}
+
+:is(.cm-button--ghost, .cm-icon-button--ghost) {
+  --cm-button-hover-background: var(--cm-color-background-surface-hover);
+  --cm-button-active-background: var(--cm-color-background-surface-active);
+}
+
+:is(
+  .cm-button--secondary,
+  .cm-icon-button--secondary,
+  .cm-dropdown__trigger,
+  .cm-popover__trigger,
+  .cm-button--ghost,
+  .cm-icon-button--ghost
+):where(:not(:disabled, [aria-disabled='true'])) {
+  &:hover:not(:active) {
+    background: var(--cm-button-hover-background);
+    color: var(--cm-color-text-link-hover);
+  }
+
+  &:active {
+    background: var(--cm-button-active-background);
+  }
 }
 
 :is(.cm-dropdown__trigger, .cm-popover__trigger) {

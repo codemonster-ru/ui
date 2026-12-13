@@ -4,6 +4,7 @@ import test from 'node:test';
 import { URL } from 'node:url';
 
 const css = await readFile(new URL('../dist/components/icon-button.css', import.meta.url), 'utf8');
+const base = await readFile(new URL('../dist/primitives/button-base.css', import.meta.url), 'utf8');
 
 test('styles every IconButton variant and square size from shared tokens', () => {
   for (const modifier of ['primary', 'secondary', 'danger', 'ghost', 'sm', 'md', 'lg']) {
@@ -39,9 +40,6 @@ test('preserves the reference IconButton geometry and shared variant states', ()
   );
   assert.match(css, /@import '\.\.\/primitives\/button-base\.css';/u);
   assert.match(css, /\.cm-icon-button--secondary\s*\{[^}]*background: var\(--cm-secondary-action-background\);/u);
-  assert.match(
-    css,
-    /\.cm-icon-button--secondary:active:where\(:enabled\)\s*\{[^}]*background: var\(--cm-secondary-action-active-background\);/u,
-  );
+  assert.match(base, /\.cm-icon-button--secondary,[^{}]+\.cm-icon-button--ghost[^{}]*\{[^{}]*&:hover:not\(:active\)/u);
   assert.doesNotMatch(css, /\.cm-icon-button--secondary[^{}]*\{[^}]*\bborder(?:-color)?:/u);
 });

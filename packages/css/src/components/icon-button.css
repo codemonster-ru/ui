@@ -102,24 +102,6 @@
   background: var(--cm-color-interactive-primary-active-background);
 }
 
-.cm-icon-button--secondary:hover:where(:enabled) {
-  background: var(--cm-secondary-action-hover-background);
-}
-
-.cm-icon-button--ghost:hover:where(:enabled) {
-  border-color: transparent;
-  background: var(--cm-color-background-surface-hover);
-}
-
-.cm-icon-button--secondary:active:where(:enabled) {
-  background: var(--cm-secondary-action-active-background);
-}
-
-.cm-icon-button--ghost:active:where(:enabled) {
-  border-color: transparent;
-  background: var(--cm-color-background-surface-active);
-}
-
 .cm-icon-button--danger:hover:not(:disabled) {
   background: var(--cm-color-status-danger-hover-background);
 }

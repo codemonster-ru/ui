@@ -14,14 +14,6 @@
   color: var(--cm-color-text-primary);
 }
 
-:is(.cm-dropdown__trigger, .cm-popover__trigger):hover:where(:not(:disabled)) {
-  background: var(--cm-secondary-action-hover-background);
-}
-
-:is(.cm-dropdown__trigger, .cm-popover__trigger):active:where(:not(:disabled)) {
-  background: var(--cm-secondary-action-active-background);
-}
-
 :is(.cm-dropdown__trigger, .cm-popover__trigger):focus-visible {
   outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
   outline-offset: var(--cm-border-width-thick);

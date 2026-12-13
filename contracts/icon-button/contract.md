@@ -39,6 +39,9 @@ cm-icon-button--sm | cm-icon-button--md | cm-icon-button--lg
 finite values listed in the manifest. Vue diagnoses invalid values and normalizes them to defaults;
 Vanilla consumers validate values before rendering.
 
+Enabled `secondary` and `ghost` icon buttons share the [Button](../button/contract.md) hover and
+pressed states. Root foreground changes apply to icons that use `currentColor`.
+
 ## Security and ownership boundary
 
 Ordinary props and root attributes are escaped for their HTML context. The default content is

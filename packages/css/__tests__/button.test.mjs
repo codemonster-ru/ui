@@ -63,7 +63,7 @@ test('preserves the reference Button geometry and shared variant states', () => 
   assert.match(css, /\.cm-button--ghost[\s\S]*color: var\(--cm-color-text-primary\);/);
 });
 
-test('styles enabled secondary Button states with a neutral fill and a transparent border', () => {
+test('uses shared secondary and ghost action states with a transparent border', () => {
   const secondary = /\.cm-button--secondary\s*\{([^}]*)\}/u.exec(css)?.[1] ?? '';
 
   assert.match(base, /--cm-secondary-action-background: color-mix\(/u);
@@ -71,17 +71,19 @@ test('styles enabled secondary Button states with a neutral fill and a transpare
 
   for (const state of ['hover', 'active']) {
     assert.match(
-      secondary,
+      base,
       new RegExp(String.raw`--cm-button-${state}-background: var\(--cm-secondary-action-${state}-background\);`, 'u'),
     );
     assert.match(
-      css,
-      new RegExp(
-        String.raw`\.cm-button--secondary:${state}[^{}]*\{[^}]*background: var\(--cm-button-${state}-background\);`,
-        'u',
-      ),
+      base,
+      new RegExp(String.raw`&:${state}[^{}]*\{[^}]*background: var\(--cm-button-${state}-background\);`, 'u'),
     );
   }
+  assert.match(
+    base,
+    /\.cm-button--ghost,\s*\.cm-icon-button--ghost\s*\):where\(:not\(:disabled, \[aria-disabled='true'\]\)\)/u,
+  );
+  assert.match(base, /&:hover:not\(:active\)[^{}]*\{[^}]*color: var\(--cm-color-text-link-hover\);/u);
 
   assert.doesNotMatch(css, /\.cm-button--secondary[^{}]*\{[^}]*\bborder(?:-color)?:/u);
   assert.match(base, /:is\(\.cm-button,[^)]*\)\s*\{[^}]*border: var\(--cm-border-width\) solid transparent;/u);

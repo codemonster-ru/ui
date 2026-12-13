@@ -144,6 +144,8 @@ test('uses the shared secondary action fill for standalone Dropdown and Popover 
   const trigger = ':is(.cm-dropdown__trigger, .cm-popover__trigger)';
   const geometry = ':is(.cm-button, .cm-button--md, .cm-dropdown__trigger, .cm-popover__trigger)';
   const boundary = ':is(.cm-button, .cm-icon-button, .cm-dropdown__trigger, .cm-popover__trigger)';
+  const secondary =
+    ':is(.cm-button--secondary, .cm-icon-button--secondary, .cm-dropdown__trigger, .cm-popover__trigger)';
 
   for (const slug of ['dropdown', 'popover']) {
     const css = await readBuiltStyles(slug);
@@ -155,13 +157,25 @@ test('uses the shared secondary action fill for standalone Dropdown and Popover 
         .findLast((node) => node.prop === property)?.value;
     assert.equal(ruleValue(geometry, 'padding'), 'var(--cm-button-padding-md)');
     assert.equal(ruleValue(boundary, 'border'), 'var(--cm-border-width) solid transparent');
-
-    for (const [state, suffix] of [
-      ['', ''],
-      [':hover:where(:not(:disabled))', '-hover'],
-      [':active:where(:not(:disabled))', '-active'],
+    assert.equal(ruleValue(trigger, 'background'), 'var(--cm-secondary-action-background)');
+    const states = rules.find(
+      (rule) =>
+        /\.cm-dropdown__trigger,\s*\.cm-popover__trigger/u.test(rule.selector ?? '') &&
+        rule.selector.endsWith(":where(:not(:disabled, [aria-disabled='true']))"),
+    )?.nodes;
+    for (const [state, selector] of [
+      ['hover', '&:hover:not(:active)'],
+      ['active', '&:active'],
     ]) {
-      assert.equal(ruleValue(`${trigger}${state}`, 'background'), `var(--cm-secondary-action${suffix}-background)`);
+      assert.equal(
+        ruleValue(secondary, `--cm-button-${state}-background`),
+        `var(--cm-secondary-action-${state}-background)`,
+      );
+      const declarations = states?.find((rule) => rule.selector === selector)?.nodes;
+      assert.equal(
+        declarations?.find((node) => node.prop === 'background')?.value,
+        `var(--cm-button-${state}-background)`,
+      );
     }
   }
 });
