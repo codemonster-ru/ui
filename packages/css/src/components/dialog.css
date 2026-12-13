@@ -60,7 +60,7 @@
     max-block-size: none;
   }
 
-  :is(.cm-dialog__header, .cm-dialog__footer) {
+  .cm-dialog__surface > :is(.cm-dialog__header, .cm-dialog__footer) {
     padding-block: var(--cm-space-2);
   }
 }
