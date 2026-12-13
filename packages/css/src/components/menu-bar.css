@@ -20,6 +20,10 @@
   gap: var(--cm-space-0);
 }
 
+.cm-menu-bar__list:where(:has(> .cm-menu-bar__node > .cm-menu-bar__group-list)) {
+  align-items: flex-end;
+}
+
 .cm-menu-bar[data-cm-menu-bar-scroll] {
   --cm-scroll-edge-height: var(--cm-control-height-md);
 

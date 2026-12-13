@@ -79,7 +79,7 @@ const focusCases = [
   ['nav-menu-default', '.cm-nav-menu__item--top'],
   ['popover-default', '.cm-popover__trigger'],
   ['menu-bar-compact-edge', '.cm-menu-bar__item--top', { inset: true, scrollMenu: true }],
-  ['nav-menu-default', '.cm-nav-menu__item--active', { inset: true, tabPresses: 3 }],
+  ['nav-menu-default', '.cm-nav-menu__item--active', { inset: true, tabPresses: 3, forcedColor: 'Canvas' }],
   ['tabs-default', '.cm-tabs__tab', { inset: true }],
 ];
 
@@ -156,7 +156,16 @@ async function checkFocusStates(page, platform, theme, cases) {
   for (const [
     caseId,
     selector,
-    { inset = false, inverseFrom, menuKey, scrollMenu, status, statusFrom, tabPresses = 1 } = {},
+    {
+      inset = false,
+      inverseFrom,
+      menuKey,
+      scrollMenu,
+      status,
+      statusFrom,
+      tabPresses = 1,
+      forcedColor = 'CanvasText',
+    } = {},
   ] of cases) {
     await openCase(page, platform, theme, caseId);
     await page.mouse.move(0, 0);
@@ -199,16 +208,19 @@ async function checkFocusStates(page, platform, theme, cases) {
     const expectedFocus = statusToken
       ? `color-mix(in oklab, var(--cm-color-status-${statusToken}-border), ${tint})`
       : 'var(--cm-color-focus-ring)';
-    const { focusColor, inverseFill, forcedColors } = await target.evaluate((element, expectedColor) => {
-      const sample = document.createElement('span');
-      const forcedColors = matchMedia('(forced-colors: active)').matches;
-      sample.style.color = forcedColors ? 'CanvasText' : expectedColor;
-      sample.style.backgroundColor = 'var(--cm-color-background-inverse)';
-      element.parentElement.append(sample);
-      const { color: focusColor, backgroundColor: inverseFill } = getComputedStyle(sample);
-      sample.remove();
-      return { focusColor, inverseFill, forcedColors };
-    }, expectedFocus);
+    const { focusColor, inverseFill, forcedColors } = await target.evaluate(
+      (element, { expectedFocus, forcedColor }) => {
+        const sample = document.createElement('span');
+        const forcedColors = matchMedia('(forced-colors: active)').matches;
+        sample.style.color = forcedColors ? forcedColor : expectedFocus;
+        sample.style.backgroundColor = 'var(--cm-color-background-inverse)';
+        element.parentElement.append(sample);
+        const { color: focusColor, backgroundColor: inverseFill } = getComputedStyle(sample);
+        sample.remove();
+        return { focusColor, inverseFill, forcedColors };
+      },
+      { expectedFocus, forcedColor },
+    );
     const rest = await readFocusPaint(target);
     if (inverseFrom && !forcedColors) assert.equal(rest.fill, inverseFill, `${label} has an inverse fill`);
     for (let index = 0; index < tabPresses; index++) await page.keyboard.press(tabKey);
@@ -271,6 +283,140 @@ async function checkDisabledStates(page, platform, theme) {
     const disabled = await read();
     await target.hover({ force: true });
     assert.deepEqual(await read(), disabled, `${caseId} retains its disabled appearance on hover`);
+  }
+}
+
+async function checkMenuBarGroups(page, platform, theme) {
+  await openCase(page, platform, theme, 'menu-bar-default');
+  const list = page.locator('.cm-menu-bar__list');
+  assert.equal(await list.evaluate((element) => getComputedStyle(element).alignItems), 'center');
+
+  await openCase(page, platform, theme, 'menu-bar-groups');
+  const bar = page.locator('.cm-menu-bar');
+  const file = bar.getByRole('menuitem', { name: 'File', exact: true });
+  const help = bar.getByRole('menuitem', { name: 'Help', exact: true });
+  const submenu = bar.getByRole('menu', { name: 'File', exact: true });
+  const readRows = () =>
+    bar.evaluate((element) => {
+      const bounds = (selector) => element.querySelector(selector).getBoundingClientRect();
+      const { top: caption, bottom: captionEnd } = bounds('.cm-menu-bar__group-label');
+      const { top: file, bottom: fileEnd } = bounds('[data-cm-menu-bar-branch="file"]');
+      const { top: help } = bounds('[data-cm-menu-bar-value="help"]');
+      const { top: submenu, bottom: submenuEnd } = bounds('.cm-menu-bar__submenu');
+      return { caption, captionEnd, file, fileEnd, help, submenu, submenuEnd };
+    });
+  const assertAlignment = ({ caption, captionEnd, file, help }) => {
+    assert(Math.abs(file - help) < 0.125, `File and Help share a row, measured ${file} and ${help}`);
+    assert(caption < file && captionEnd <= file, 'Workspace sits above File');
+  };
+
+  assertAlignment(await readRows());
+  await file.press('ArrowDown');
+  await submenu.waitFor();
+  const open = await readRows();
+  assert(open.submenu >= open.fileEnd && open.help >= open.submenuEnd, 'narrow submenu opens below File before Help');
+  await page.keyboard.press('Escape');
+  await submenu.waitFor({ state: 'hidden' });
+  assert(await file.evaluate((element) => document.activeElement === element));
+
+  await bar.evaluate((element) => {
+    element.style.inlineSize = '5rem';
+    element.setAttribute('data-cm-menu-bar-scroll', '');
+  });
+  assert(
+    await list.evaluate((element) => element.scrollWidth > element.clientWidth),
+    'the grouped bar scrolls at 5rem',
+  );
+  assertAlignment(await readRows());
+  await file.press('ArrowRight');
+  assert(await help.evaluate((element) => document.activeElement === element));
+}
+
+async function checkNavMenuSpacing(menu, label) {
+  const gaps = await menu.evaluate((nav) => {
+    const result = [];
+    for (const list of nav.querySelectorAll('.cm-nav-menu__list')) {
+      if (getComputedStyle(list).visibility === 'hidden') continue;
+      const nodes = [...list.children];
+      const positions = nodes.map((node) => node.getBoundingClientRect());
+      for (let index = 1; index < positions.length; index++) {
+        result.push(positions[index].top - positions[index - 1].bottom);
+      }
+      const track = list.parentElement;
+      if (positions.length && track.matches('.cm-nav-menu__collapse')) {
+        result.push(positions[0].top - track.previousElementSibling.getBoundingClientRect().bottom);
+      }
+    }
+    return result;
+  });
+  assert(gaps.length > 0 && gaps.every((gap) => gap === 4), `${label} uses 4px row gaps, measured ${gaps.join(', ')}`);
+}
+
+async function checkNavMenuCurrent(page, platform, theme) {
+  for (const [id, narrow, fill] of [
+    ['nav-menu-default', false, 'transparent'],
+    ['nav-menu-default', true, 'var(--cm-color-interactive-primary-subtle-background)'],
+    ['nav-menu-pills', false, 'var(--cm-color-background-surface-selected)'],
+    ['nav-menu-compact', false, 'var(--cm-color-interactive-primary-subtle-background)'],
+  ]) {
+    await openCase(page, platform, theme, id);
+    await page.mouse.move(0, 0);
+    const menu = page.locator('.cm-nav-menu');
+    if (narrow) await menu.evaluate((element) => (element.style.inlineSize = '10rem'));
+    const current = menu.locator('[aria-current="page"]');
+    assert.equal(await current.count(), 1, `${id} identifies one current destination`);
+    for (const direction of ['ltr', 'rtl']) {
+      await menu.evaluate((element, dir) => (element.dir = dir), direction);
+      const state = await current.evaluate((item, normalFill) => {
+        const style = getComputedStyle(item);
+        const label = getComputedStyle(item.querySelector('.cm-nav-menu__label'));
+        const forcedColors = matchMedia('(forced-colors: active)').matches;
+        const sample = document.createElement('span');
+        sample.style.backgroundColor = forcedColors ? 'CanvasText' : normalFill;
+        sample.style.color = forcedColors ? 'Canvas' : 'inherit';
+        item.append(sample);
+        const expected = getComputedStyle(sample);
+        const result = {
+          underline: label.textDecorationLine,
+          weight: label.fontWeight,
+          inheritedWeight: getComputedStyle(item.parentElement).fontWeight,
+          marker: ['::before', '::after'].some(
+            (pseudo) => !['none', 'normal'].includes(getComputedStyle(item, pseudo).content),
+          ),
+          colors: [style.backgroundColor, style.color],
+          expectedColors: [expected.backgroundColor, expected.color],
+          connectorWidth: getComputedStyle(item.parentElement, '::after').borderBlockEndWidth,
+        };
+        sample.remove();
+        return result;
+      }, fill);
+      const label = `${id}${narrow ? ' narrow' : ''} ${direction}`;
+      assert.equal(state.underline, 'none', `${label} uses a plain label`);
+      assert.equal(state.weight, state.inheritedWeight, `${label} keeps its regular leaf weight`);
+      assert.equal(state.marker, false, `${label} has no added marker`);
+      assert.deepEqual(state.colors, state.expectedColors, `${label} uses the expected current row colors`);
+      if (id === 'nav-menu-default' && !narrow) {
+        assert.equal(state.connectorWidth, '1px', `${label} keeps the original connector thickness`);
+      }
+      await checkNavMenuSpacing(menu, label);
+    }
+    if (id === 'nav-menu-default' && !narrow) {
+      const branch = menu.getByRole('button', { name: 'Projects' });
+      const track = menu.locator(
+        '.cm-nav-menu__node--level-0:has(> [data-cm-nav-menu-branch="projects"]) > .cm-nav-menu__collapse',
+      );
+      await branch.press('Enter');
+      assert.equal(await branch.getAttribute('aria-expanded'), 'false');
+      assert.equal(await track.evaluate((element) => element.getBoundingClientRect().height), 0);
+      assert.equal(await current.isVisible(), false);
+      await page.keyboard.press(tabKey);
+      assert(await menu.getByRole('link', { name: 'Docs' }).evaluate((item) => item === document.activeElement));
+      await branch.press('Enter');
+      assert.equal(await branch.getAttribute('aria-expanded'), 'true');
+      await checkNavMenuSpacing(menu, `${id} reopened`);
+      await menu.evaluate((element) => element.classList.replace('cm-nav-menu--sidebar', 'cm-nav-menu--inline'));
+      await checkNavMenuSpacing(menu, 'inline NavMenu');
+    }
   }
 }
 
@@ -343,7 +489,9 @@ test(`packaged display and navigation states in ${browserName}`, async (t) => {
         const readBackground = () => active.evaluate((item) => getComputedStyle(item).backgroundColor);
         const selected = await readBackground();
         await active.hover();
-        assert.equal(await readBackground(), selected, 'hover preserves the current destination marker');
+        assert.equal(await readBackground(), selected, 'hover preserves the current destination background');
+        await checkNavMenuCurrent(page, platform, theme);
+        await checkMenuBarGroups(page, platform, theme);
 
         await openCase(page, platform, theme, 'accordion-disabled');
         const enabled = page.getByRole('button', { name: 'Account' });
@@ -377,6 +525,7 @@ test(`packaged display and navigation states in ${browserName}`, async (t) => {
           caseTest.skip('This browser does not expose forced-colors emulation.');
           return;
         }
+        await checkNavMenuCurrent(page, platform, theme);
         const forcedStatusCases = statusFocusCases.filter(([, , options]) => !options.statusFrom);
         await checkFocusStates(page, platform, theme, [...focusCases, ...inverseFocusCases, ...forcedStatusCases]);
       });
