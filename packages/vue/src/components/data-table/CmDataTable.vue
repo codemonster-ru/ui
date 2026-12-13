@@ -188,8 +188,8 @@ function columnSlot<Region extends 'header' | 'cell'>(region: Region, key: strin
   return (region + titledKey(key, '')) as `${Region}${string}`;
 }
 
-function warnInvalid(kind: string, value: string | number): void {
-  warnCm(`Invalid DataTable ${kind}: ${value}. Skipped.`);
+function warnInvalid(entry: string): void {
+  warnCm(`Invalid DataTable ${entry}. Skipped.`);
 }
 
 const normalizedColumns = computed(() => {
@@ -209,7 +209,7 @@ const normalizedColumns = computed(() => {
       (column.pinned !== undefined && column.pinned !== 'start' && column.pinned !== 'end') ||
       keys.has(column.key)
     ) {
-      warnInvalid('column', column.key);
+      warnInvalid(`column: ${column.key}`);
       continue;
     }
     keys.add(column.key);
@@ -237,13 +237,13 @@ const normalizedRows = computed(() => {
   const rowKey = props.rowKey;
   for (const [sourceIndex, record] of props.rows.entries()) {
     if (record === null || typeof record !== 'object') {
-      warnInvalid('row at source index', sourceIndex);
+      warnInvalid(`row at source index ${sourceIndex}`);
       continue;
     }
     if (rowKey !== undefined) {
       const id = rawRowId(record, sourceIndex, rowKey);
       if (id === undefined || ids.has(id)) {
-        warnInvalid('row key at source index', sourceIndex);
+        warnInvalid(`row key at source index ${sourceIndex}`);
         continue;
       }
       const cells = Object.fromEntries(
@@ -267,12 +267,12 @@ const normalizedRows = computed(() => {
       ids.has(row.id) ||
       (row.selectable !== undefined && typeof row.selectable !== 'boolean')
     ) {
-      warnInvalid('row', row.id);
+      warnInvalid(`row: ${row.id}`);
       continue;
     }
     const invalidCell = Object.entries(row.cells).find(([key, value]) => !keys.has(key) || !isCellValue(value));
     if (invalidCell) {
-      warnInvalid('row due to invalid cell', `${row.id}.${invalidCell[0]}`);
+      warnInvalid(`row due to invalid cell: ${row.id}.${invalidCell[0]}`);
       continue;
     }
     ids.add(row.id);
@@ -291,7 +291,7 @@ const requestedColumns = computed(() => {
   for (const key of props.visibleColumnKeys) {
     const column = columns.get(key);
     if (!column) {
-      warnInvalid('visible column', String(key));
+      warnInvalid(`visible column: ${String(key)}`);
       continue;
     }
     columns.delete(key);
