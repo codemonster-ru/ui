@@ -68,6 +68,7 @@
   --cm-field-float-reserve: 0.6875rem;
   --cm-field-float-active: -0.0625rem;
   --cm-field-float-translate: -100%;
+  --cm-field-float-raised-color: var(--cm-color-text-secondary);
 }
 
 .cm-field--floating:has(
@@ -127,6 +128,7 @@
   > .cm-field__label {
   inset-block-start: var(--cm-field-float-active);
   background: var(--cm-field-float-background);
+  color: var(--cm-field-float-raised-color, var(--cm-color-text-placeholder));
   font-size: var(--cm-text-caption-font-size);
   transform: translateY(var(--cm-field-float-translate));
 }
