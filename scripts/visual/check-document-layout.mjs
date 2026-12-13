@@ -23,12 +23,14 @@ export async function checkDocumentLayoutFocus(page, frame, frameDocument, label
     });
   const visibleOutline = (locator) =>
     locator.evaluate((element) => {
+      const visibility = { opacityProperty: true, visibilityProperty: true };
+      if (!element.checkVisibility(visibility) || window.frameElement?.checkVisibility(visibility) === false)
+        return false;
       const style = getComputedStyle(element);
       const { left, right, top, bottom } = element.getBoundingClientRect();
       const xEdge = (left >= 0 && left < innerWidth) || (right > 0 && right <= innerWidth);
       const yEdge = (top >= 0 && top < innerHeight) || (bottom > 0 && bottom <= innerHeight);
       return (
-        style.visibility === 'visible' &&
         style.outlineStyle === 'solid' &&
         Number.parseFloat(style.outlineWidth) > 0 &&
         style.outlineColor !== 'rgba(0, 0, 0, 0)' &&
@@ -46,7 +48,7 @@ export async function checkDocumentLayoutFocus(page, frame, frameDocument, label
     if (!(await atFrameEntry())) return false;
     assert(
       (await visibleOutline(frame)) || (await visibleOutline(viewport)),
-      `${label}: the iframe entry stop has a visible keyboard focus indicator`,
+      `${label}: the iframe entry stop has a visible keyboard focus indicator (${key})`,
     );
     await page.keyboard.press(key);
     return true;

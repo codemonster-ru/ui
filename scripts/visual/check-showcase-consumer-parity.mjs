@@ -592,6 +592,20 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
       const frameDocument = await (await preview.elementHandle()).contentFrame();
       const label = `${adapter} ${recipe}`;
       record.wheel = await checkDocumentLayoutWheel(page, preview, frameDocument, label);
+      if (profile.theme === 'light' && record.wheel.keyboard.forwardEntry) {
+        const transparentAncestor = await page.addStyleTag({
+          content: '#demo-document-layout:has(iframe[data-preview-window-focused]) { opacity: 0 !important; }',
+        });
+        try {
+          await assert.rejects(
+            checkDocumentLayoutFocus(page, preview, frameDocument, label),
+            /the iframe entry stop has a visible keyboard focus indicator \(Tab\)/,
+          );
+          record.wheel.rejectedTransparentFrameEntry = true;
+        } finally {
+          await transparentAncestor.evaluate((node) => node.remove());
+        }
+      }
       if (profile.theme === 'light') {
         const content = document.getByRole('region', { name: 'Document content', exact: true });
         const tabindex = await content.getAttribute('tabindex');
