@@ -5,49 +5,46 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vanilla playground</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./tokens/tokens.css" />
-    <link rel="stylesheet" href="./css/fonts.css" />
-    <link rel="stylesheet" href="./css/styles.css" />
-    <link rel="stylesheet" href="./playground-example.css" />
+    <link rel="stylesheet" href="./css/preview.css" />
     <script type="module" src="./playground-example.mjs"></script>
   </head>
   <body>
-    <main class="cm-container">
+    <main class="cm-container cm-stack cm-py-4">
       <h1>Vanilla playground</h1>
       <noscript
         ><p>Run and Reset require JavaScript. The example source and starting preview are still available.</p></noscript
       >
-      <div class="recipe-playground">
-        <form id="playground-editor" class="recipe-playground__editor">
-          <label>
+      <div class="cm-grid cm-grid-cols-1 cm-md-grid-cols-2 cm-gap-4 cm-items-start">
+        <form id="playground-editor" class="cm-stack cm-min-w-0">
+          <label class="cm-grid cm-gap-2">
             HTML
             <!-- prettier-ignore -->
-            <textarea name="html" rows="7" spellcheck="false">&lt;main class="card"&gt;
+            <textarea class="cm-textarea cm-textarea--md" name="html" rows="7" spellcheck="false">&lt;main class="card"&gt;
   &lt;h1&gt;Preview a release&lt;/h1&gt;
   &lt;p&gt;Review the changes before publishing.&lt;/p&gt;
   &lt;button type="button" id="review"&gt;Review changes&lt;/button&gt;
   &lt;p role="status" id="review-status"&gt;&lt;/p&gt;
 &lt;/main&gt;</textarea>
           </label>
-          <label>
+          <label class="cm-grid cm-gap-2">
             CSS
             <!-- prettier-ignore -->
-            <textarea name="css" rows="7" spellcheck="false">body {
+            <textarea class="cm-textarea cm-textarea--md" name="css" rows="7" spellcheck="false">body {
   margin: 1.5rem;
   font: 1rem system-ui;
 }
 .card { padding: 1rem; border: 1px solid #61829f; }
 button { font: inherit; }</textarea>
           </label>
-          <label>
+          <label class="cm-grid cm-gap-2">
             JavaScript
             <!-- prettier-ignore -->
-            <textarea name="js" rows="5" spellcheck="false">const review = document.querySelector('#review');
+            <textarea class="cm-textarea cm-textarea--md" name="js" rows="5" spellcheck="false">const review = document.querySelector('#review');
 review.addEventListener('click', () =&gt; {
   document.querySelector('#review-status').textContent = 'Ready for review.';
 });</textarea>
           </label>
-          <div class="recipe-playground__actions" data-playground-actions hidden>
+          <div class="cm-inline" data-playground-actions hidden>
             <button class="cm-button cm-button--primary cm-button--md" type="submit">
               <span class="cm-button__label">Run</span>
             </button>
@@ -57,10 +54,12 @@ review.addEventListener('click', () =&gt; {
             <p role="status" data-playground-status></p>
           </div>
         </form>
-        <section class="recipe-playground__preview" aria-labelledby="playground-preview-title">
+        <section class="cm-stack cm-min-w-0" aria-labelledby="playground-preview-title">
           <h2 id="playground-preview-title">Preview</h2>
           <iframe
             id="playground-preview"
+            class="cm-w-full cm-border cm-border-default cm-rounded-control"
+            height="368"
             title="Playground preview"
             sandbox="allow-scripts"
             referrerpolicy="no-referrer"

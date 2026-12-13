@@ -20,51 +20,18 @@ export function mountLayoutRecipes(root) {
   return () => window.removeEventListener('resize', resize);
 }
 
-/** @param {Element} frame */
-function reflectPreviewDocumentFocus(frame) {
-  const attribute = 'data-preview-document-focus';
-  let keyboardFocus = true;
-  const update = () => {
-    frame.toggleAttribute(
-      attribute,
-      keyboardFocus &&
-        frame.ownerDocument.activeElement === frame &&
-        document.hasFocus() &&
-        document.activeElement === document.body,
-    );
-  };
-  const clear = () => frame.removeAttribute(attribute);
-
-  // Focus in a child document's body does not match :focus on the iframe.
-  window.addEventListener('focus', update, true);
-  window.addEventListener(
-    'blur',
-    (event) => {
-      if (event.target !== window) return;
-      keyboardFocus = true;
-      clear();
-    },
-    true,
-  );
-  window.addEventListener(
-    'pointerdown',
-    () => {
-      keyboardFocus = false;
-      clear();
-    },
-    true,
-  );
-  window.addEventListener(
-    'keydown',
-    () => {
-      keyboardFocus = true;
-      update();
-    },
-    true,
-  );
-  window.addEventListener('pagehide', clear);
-  window.addEventListener('pageshow', update);
-  update();
+/** @param {WheelEvent} event */
+function keepWheelInPreview(event) {
+  if (!event.deltaY || event.ctrlKey || event.shiftKey) return;
+  const page = document.scrollingElement;
+  const scrolls = [...event.composedPath(), page].some((element) => {
+    if (!(element instanceof HTMLElement)) return false;
+    if (element !== page && !['auto', 'scroll'].includes(getComputedStyle(element).overflowY)) return false;
+    return event.deltaY < 0
+      ? element.scrollTop > 0
+      : element.scrollTop + element.clientHeight + 1 < element.scrollHeight;
+  });
+  if (!scrolls) event.preventDefault();
 }
 
 /** @param {Element | null} content
@@ -72,10 +39,7 @@ function reflectPreviewDocumentFocus(frame) {
  */
 export async function revealLayoutPreview(content, containScroll = false) {
   const frame = window.frameElement;
-  if (!frame?.matches('iframe.layout-preview__frame')) {
-    if (containScroll) document.documentElement.setAttribute('data-preview-scroll-contained', '');
-    return;
-  }
+  if (!frame?.matches('iframe.layout-preview__frame')) return;
 
   // Trigger layout so fonts used by the preview are included in the first measurement.
   document.body.getBoundingClientRect();
@@ -84,9 +48,9 @@ export async function revealLayoutPreview(content, containScroll = false) {
   if (content) {
     const host = frame.ownerDocument.defaultView;
     function fit() {
-      const max = Number.parseFloat(host.getComputedStyle(frame).maxBlockSize);
+      const max = Number.parseInt(frame.getAttribute('data-preview-max-height') ?? '', 10);
       const height = Math.min(Math.ceil(content.getBoundingClientRect().height), Number.isFinite(max) ? max : Infinity);
-      if (height > 0 && height !== frame.getBoundingClientRect().height) frame.style.blockSize = `${height}px`;
+      if (height > 0 && frame.getAttribute('height') !== String(height)) frame.setAttribute('height', String(height));
     }
 
     let pending = 0;
@@ -117,27 +81,7 @@ export async function revealLayoutPreview(content, containScroll = false) {
       if (event.persisted) observe();
     });
   }
-  if (containScroll) {
-    // WebKit can retain the hidden iframe's scroll hit region. Paint the transparent
-    // frame before establishing the boundary, with the placeholder shielding input.
-    const root = document.documentElement;
-    root.setAttribute('data-preview-scroll-painting', '');
-    frame.setAttribute('aria-hidden', 'true');
-    frame.tabIndex = -1;
-    frame.setAttribute('data-preview-painting', '');
-    try {
-      const host = frame.ownerDocument.defaultView;
-      await new Promise((painted) => host.requestAnimationFrame(() => host.requestAnimationFrame(painted)));
-      root.setAttribute('data-preview-scroll-contained', '');
-      await new Promise(requestAnimationFrame);
-    } finally {
-      root.removeAttribute('data-preview-scroll-painting');
-      frame.removeAttribute('data-preview-painting');
-      frame.removeAttribute('tabindex');
-      frame.removeAttribute('aria-hidden');
-    }
-    reflectPreviewDocumentFocus(frame);
-  }
+  if (containScroll) window.addEventListener('wheel', keepWheelInPreview, { passive: false });
   frame.setAttribute('data-preview-ready', '');
 }
 

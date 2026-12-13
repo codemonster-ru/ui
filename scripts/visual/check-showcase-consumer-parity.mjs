@@ -113,7 +113,11 @@ async function readPrivateStyles() {
     { cwd: repository },
   );
   for (const file of new Set(stdout.split('\0').filter(Boolean))) {
-    const source = await readFile(join(repository, file), 'utf8');
+    const source = await readFile(join(repository, file), 'utf8').catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (source === null) continue;
     css.push(source);
     css.push((await transform(source, { loader: 'css', minify: true })).code);
   }
@@ -571,7 +575,7 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
         await viewport.press('ArrowLeft');
         assert.deepEqual(await position(), { ...initial, focused: true });
       }
-      await pagination.getByRole('button', { name: 'Go to page 2' }).press('Enter');
+      await pagination.getByRole('button', { name: 'Next page' }).press('Enter');
       await pagination.getByText('11-15 of 15', { exact: true }).waitFor();
       const second = await items.allTextContents();
       assert.deepEqual(second, ['14', '36', '5', '27', '48']);

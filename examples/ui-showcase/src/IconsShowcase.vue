@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import * as icons from '@codemonster-ru/ui-icons';
 import { iconCatalog, iconNames, type IconName } from '@codemonster-ru/ui-icons/catalog';
-import { CmField, CmIcon, CmInput, CmSection, CmTable } from '@codemonster-ru/ui-vue';
+import { CmButton, CmField, CmIcon, CmInput, CmSection, CmStack, CmTable } from '@codemonster-ru/ui-vue';
 import { iconCountLabel } from '../../shared/showcase-icon-catalog.js';
 
 const systemFamilies = [
@@ -55,8 +55,8 @@ async function copyIconName(name: IconName) {
 </script>
 
 <template>
-  <section id="icon-catalog" class="icon-catalog" aria-label="Icons">
-    <div class="catalog-toolbar">
+  <CmStack id="icon-catalog" element="section" class="icon-catalog" aria-label="Icons">
+    <CmStack class="catalog-toolbar">
       <CmField v-slot="{ controlId }" class="catalog-search" control-id="icon-catalog-search" label="Search icons">
         <CmInput :id="controlId" v-model="query" type="search" clearable />
       </CmField>
@@ -65,7 +65,7 @@ async function copyIconName(name: IconName) {
         <span data-icon-count :data-total="iconNames.length">{{ iconCountLabel(resultCount, iconNames.length) }}</span>
         <span data-icon-copy-status>{{ copyStatus ? ` · ${copyStatus}` : '' }}</span>
       </p>
-    </div>
+    </CmStack>
 
     <CmSection
       v-for="{ id, label, empty, names, families } in filteredGroups"
@@ -75,7 +75,7 @@ async function copyIconName(name: IconName) {
       :aria-labelledby="id"
       data-icon-group
     >
-      <h2 :id="id" class="showcase-component-title">{{ label }}</h2>
+      <h2 :id="id" class="showcase-component-title cm-mb-4">{{ label }}</h2>
       <CmTable
         :scroll-region-label="`${label} icon comparison`"
         class="catalog-table"
@@ -114,15 +114,16 @@ async function copyIconName(name: IconName) {
         </template>
         <tr v-for="name in names" :key="name" :data-icon-name="name" :data-icon-search="searchableText.get(name)">
           <th :id="`icon-row-${name}`" class="catalog-name" scope="row">
-            <button
-              type="button"
+            <CmButton
               class="catalog-copy"
+              size="sm"
+              variant="ghost"
               :aria-label="`Copy ${name}`"
               data-copy-icon
               @click="copyIconName(name)"
             >
               {{ name }}
-            </button>
+            </CmButton>
           </th>
           <template v-for="{ family, variants } in families" :key="family">
             <td
@@ -144,7 +145,5 @@ async function copyIconName(name: IconName) {
       </CmTable>
       <p data-icon-empty :hidden="names.length > 0" class="catalog-empty">{{ empty }}</p>
     </CmSection>
-  </section>
+  </CmStack>
 </template>
-
-<style src="../../shared/showcase-icon-gallery.css"></style>

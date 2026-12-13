@@ -14,7 +14,6 @@ import {
 } from '@codemonster-ru/ui-vue';
 import { fillContrastTable } from '../../shared/showcase-reference.js';
 import { contrastRows, families, selectedSamples, surfaceSamples } from '../../shared/showcase-colors.mts';
-import '../../shared/showcase-colors.css';
 
 const statusTones = [
   { tone: 'success', label: 'Success', icon: checkCircle },
@@ -25,6 +24,21 @@ const statusTones = [
 ] as const;
 
 const modes = ['light', 'dark'] as const;
+const overlaySamples = [
+  { label: 'Backdrop', background: 'background-backdrop' },
+  { label: 'Elevated', background: 'background-surface-elevated' },
+] as const;
+const syntaxSamples = [
+  { label: 'Keyword', fill: 'status-help-subtle-foreground' },
+  { label: 'Type', fill: 'status-info-subtle-foreground' },
+  { label: 'String', fill: 'status-success-subtle-foreground' },
+  { label: 'Comment', fill: 'text-muted' },
+] as const;
+
+function swatch(fill: string) {
+  return { 'classic/solid': { viewBox: '0 0 24 24', body: `<rect width="24" height="24" fill="${fill}" />` } };
+}
+
 const table = ref<InstanceType<typeof CmSection> | null>(null);
 onMounted(() => {
   const element: unknown = table.value?.$el;
@@ -33,52 +47,64 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="color-system" aria-label="Colors">
+  <CmStack element="section" class="color-system" aria-label="Colors">
     <CmSection surface class="showcase-group" aria-labelledby="primitive-scales">
-      <h2 id="primitive-scales" class="showcase-component-title">Palette</h2>
+      <h2 id="primitive-scales" class="showcase-component-title cm-mb-4">Palette</h2>
 
       <CmStack class="color-system__families">
         <CmStack v-for="[family, steps] in families" :key="family" class="color-system__family">
           <h3 class="showcase-variant-title">{{ family }}</h3>
-          <div class="color-system__scale">
-            <div v-for="{ variable, step } in steps" :key="step" class="color-system__primitive">
-              <span
-                class="color-system__primitive-color"
-                :style="{ background: `var(${variable})` }"
-                aria-hidden="true"
-              />
-              <span>{{ step }}</span>
-            </div>
+          <div class="color-system__scale cm-flex cm-flex-wrap cm-gap-2">
+            <figure
+              v-for="{ variable, step, value } in steps"
+              :key="step"
+              class="color-system__primitive cm-inline-flex cm-flex-col cm-items-center cm-gap-1"
+              :data-palette-token="variable"
+              :data-palette-value="value"
+              :aria-label="`${variable} · ${value}`"
+              :title="`${variable} · ${value}`"
+            >
+              <span class="cm-surface cm-inline-flex cm-p-1">
+                <CmIcon :icon="swatch(value)" variant="solid" :size="24" class="color-system__primitive-color" />
+              </span>
+              <figcaption class="cm-text-xs cm-text-secondary">{{ step }}</figcaption>
+            </figure>
           </div>
         </CmStack>
       </CmStack>
     </CmSection>
 
     <CmSection surface class="showcase-group" aria-labelledby="theme-pairings">
-      <h2 id="theme-pairings" class="showcase-component-title">Themes</h2>
-      <CmGrid class="color-system__theme-grid">
-        <CmStack v-for="mode in modes" :key="mode" class="color-system__theme" :data-cm-theme="mode">
+      <h2 id="theme-pairings" class="showcase-component-title cm-mb-4">Themes</h2>
+      <div class="color-system__theme-grid cm-grid cm-grid-cols-1 cm-lg-grid-cols-2 cm-gap-4">
+        <CmStack
+          v-for="mode in modes"
+          :key="mode"
+          class="color-system__theme cm-min-w-0 cm-p-4 cm-bg-canvas cm-text-primary cm-border cm-border-subtle cm-rounded-surface"
+          :data-cm-theme="mode"
+        >
           <h3 class="showcase-variant-title">{{ mode }}</h3>
 
-          <CmGrid class="color-system__samples">
+          <CmInline class="color-system__samples">
             <div
-              v-for="{ label, background, foreground } in surfaceSamples"
-              :key="background"
-              class="color-system__sample"
-              :style="{ backgroundColor: `var(--cm-color-${background})`, color: `var(--cm-color-${foreground})` }"
+              v-for="{ label, classes } in surfaceSamples"
+              :key="label"
+              class="color-system__sample cm-p-2 cm-border cm-border-subtle cm-rounded-surface"
+              :class="classes"
             >
               {{ label }}
             </div>
-          </CmGrid>
+          </CmInline>
 
           <CmInline role="group" aria-label="Selection states">
             <span
               v-for="{ label, background } in selectedSamples"
               :key="background"
-              class="color-system__selected"
-              :style="{ backgroundColor: `var(--cm-color-${background})` }"
-              >{{ label }}</span
+              class="color-system__selected cm-inline-flex cm-items-center cm-gap-1 cm-text-sm"
             >
+              <CmIcon :icon="swatch(`var(--cm-color-${background})`)" variant="solid" :size="20" />
+              {{ label }}
+            </span>
           </CmInline>
 
           <CmInline>
@@ -99,22 +125,33 @@ onMounted(() => {
             </CmAlert>
           </CmGrid>
 
-          <div class="color-system__backdrop">
-            <div class="color-system__elevated">Elevated</div>
-          </div>
+          <CmInline role="group" aria-label="Overlay colors">
+            <span
+              v-for="{ label, background } in overlaySamples"
+              :key="background"
+              class="cm-inline-flex cm-items-center cm-gap-1 cm-text-sm"
+            >
+              <CmIcon :icon="swatch(`var(--cm-color-${background})`)" variant="solid" :size="20" />
+              {{ label }}
+            </span>
+          </CmInline>
 
-          <pre
-            class="color-system__syntax"
-            tabindex="0"
-            :aria-label="`${mode} syntax colors`"
-          ><code><span class="color-system__keyword">const</span> theme: <span class="color-system__type">string</span> = <span class="color-system__string">'{{ mode }}'</span>;
-<span class="color-system__comment">// Theme preview</span></code></pre>
+          <CmInline class="color-system__syntax" role="group" :aria-label="`${mode} syntax colors`">
+            <span
+              v-for="{ label, fill } in syntaxSamples"
+              :key="fill"
+              class="cm-inline-flex cm-items-center cm-gap-1 cm-text-sm"
+            >
+              <CmIcon :icon="swatch(`var(--cm-color-${fill})`)" variant="solid" :size="20" />
+              {{ label }}
+            </span>
+          </CmInline>
         </CmStack>
-      </CmGrid>
+      </div>
     </CmSection>
 
     <CmSection ref="table" surface class="showcase-group" aria-labelledby="contrast-matrix">
-      <h2 id="contrast-matrix" class="showcase-component-title">Contrast</h2>
+      <h2 id="contrast-matrix" class="showcase-component-title cm-mb-4">Contrast</h2>
 
       <CmTable scroll-region-label="Contrast ratios" density="compact">
         <template #header>
@@ -136,5 +173,5 @@ onMounted(() => {
         </tr>
       </CmTable>
     </CmSection>
-  </section>
+  </CmStack>
 </template>

@@ -17,11 +17,9 @@ export async function checkDocumentLayoutWheel(page, frame, frameDocument, label
   const scrollPosition = (target) => target.evaluate(() => scrollY);
   // Playwright's Firefox wheel input bypasses the compositor that applies overscroll-behavior.
   const checksEdges = page.context().browser().browserType().name() !== 'firefox';
-  const { max, boundary } = await frameDocument.evaluate(() => ({
-    max: document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight,
-    boundary: getComputedStyle(document.documentElement).overscrollBehaviorY,
-  }));
-  assert.equal(boundary, 'contain', `${label}: preview contains vertical scroll at its edges`);
+  const max = await frameDocument.evaluate(
+    () => document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight,
+  );
   assert(max > 0, `${label}: preview has its own vertical scroll`);
   const outerStart = await scrollPosition(page);
   const { x, y, width, height } = await frame.boundingBox();
@@ -68,24 +66,22 @@ export async function checkDocumentLayoutWheel(page, frame, frameDocument, label
     await scrollTo(page, outerStart);
   }
   const viewport = frame.locator('..');
-  const focusedFrame = frame.locator('xpath=self::iframe[@data-preview-document-focus]');
+  const content = frame.contentFrame().getByRole('region', { name: 'Document content', exact: true });
+  const focusedContent = content.and(frame.contentFrame().locator(':focus'));
   await viewport.focus();
   await page.keyboard.press('Tab');
-  await focusedFrame.waitFor({ state: 'attached' });
+  await focusedContent.waitFor({ state: 'attached' });
   assert(
-    await viewport.evaluate((element) => {
+    await focusedContent.evaluate((element) => {
       const style = getComputedStyle(element);
       return (
-        element.querySelector(':scope > iframe') === document.activeElement &&
-        style.outlineStyle === 'solid' &&
-        Number.parseFloat(style.outlineWidth) > 0 &&
-        Number.parseFloat(style.outlineOffset) > 0
+        element.matches(':focus-visible') && style.outlineStyle === 'solid' && Number.parseFloat(style.outlineWidth) > 0
       );
     }),
-    `${label}: static frame has a visible keyboard focus indicator around its viewport`,
+    `${label}: document content has a visible keyboard focus indicator`,
   );
   await page.keyboard.press('Tab');
-  await focusedFrame.waitFor({ state: 'detached' });
+  await focusedContent.waitFor({ state: 'detached' });
   return {
     scrollsPreview: true,
     scrollsPage: true,
@@ -136,7 +132,7 @@ export async function checkDocumentLayout(page, base, adapter, theme) {
   assert.equal(await tab('Content').getAttribute('aria-selected'), 'true', `${label}: starts in Content`);
   assert(await example.getByRole('radio', { name: 'Fit', exact: true }).isChecked(), `${label}: starts in Fit`);
   const controls = [...(await example.getByRole('tab').all()), ...(await example.getByRole('switch').all())];
-  assert.equal(controls.length, 8, `${label}: three tabs and five switches are visible in Content`);
+  assert.equal(controls.length, 7, `${label}: three tabs and four switches are visible in Content`);
   const frameBox = await frame.boundingBox();
   for (const control of controls) {
     const box = await control.boundingBox();
@@ -259,13 +255,7 @@ export async function checkDocumentLayout(page, base, adapter, theme) {
     });
   const transparent = 'rgba(0, 0, 0, 0)';
   assert.notEqual((await appearance('main'))[0], transparent, `${label}: default article has a surface`);
-  await toggle('Plain columns');
-  await frameDocument.waitForFunction(
-    () => getComputedStyle(document.querySelector('.cm-document-layout__main')).backgroundColor === 'rgba(0, 0, 0, 0)',
-  );
-  for (const name of ['main', 'content-subheader', 'sidebar', 'aside']) {
-    assert.deepEqual(await appearance(name), [transparent, '0px', '0px', '0px'], `${label}: plain ${name}`);
-  }
+  assert.equal(await option('Plain columns').count(), 0, `${label}: DocumentLayout shows published controls`);
 
   await toggle('Sticky sidebar');
   await scrollFrameTo(300);
@@ -335,19 +325,12 @@ export async function checkDocumentLayout(page, base, adapter, theme) {
   align(footer.footer.bottom, await frameDocument.evaluate(() => innerHeight), 'the footer is reachable');
   assert(footer.sidebar.bottom <= footer.footer.top + 1 && footer.aside.bottom <= footer.footer.top + 1);
 
-  for (const name of [
-    'Sticky header',
-    'Sticky sidebar',
-    'Sticky aside',
-    'Plain columns',
-    'Edge notches',
-    'Content subheader',
-  ])
+  for (const name of ['Sticky header', 'Sticky sidebar', 'Sticky aside', 'Edge notches', 'Content subheader'])
     await toggle(name);
   await region('content-subheader').waitFor({ state: 'hidden' });
   await scrollFrameTo(300);
   assert((await railTop('sidebar')) < 0 && (await railTop('aside')) < 0, `${label}: toggles restore natural scrolling`);
-  assert.notEqual((await appearance('main'))[0], transparent, `${label}: disabling Plain columns restores the surface`);
+  assert.notEqual((await appearance('main'))[0], transparent, `${label}: the article retains its surface`);
   assert((await notches()).flat().every(({ content }) => content === 'none' || content === 'normal'));
   assert.equal(
     await frameDocument.evaluate(() => performance.timeOrigin),

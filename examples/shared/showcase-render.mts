@@ -30,6 +30,7 @@ import {
   reactive,
   ref,
   type Component,
+  type FunctionalComponent,
   type PropType,
   type Ref,
   type VNodeChild,
@@ -48,11 +49,23 @@ import {
   mountShowcasePaginationAnnouncement,
   scopeShowcaseAttribute,
   showcaseExamplePrefix,
-  showcaseWrappingLabelStyle,
   skeletonLoadDelay,
 } from './showcase-inline.mjs';
 
 const registry = { ...components, ...layouts } as Record<string, unknown>;
+const componentTitleClass = 'showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight';
+const variantTitleClass = 'showcase-variant-title cm-text-sm cm-font-medium cm-text-muted';
+const fullWidthVariants = new Set([
+  'container',
+  'data-table',
+  'form-layout',
+  'grid',
+  'menu-bar',
+  'page-header',
+  'section',
+  'stack',
+  'tabs',
+]);
 const drawerAliasOpenEvent = 'showcase-drawer-alias-open';
 const invalidFieldMessages: Record<string, string> = {
   'checkbox-default--invalid': 'Select an update preference.',
@@ -152,15 +165,28 @@ export function selectShowcaseCanonicalCase<T extends { id: string }>(slug: stri
 
 export function renderLayoutContractFrame(slug: string, id: string, source: { src: string } | { srcdoc: string }) {
   return [
-    h('p', { class: 'showcase-muted' }, 'Component example'),
+    h('p', { class: 'showcase-muted cm-text-muted' }, 'Component example'),
     h('iframe', {
-      class: 'layout-contract-frame',
+      class: 'layout-contract-frame cm-block cm-w-full cm-border-0',
+      height: 600,
       'data-showcase-contract-frame': id,
       title: `${showcaseComponentTitle(slug)} component example`,
       ...source,
     }),
   ];
 }
+
+export const ShowcaseLauncherLabel: FunctionalComponent<{ label: string }> = ({ label }) => {
+  const lineBreak = label.lastIndexOf(' ');
+  return h(
+    'span',
+    { 'data-showcase-application-content': 'label' },
+    lineBreak < 0
+      ? label
+      : [label.slice(0, lineBreak + 1), h('br', { class: 'cm-sm-hidden' }), label.slice(lineBreak + 1)],
+  );
+};
+ShowcaseLauncherLabel.props = ['label'];
 
 export function renderShowcaseCanonicalCase(
   slug: string,
@@ -169,17 +195,13 @@ export function renderShowcaseCanonicalCase(
   requestOpen?: (event: MouseEvent) => void,
 ) {
   const title = showcaseComponentTitle(slug);
-  return h('div', { class: 'showcase-contract-fixture' }, [
+  return h(components.CmStack, { class: 'showcase-contract-fixture cm-min-w-0' }, () => [
     modalExamples.has(slug)
-      ? h(components.CmButton, { 'data-showcase-canonical-open': '', onClick: requestOpen }, () =>
-          h(
-            'span',
-            { 'data-showcase-application-content': 'label', style: showcaseWrappingLabelStyle },
-            `Open ${title}`,
-          ),
+      ? h(components.CmButton, { 'data-showcase-canonical-open': '', size: 'sm', onClick: requestOpen }, () =>
+          h(ShowcaseLauncherLabel, { label: `Open ${title}` }),
         )
       : null,
-    h('div', { class: 'showcase-canonical-sample', 'data-showcase-canonical': id }, [content]),
+    h('div', { class: 'showcase-canonical-sample cm-min-w-0', 'data-showcase-canonical': id }, [content]),
   ]);
 }
 
@@ -300,8 +322,8 @@ function renderVariant(
   attrs: Record<string, unknown> = {},
   heading: 'h3' | 'h4' = 'h4',
 ) {
-  return h(components.CmStack, { ...attrs, class: ['showcase-variant', attrs.class] }, () => [
-    title ? h(heading, { class: 'showcase-variant-title' }, title) : null,
+  return h(components.CmStack, { ...attrs, class: ['showcase-variant cm-min-w-0', attrs.class] }, () => [
+    title ? h(heading, { class: variantTitleClass }, title) : null,
     content(),
   ]);
 }
@@ -439,9 +461,9 @@ const Example = defineComponent({
                     ),
                   ),
                   h(
-                    'div',
-                    { 'data-showcase-application-content': 'invoice-viewport', style: { maxInlineSize: '22rem' } },
-                    [h(components.CmCard, { element: 'article', compact: true }, () => render())],
+                    components.CmContainer,
+                    { size: 'md', 'data-showcase-application-content': 'invoice-viewport' },
+                    () => h(components.CmCard, { element: 'article', compact: true }, () => render()),
                   ),
                 ])
             : render;
@@ -470,6 +492,7 @@ const Example = defineComponent({
           )
         : renderContent();
     const modal = modalExamples.has(example.slug);
+    const inlineScroll = example.id === 'inline-nowrap';
     const title = showcaseComponentTitle(example.slug);
     const id = `preview-${example.id}`;
     const openModal = () => {
@@ -480,8 +503,16 @@ const Example = defineComponent({
         'div',
         {
           id: example.buttonStyle || modal ? id : undefined,
-          class: 'showcase-demo',
+          class: [
+            'showcase-demo cm-min-w-0',
+            example.buttonStyle && 'cm-flex cm-items-center cm-justify-center cm-h-control-lg',
+            example.id === 'divider-vertical' && 'cm-flex cm-h-control-sm',
+            example.id === 'tabs-overflow' && 'cm-sm-grid cm-sm-grid-cols-2 cm-lg-grid-cols-4',
+            example.id === 'menu-bar-compact-edge' && 'cm-sm-grid cm-sm-grid-cols-2',
+            inlineScroll && 'cm-table__scroll',
+          ],
           'data-showcase-example': example.id,
+          ...(inlineScroll ? { role: 'region', tabindex: 0, 'aria-label': 'Non-wrapping actions' } : {}),
           ref: paginationDemo,
           onClick: (event: MouseEvent) => handleShowcaseDemoClick(event.currentTarget as HTMLElement, event),
           onChange:
@@ -500,6 +531,7 @@ const Example = defineComponent({
                 {
                   'data-showcase-open': '',
                   variant: 'secondary',
+                  size: 'sm',
                   'aria-label': `${example.label} (${title})`,
                   onClick: ({ currentTarget }: MouseEvent) => {
                     (currentTarget as HTMLButtonElement).focus({ preventScroll: true });
@@ -507,12 +539,7 @@ const Example = defineComponent({
                   },
                   [`on:${drawerAliasOpenEvent}`]: example.id === 'drawer-default' ? openModal : undefined,
                 },
-                () =>
-                  h(
-                    'span',
-                    { 'data-showcase-application-content': 'label', style: showcaseWrappingLabelStyle },
-                    example.label,
-                  ),
+                () => h(ShowcaseLauncherLabel, { label: example.label }),
               )
             : null,
           renderExample(),
@@ -542,12 +569,17 @@ function renderButtonStyles(examples: ShowcaseExample[], options: ShowcaseRender
     renderVariant(
       title,
       () =>
-        h(components.CmInline, { class: 'showcase-button-samples' }, () =>
+        h(
+          'div',
+          { class: 'showcase-button-samples cm-flex cm-flex-wrap cm-items-start cm-gap-2' },
           samples.map(({ label, example }) =>
             h(
               components.CmStack,
               { key: example.id, class: 'showcase-button-sample', role: 'group', 'aria-label': label },
-              () => [h('span', { class: 'showcase-api-label' }, label), h(Example, { example, options })],
+              () => [
+                h('span', { class: 'showcase-api-label cm-font-mono cm-text-sm cm-text-muted' }, label),
+                h(Example, { example, options }),
+              ],
             ),
           ),
         ),
@@ -576,6 +608,7 @@ function renderModalExamples(slug: string, examples: ShowcaseExample[], options:
             {
               key: 'md',
               variant: 'secondary',
+              size: 'sm',
               'aria-label': 'md (Drawer)',
               'data-showcase-open': target,
               onClick: ({ currentTarget }: MouseEvent) => {
@@ -594,7 +627,7 @@ function renderModalExamples(slug: string, examples: ShowcaseExample[], options:
         );
       }
       return h(components.CmStack, { key: label, role: 'group', 'aria-label': label }, () => [
-        h('h4', { class: 'showcase-variant-title' }, label),
+        h('h4', { class: variantTitleClass }, label),
         row(buttons),
       ]);
     }),
@@ -613,11 +646,24 @@ export function renderShowcasePanel(
   const label = `component-${slug}`;
   const variantHeading = heading === 'h2' ? 'h3' : 'h4';
   const extraExamples = examples.filter((example) => !example.buttonStyle);
+  const buttonMatrix = slug === 'button' || slug === 'icon-button';
+  const linkMatrix = slug === 'link';
+  const variantContainer =
+    fullWidthVariants.has(slug) || slug.endsWith('-area') ? components.CmStack : components.CmGrid;
+  const variantClass = [
+    'showcase-variants cm-min-w-0',
+    buttonMatrix && 'cm-flex cm-flex-col cm-lg-grid cm-lg-grid-cols-3 cm-gap-4',
+    linkMatrix && 'cm-flex cm-flex-col cm-md-grid cm-md-grid-cols-3 cm-lg-grid-cols-6 cm-gap-4',
+  ];
+  const renderVariants = () => [
+    ...renderButtonStyles(examples, options),
+    ...extraExamples.map((example) => h(Example, { example, options, heading: variantHeading, key: example.id })),
+  ];
   return h(
     components.CmStack,
     {
       as: 'section',
-      class: 'showcase-contracts',
+      class: 'showcase-contracts cm-min-w-0',
       id: `demo-${slug}`,
       'aria-labelledby': label,
       'data-showcase-component': slug,
@@ -625,18 +671,15 @@ export function renderShowcasePanel(
       tabindex: -1,
     },
     () => [
-      h('header', [h(heading, { id: label, class: 'showcase-component-title' }, showcaseComponentTitle(slug))]),
+      h('header', [h(heading, { id: label, class: componentTitleClass }, showcaseComponentTitle(slug))]),
       h(components.CmDivider, { 'aria-hidden': 'true' }),
       before?.(),
       modalExamples.has(slug)
         ? renderModalExamples(slug, examples, options)
         : examples.length
-          ? h(components.CmGrid, { class: 'showcase-variants' }, () => [
-              ...renderButtonStyles(examples, options),
-              ...extraExamples.map((example) =>
-                h(Example, { example, options, heading: variantHeading, key: example.id }),
-              ),
-            ])
+          ? buttonMatrix || linkMatrix
+            ? h('div', { class: variantClass }, renderVariants())
+            : h(variantContainer, { class: variantClass }, renderVariants)
           : null,
       canonical?.(),
     ],

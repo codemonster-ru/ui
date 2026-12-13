@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { showcaseWrappingLabelStyle } from '../../shared/showcase-inline.mjs';
 import { computed } from 'vue';
 import { CmInline, CmStack, CmSwitch, CmTabs } from '@codemonster-ru/ui-vue';
 import { regionControls, shellTabs, type ShellLayout } from '../../shared/showcase-layout-data.mts';
@@ -8,7 +7,9 @@ defineOptions({ inheritAttrs: false });
 const { slug } = defineProps<{ slug: 'app-shell' | 'document-layout' }>();
 const layout = defineModel<ShellLayout>('layout', { required: true });
 const options = defineModel<string[]>('options', { required: true });
-const controls = computed(() => regionControls.filter(({ key }) => slug === 'document-layout' || key !== 'notches'));
+const controls = computed(() =>
+  regionControls.filter(({ key }) => (slug === 'document-layout' ? key !== 'plain' : key !== 'notches')),
+);
 
 function setLayout(value: string) {
   const tab = shellTabs.find((item) => item.value === value);
@@ -33,15 +34,23 @@ function setOption(key: string, checked: boolean) {
       <span
         v-for="{ key, label } in controls"
         :key="key"
+        class="cm-min-w-0"
         :hidden="(key === 'sidebar' && layout === 'content') || (key === 'aside' && layout !== 'sidebar-content-aside')"
         :data-region-option="key"
       >
         <CmSwitch
           :model-value="options.includes(key)"
+          :aria-label="label"
           :data-region-control="key"
+          size="sm"
           @update:model-value="setOption(key, $event)"
         >
-          <span data-showcase-application-content="label" :style="showcaseWrappingLabelStyle">{{ label }}</span>
+          <span data-showcase-application-content="label" class="cm-text-sm">
+            <template v-if="key === 'subheader' || key === 'content-subheader'"
+              >{{ key === 'subheader' ? 'Sub' : 'Content sub' }}<wbr />header</template
+            >
+            <template v-else>{{ label }}</template>
+          </span>
         </CmSwitch>
       </span>
     </CmInline>

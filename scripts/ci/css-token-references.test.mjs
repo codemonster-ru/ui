@@ -12,14 +12,15 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const cssRoot = resolve(root, 'packages/css');
 const tokensRoot = resolve(root, 'packages/tokens');
 
-async function listCssFiles(directory) {
+async function listFiles(directory) {
   const files = [];
 
   for (const entry of await readdir(directory, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name === 'dist' || entry.name === 'node_modules') continue;
     const path = resolve(directory, entry.name);
     if (entry.isDirectory()) {
-      files.push(...(await listCssFiles(path)));
-    } else if (entry.name.endsWith('.css')) {
+      files.push(...(await listFiles(path)));
+    } else {
       files.push(path);
     }
   }
@@ -44,11 +45,7 @@ test('CSS references resolve to custom properties published by ui-css or ui-toke
   // properties that don't exist anywhere in this design system, each silently resolving to the
   // property's initial value (usually as good as unset) instead of failing anything. None of them
   // crashed, so nothing short of reading every generated pixel would have noticed on its own.
-  const libraryCss = await listCssFiles(resolve(cssRoot, 'src'));
-  const showcaseCss = [
-    ...(await listCssFiles(resolve(root, 'examples/shared'))),
-    resolve(root, 'examples/vanilla/showcase.css'),
-  ];
+  const libraryCss = (await listFiles(resolve(cssRoot, 'src'))).filter((path) => path.endsWith('.css'));
   const definitionSources = [
     resolve(tokensRoot, 'dist/tokens.css'),
     resolve(tokensRoot, 'dist/breakpoints.css'),
@@ -64,28 +61,34 @@ test('CSS references resolve to custom properties published by ui-css or ui-toke
   }
 
   const missing = [];
-  const showcaseDeclarations = [];
-  for (const path of [...libraryCss, ...showcaseCss]) {
+  for (const path of libraryCss) {
     const source = await readFile(path, 'utf8');
-    const isShowcase = showcaseCss.includes(path);
     const label = path.replace(`${root}/`, '');
-
-    if (isShowcase) {
-      for (const [, name] of source.matchAll(/^\s*(--cm-[a-zA-Z0-9-]+)\s*:/gmu)) {
-        showcaseDeclarations.push(`${name} (${label})`);
-      }
-    }
 
     for (const match of source.matchAll(/var\((--cm-[a-zA-Z0-9-]+)([^)]*)\)/gu)) {
       const [, name, rest] = match;
       const hasFallback = rest.includes(',');
 
-      if ((!hasFallback || isShowcase) && !defined.has(name) && !jsPublishedProperties.has(name)) {
+      if (!hasFallback && !defined.has(name) && !jsPublishedProperties.has(name)) {
         missing.push(`${name} (${label})`);
       }
     }
   }
 
   assert.deepEqual(missing, [], 'Unknown CodeMonster UI custom properties');
-  assert.deepEqual(showcaseDeclarations, [], 'Showcase CSS must leave the --cm-* namespace to the library');
+});
+
+test('showcase sources leave visual CSS to the published packages', async () => {
+  const trees = ['examples/shared', 'examples/ui-showcase', 'examples/vanilla'];
+  const files = (await Promise.all(trees.map((tree) => listFiles(resolve(root, tree))))).flat();
+  const relative = (path) => path.replace(`${root}/`, '');
+  assert.deepEqual(files.filter((path) => path.endsWith('.css')).map(relative), [], 'Private showcase stylesheets');
+
+  const authoredStyles =
+    /(?:^|\s)(?::|v-bind:)?style\s*=\s*['"]|(?:^|[{\s,])style\s*:\s*\{|<style(?=[\s>])|\.style\.\w+\s*=(?!=)|\.style\.setProperty\(/mu;
+  const inline = [];
+  for (const path of files.filter((file) => /\.(?:[cm]?[jt]s|html|vue)$/u.test(file))) {
+    if (authoredStyles.test(await readFile(path, 'utf8'))) inline.push(relative(path));
+  }
+  assert.deepEqual(inline, [], 'Showcase-authored style overrides');
 });

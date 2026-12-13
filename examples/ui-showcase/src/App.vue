@@ -7,16 +7,16 @@ import { renderShowcaseTypography } from '../../shared/showcase-typography.mts';
 import { defineAsyncComponent, type Component } from 'vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import LayoutShowcase from './LayoutShowcase.vue';
-import { CmBadge, CmGrid, CmIcon, CmIconButton, CmSection, useCmTheme } from '@codemonster-ru/ui-vue';
-import { coreShowcaseGroups, renderShowcaseNavigation } from '../../shared/showcase-navigation.mts';
-import { revealShowcaseLink } from '../../shared/showcase-navigation.js';
+import { CmIcon, CmIconButton, CmSection, CmStack, useCmTheme } from '@codemonster-ru/ui-vue';
+import { coreShowcaseGroups } from '../../shared/showcase-navigation.mts';
+import { ShowcaseShell } from '../../shared/showcase-shell.mts';
 
 const IconsShowcase = defineAsyncComponent(async () => (await import('./IconsShowcase.vue')) as { default: Component });
-const pageId = location.pathname.split('/')[1];
+const path = location.pathname;
+const pageId = path.split('/')[1];
 const page = showcasePages.find(({ id }) => id === pageId) ?? showcasePages[0];
 const currentPage = page.id;
 document.title = `${page.label} · CodeMonster UI Vue`;
-const Navigation = () => renderShowcaseNavigation(currentPage, location.pathname, '');
 const Typography = () => renderShowcaseTypography();
 const IconFixture = () => renderContractFixture('icon');
 
@@ -24,38 +24,28 @@ const { resolvedTheme, toggleTheme } = useCmTheme();
 </script>
 
 <template>
-  <a class="showcase-skip" href="#showcase-main">Skip to content</a>
-  <header class="showcase-topbar">
-    <div class="showcase-header">
-      <a class="showcase-brand" href="/">CodeMonster UI <CmBadge>Vue</CmBadge></a>
-      <div class="showcase-menu" @focusin="revealShowcaseLink"><Navigation /></div>
+  <ShowcaseShell adapter="Vue" :current="currentPage" :label="page.label" :path="path" base="">
+    <template #theme>
       <CmIconButton
         class="showcase-theme"
         :label="resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
-        variant="secondary"
-        size="lg"
+        variant="ghost"
+        size="md"
         @click="toggleTheme"
       >
         <CmIcon :icon="resolvedTheme === 'dark' ? moon : sun" />
       </CmIconButton>
-    </div>
-  </header>
-  <main
-    id="showcase-main"
-    class="showcase-content showcase-core"
-    :class="{ 'showcase-layouts': currentPage === 'layouts' }"
-    tabindex="-1"
-  >
-    <h1 class="showcase-page-heading">{{ page.label }}</h1>
+    </template>
+
     <template v-if="currentPage === 'core'">
       <template v-for="{ id, title, components } in coreShowcaseGroups" :key="id">
         <Typography v-if="id === 'actions'" />
         <CmSection :id="id" surface class="showcase-group" :aria-labelledby="`group-${id}`" tabindex="-1">
-          <h2 :id="`group-${id}`" class="showcase-group-label">{{ title }}</h2>
-          <CmGrid class="showcase-component-list">
+          <h2 :id="`group-${id}`" class="showcase-group-label cm-text-xl cm-leading-tight cm-mb-4">{{ title }}</h2>
+          <CmStack class="showcase-component-list">
             <ContractExamples v-for="slug in components" :key="slug" :slug="slug" />
             <ConfirmDialogExamples v-if="id === 'modals'" />
-          </CmGrid>
+          </CmStack>
         </CmSection>
       </template>
     </template>
@@ -67,5 +57,5 @@ const { resolvedTheme, toggleTheme } = useCmTheme();
       <IconsShowcase />
       <IconFixture />
     </template>
-  </main>
+  </ShowcaseShell>
 </template>

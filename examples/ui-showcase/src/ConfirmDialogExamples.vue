@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { showcaseWrappingLabelStyle } from '../../shared/showcase-inline.mjs';
 import { nextTick, reactive, ref } from 'vue';
 import { CmBadge, CmButton, CmConfirmDialog, CmInline, CmStack } from '@codemonster-ru/ui-vue';
+import { ShowcaseLauncherLabel } from '../../shared/showcase-render.mts';
 
 type DialogProps = InstanceType<typeof CmConfirmDialog>['$props'];
 interface Scenario {
@@ -57,11 +57,15 @@ async function finishLoading(id: string, event: MouseEvent) {
   <CmStack
     id="demo-confirm-dialog"
     as="section"
-    class="showcase-contracts"
+    class="showcase-contracts cm-min-w-0"
     data-showcase-component="confirm-dialog"
     aria-labelledby="component-confirm-dialog"
   >
-    <header><h3 id="component-confirm-dialog" class="showcase-component-title">Confirm Dialog</h3></header>
+    <header>
+      <h3 id="component-confirm-dialog" class="showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight">
+        Confirm Dialog
+      </h3>
+    </header>
     <CmInline class="showcase-modal-launchers">
       <div
         v-for="sample in samples"
@@ -73,11 +77,12 @@ async function finishLoading(id: string, event: MouseEvent) {
       >
         <CmButton
           variant="secondary"
+          size="sm"
           :aria-label="`${sample.label} (Confirm Dialog)`"
           :data-showcase-open="staticPreview ? '' : undefined"
           @click="open(sample, $event)"
         >
-          <span data-showcase-application-content="label" :style="showcaseWrappingLabelStyle">{{ sample.label }}</span>
+          <ShowcaseLauncherLabel :label="sample.label" />
         </CmButton>
         <CmConfirmDialog
           v-bind="sample.props"

@@ -1,4 +1,3 @@
-import { showcaseWrappingLabelStyle } from './showcase-inline.mjs';
 import { showcaseCaseVariants, showcaseVariantValue, tones } from './showcase-matrices.mts';
 import { layoutExamples, columns as warehouseColumns, rows as warehouseRows } from './showcase-layout-data.mts';
 
@@ -182,35 +181,32 @@ function adaptContracts(source: ShowcaseCase[]) {
       case 'skeleton-default':
         return { ...fixture, props: { minHeight: '2.5rem' } };
       case 'skeleton-gate-ready': {
-        const placeholder = (inlineSize: string, minHeight = '1.5rem') =>
-          component(
-            'div',
-            { style: { inlineSize: `min(100%, ${inlineSize})` } },
-            {
-              default: component('skeleton', { radius: 'control', minHeight }),
-            },
-          );
-        const rows = { style: '--cm-layout-gap: var(--cm-space-2)' };
+        const placeholder = (minHeight = '1.25rem') =>
+          component('skeleton', { class: 'cm-w-full', radius: 'control', minHeight });
         return {
           ...fixture,
           props: { ...fixture.props, minHeight: undefined },
           slots: {
-            default: component('stack', rows, {
+            default: component('stack', undefined, {
               default: [
-                '<h4 data-showcase-application-content="invoice-title" style="margin:0;font-size:var(--cm-font-size-md);font-weight:var(--cm-font-weight-semibold)">Invoice INV-1042</h4>',
+                '<h4 data-showcase-application-content="invoice-title" class="cm-text-md cm-font-semibold">Invoice INV-1042</h4>',
                 '<div>Design subscription</div>',
                 component('inline', undefined, {
                   default: ['<strong>$120.00</strong>', component('badge', { tone: 'success' }, { default: 'Paid' })],
                 }),
               ],
             }),
-            skeleton: component('stack', rows, {
+            skeleton: component('stack', undefined, {
               default: [
-                placeholder('9rem'),
-                placeholder('9.5rem'),
-                component('inline', undefined, {
-                  default: [placeholder('3.5rem'), placeholder('2.25rem', '1.375rem')],
-                }),
+                placeholder(),
+                placeholder(),
+                component(
+                  'div',
+                  { class: 'cm-flex cm-gap-2' },
+                  {
+                    default: [placeholder(), placeholder('1.375rem')],
+                  },
+                ),
               ],
             }),
           },
@@ -427,16 +423,12 @@ function adaptContracts(source: ShowcaseCase[]) {
           },
           slots: {
             legend: fixture.slots.legend,
-            default: component(
-              'stack',
-              { style: '--cm-layout-gap: var(--cm-space-2)' },
-              {
-                default: [
-                  component('radio', { label: 'Email', name: 'contact_method', value: 'email' }),
-                  component('radio', { label: 'Phone', name: 'contact_method', value: 'phone' }),
-                ],
-              },
-            ),
+            default: component('stack', undefined, {
+              default: [
+                component('radio', { label: 'Email', name: 'contact_method', value: 'email' }),
+                component('radio', { label: 'Phone', name: 'contact_method', value: 'phone' }),
+              ],
+            }),
           },
         };
       case 'group-box-default':
@@ -462,10 +454,12 @@ function adaptContracts(source: ShowcaseCase[]) {
       case 'container-fluid':
         return {
           ...fixture,
-          attributes:
-            fixture.id === 'container-default' ? { style: '--cm-container-max-width: min(80%, 32rem)' } : undefined,
           slots: { default: component('section', { surface: true }, { default: 'Page content' }) },
         };
+      case 'divider-vertical':
+        return { ...fixture, attributes: undefined };
+      case 'tabs-overflow':
+        return { ...fixture, attributes: undefined };
       case 'grid-default':
         return {
           ...fixture,
@@ -481,7 +475,11 @@ function adaptContracts(source: ShowcaseCase[]) {
           ...fixture,
           slots: {
             default: ['Save', 'Duplicate', 'Archive'].map((label) =>
-              component('button', { variant: 'secondary' }, { default: label }),
+              component(
+                'button',
+                { variant: 'secondary', size: 'sm', block: fixture.id === 'inline-default' },
+                { default: label },
+              ),
             ),
           },
         };
@@ -535,9 +533,10 @@ function adaptContracts(source: ShowcaseCase[]) {
             ...fixture.slots,
             default: component(
               'button',
-              { variant: 'secondary' },
+              { variant: 'secondary', size: 'sm' },
               {
-                default: `<span data-showcase-application-content="label" style="${showcaseWrappingLabelStyle}">Keyboard shortcuts</span>`,
+                default:
+                  '<span data-showcase-application-content="label">Keyboard <br class="cm-sm-hidden">shortcuts</span>',
               },
             ),
           },
@@ -712,7 +711,7 @@ const caseLabels: Record<string, string> = {
   'command-palette-rich-content': 'Rich content',
   'aside-area-default': 'Default',
   'aside-area-default--appearance-plain': 'Plain',
-  'container-default': 'Custom max width',
+  'container-default': 'Default',
   'container-default--size-md': 'md',
   'container-default--size-lg': 'lg',
   'container-fluid': 'Fluid',
@@ -730,6 +729,8 @@ const caseLabels: Record<string, string> = {
   'stack-default': 'Vertical',
   'stack-article': 'Article',
   'data-table-empty': 'emptyText',
+  'data-table-default--loadingVariant-mask': 'Mask · loading',
+  'data-table-default--loadingVariant-skeleton': 'Skeleton · loading',
   'data-table-expansion': 'Row details',
   'data-table-interactive': 'Row selection',
   'data-table-pagination': 'Pagination',

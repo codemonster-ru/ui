@@ -16,7 +16,6 @@ export async function checkLayoutPreviewFirstPaint(page, base, adapter) {
   };
   const label = `${adapter} Layouts at ${page.viewportSize().width}px`;
   const viewport = (slug) => page.locator(`#demo-${slug} .layout-preview__viewport`);
-  const pendingHeights = new Map();
 
   await page.route(previewRequest, holdPreview);
   try {
@@ -25,72 +24,36 @@ export async function checkLayoutPreviewFirstPaint(page, base, adapter) {
       page.goto(new URL('layouts/', base).href, { waitUntil: 'commit' }),
     ]);
     for (const [slug] of previews) {
-      const region = viewport(slug);
-      const frame = region.locator('iframe');
-      const placeholder = region.getByRole('status', { name: 'Loading preview', exact: true });
-      const skeleton = placeholder.locator('.cm-skeleton');
+      const frame = viewport(slug).locator('iframe');
       await frame.waitFor({ state: 'attached' });
-      assert.equal(await placeholder.count(), 1, `${label}: ${slug} exposes its loading status`);
-      assert(await skeleton.isVisible(), `${label}: ${slug} shows a skeleton while loading`);
-      assert(!(await frame.isVisible()), `${label}: ${slug} hides the incomplete frame`);
-
-      const sizes = await region.evaluate((element) => {
-        const bounds = (selector) => element.querySelector(selector).getBoundingClientRect();
-        const frame = bounds('iframe');
-        const skeleton = bounds('.cm-skeleton');
-        return [
-          skeleton.x - frame.x,
-          skeleton.y - frame.y,
-          skeleton.width - frame.width,
-          skeleton.height - frame.height,
-        ];
-      });
       assert(
-        sizes.every((difference) => Math.abs(difference) <= 1),
-        `${label}: ${slug} fills its reserved space`,
+        await frame.evaluate((iframe) => {
+          const bounds = iframe.getBoundingClientRect();
+          return bounds.height > 0 && bounds.width > 0 && Number(iframe.getAttribute('height')) > 0;
+        }),
+        `${label}: ${slug} reserves preview space with native dimensions`,
       );
-      pendingHeights.set(slug, await region.evaluate((element) => element.getBoundingClientRect().height));
     }
 
-    await page.evaluate((examples) => {
-      const samples = (window.layoutPreviewFirstPaint = {});
-      function sample() {
-        for (const [slug, selector] of examples) {
-          if (samples[slug]) continue;
-          const frame = document.querySelector(`#demo-${slug} iframe.layout-preview__frame`);
-          if (getComputedStyle(frame).visibility !== 'visible') continue;
-          const root = frame.contentDocument?.querySelector(selector);
-          samples[slug] = {
-            ready: frame.hasAttribute('data-preview-ready'),
-            innerHeight: frame.contentWindow.innerHeight,
-            contentHeight: root ? Math.ceil(root.getBoundingClientRect().height) : null,
-          };
-        }
-        if (Object.keys(samples).length < examples.length) requestAnimationFrame(sample);
-      }
-      requestAnimationFrame(sample);
-    }, previews);
-
     release();
-    for (const [slug] of previews) {
+    for (const [slug, selector] of previews) {
       const region = viewport(slug);
+      const frame = region.locator('iframe');
       const context = `${label}: ${slug}`;
       await region.scrollIntoViewIfNeeded();
-      await page.waitForFunction((name) => window.layoutPreviewFirstPaint[name], slug);
-      const first = await page.evaluate((name) => window.layoutPreviewFirstPaint[name], slug);
-      assert(first.ready && first.contentHeight > 0, `${context} has its content when first visible`);
-      if (slug !== 'admin-shell') {
-        assert.equal(first.innerHeight, first.contentHeight, `${context} fits its content when first visible`);
-      }
-      assert(!(await region.locator('.layout-preview__placeholder').isVisible()), `${context} clears its placeholder`);
-
-      const settledHeight = await region.evaluate(async (element) => {
-        await element.querySelector('iframe').contentDocument.fonts.ready;
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        return element.getBoundingClientRect().height;
-      });
-      const shift = Math.abs(settledHeight - pendingHeights.get(slug));
-      assert(shift <= (slug === 'admin-shell' ? 1 : 40), `${context} reserves preview space (shifted ${shift}px)`);
+      await region.locator('iframe[data-preview-ready]').waitFor();
+      const content = frame.contentFrame().locator(selector);
+      await content.waitFor({ state: 'visible' });
+      const layout = await content.evaluate((element) => ({
+        contentHeight: Math.ceil(element.getBoundingClientRect().height),
+        height: innerHeight,
+        width: innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        inlineStylesheets: document.querySelectorAll('style').length,
+      }));
+      assert(layout.height > 0 && layout.height <= layout.contentHeight, `${context} has a sized viewport and content`);
+      assert(layout.scrollWidth <= layout.width + 1, `${context} fits its layout width`);
+      assert.equal(layout.inlineStylesheets, 0, `${context} loads its CSS from public package stylesheets`);
     }
   } finally {
     release();

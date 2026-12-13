@@ -44,6 +44,7 @@ import {
   CmInline,
   CmLink,
   CmNavMenu,
+  CmPageHeader,
   CmStack,
 } from '@codemonster-ru/ui-vue';
 import { VfDataTable } from '@codemonster-ru/ui-vue/historical';
@@ -76,10 +77,12 @@ function syncWarehouseNavigation({ matches }: { matches: boolean }) {
   if (matches === warehouseMobile.value) return;
   const trigger = document.getElementById('warehouse-navigation-toggle');
   const navigation = document.getElementById('warehouse-navigation');
+  const sidebar = document.querySelector<HTMLElement>('.layout-example__warehouse .cm-admin-shell__sidebar');
   const focused = document.activeElement;
   const restoreFocus =
     document.hasFocus() && (warehouseDrawerOpen.value || focused === trigger || navigation?.contains(focused));
   warehouseMobile.value = matches;
+  if (sidebar) sidebar.hidden = matches;
   if (!matches) warehouseDrawerOpen.value = false;
   if (restoreFocus) {
     void nextTick(() => {
@@ -144,7 +147,6 @@ function moveStep(offset: number) {
     :sticky-header="options.includes('header')"
     :sticky-sidebar="options.includes('sidebar')"
     :sticky-aside="options.includes('aside')"
-    :class="{ 'layout-example__document--plain-columns': slug === 'document-layout' && appearance === 'plain' }"
     v-bind="
       slug === 'app-shell'
         ? { contentAppearance: appearance, sidebarAppearance: appearance, asideAppearance: appearance }
@@ -157,17 +159,22 @@ function moveStep(offset: number) {
     <template #sidebar>
       <CmStack class="layout-example__region layout-example__sidebar">
         <strong>Sidebar</strong>
-        <p v-for="n in 18" :key="n">{{ regionItemText('sidebar', n) }}</p>
+        <p v-for="n in 18" :key="n" class="cm-text-secondary">{{ regionItemText('sidebar', n) }}</p>
       </CmStack>
     </template>
-    <CmStack class="layout-example__region">
+    <CmStack
+      class="layout-example__region"
+      :role="slug === 'document-layout' ? 'region' : undefined"
+      :aria-label="slug === 'document-layout' ? 'Document content' : undefined"
+      :tabindex="slug === 'document-layout' ? 0 : undefined"
+    >
       <strong>Content</strong>
-      <p v-for="n in 26" :key="n">{{ regionItemText('content', n) }}</p>
+      <p v-for="n in 26" :key="n" class="cm-text-secondary">{{ regionItemText('content', n) }}</p>
     </CmStack>
     <template #aside>
       <CmStack class="layout-example__region">
         <strong>Aside</strong>
-        <p v-for="n in 16" :key="n">{{ regionItemText('aside', n) }}</p>
+        <p v-for="n in 16" :key="n" class="cm-text-secondary">{{ regionItemText('aside', n) }}</p>
       </CmStack>
     </template>
     <template #footer><strong>Footer</strong></template>
@@ -187,36 +194,41 @@ function moveStep(offset: number) {
       <CmNavMenu v-model:value="adminNav" :items="warehouseNavigation" aria-label="Admin navigation" />
     </template>
     <template #header="{ isSidebarCollapsed }">
-      <CmIconButton
-        :label="isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-        aria-controls="showcase-admin-layout"
-        :aria-expanded="!isSidebarCollapsed"
-        data-cm-sidebar-toggle
-      >
-        <CmIcon :icon="bars" />
-      </CmIconButton>
+      <div class="cm-hidden cm-lg-block">
+        <CmIconButton
+          :label="isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+          aria-controls="showcase-admin-layout"
+          :aria-expanded="!isSidebarCollapsed"
+          data-cm-sidebar-toggle
+        >
+          <CmIcon :icon="bars" />
+        </CmIconButton>
+      </div>
     </template>
-    <CmStack>
-      <CmInline class="layout-example__dashboard-heading">
-        <h1>Dashboard</h1>
-        <CmButton size="sm">Create post</CmButton>
-      </CmInline>
+    <CmStack class="cm-p-4">
+      <CmPageHeader class="layout-example__dashboard-heading" title="Dashboard">
+        <template #actions><CmButton size="sm">Create post</CmButton></template>
+      </CmPageHeader>
       <CmGrid>
         <CmCard v-for="{ label, value } in dashboardStats" :key="label" element="div">{{ label }}: {{ value }}</CmCard>
       </CmGrid>
       <CmCard v-for="{ title, action, items } in dashboardActivity" :key="title">
         <template #header>
-          <CmInline class="layout-example__dashboard-heading">
+          <div
+            class="layout-example__dashboard-heading cm-flex cm-flex-wrap cm-items-center cm-justify-between cm-gap-2"
+          >
             <h2>{{ title }}</h2>
             <CmButton size="sm" variant="secondary">{{ action }}</CmButton>
-          </CmInline>
+          </div>
         </template>
         <CmStack element="ul" class="layout-example__activity-list" role="list">
           <li v-for="item in items" :key="item">{{ item }}</li>
         </CmStack>
       </CmCard>
     </CmStack>
-    <template #footer>© {{ currentYear }} VueForge. All rights reserved.</template>
+    <template #footer
+      ><p class="cm-p-4 cm-text-muted">© {{ currentYear }} VueForge. All rights reserved.</p></template
+    >
   </CmAdminLayout>
   <template v-else-if="slug === 'admin-shell'">
     <CmAdminShell
@@ -234,6 +246,7 @@ function moveStep(offset: number) {
             aria-haspopup="dialog"
             aria-controls="warehouse-drawer"
             :aria-expanded="warehouseDrawerOpen"
+            :hidden="!warehouseMobile"
             @click="openWarehouseNavigation"
           >
             <CmIcon :icon="bars" />
@@ -244,6 +257,7 @@ function moveStep(offset: number) {
           </CmInline>
         </CmInline>
       </template>
+      <template #header><span aria-hidden="true" /></template>
       <template #headerActions><CmAvatar label="AK" shape="circle" aria-label="User profile" /></template>
       <template #sidebar>
         <Teleport to="#warehouse-drawer-navigation" :disabled="!warehouseMobile" defer>
@@ -258,7 +272,6 @@ function moveStep(offset: number) {
         </Teleport>
       </template>
       <CmStack>
-        <h3 class="layout-example__warehouse-title">{{ warehouseTableCaption }}</h3>
         <VfDataTable
           id="showcase-warehouse"
           :scroll-region-label="warehouseTableCaption"
@@ -304,20 +317,31 @@ function moveStep(offset: number) {
           <img :src="annabelLogo" alt="" width="32" height="32" />
           <strong>Annabel</strong>
         </CmInline>
-        <div class="layout-example__setup-progress" data-setup-progress>
+        <div class="layout-example__setup-progress cm-md-hidden cm-text-sm cm-text-secondary" data-setup-progress>
           <span>Step {{ stepIndex + 1 }} of {{ steps.length }}</span>
-          <CmProgressBar :value="stepIndex + 1" :max="steps.length" label="Setup progress" height="0.25rem" />
+          <div class="cm-mt-2" data-setup-progress-value>
+            <CmProgressBar :value="stepIndex + 1" :max="steps.length" label="Setup progress" />
+          </div>
+          <div v-if="staticPreview" hidden>
+            <div v-for="n in steps.length" :key="n" :data-setup-progress-step="n">
+              <CmProgressBar :value="n" :max="steps.length" label="Setup progress" />
+            </div>
+          </div>
         </div>
       </CmStack>
     </template>
     <template #aside>
-      <CmNavMenu v-model:value="step" :items="steps" variant="pills" aria-label="Installation steps" />
+      <div class="cm-hidden cm-md-block">
+        <CmNavMenu v-model:value="step" :items="steps" variant="pills" aria-label="Installation steps" />
+      </div>
     </template>
     <div v-if="staticPreview || step === 'license'" data-preview-step="license" :hidden="step !== 'license'">
       <CmCheckbox v-model="acceptedLicense" label="Accept terms" />
     </div>
     <CmStack v-if="staticPreview || step === 'database'" data-preview-step="database" :hidden="step !== 'database'">
-      <div class="layout-example__field-row layout-example__field-row--host">
+      <div
+        class="layout-example__field-row layout-example__field-row--host cm-grid cm-sm-grid-cols-2 cm-items-start cm-gap-4"
+      >
         <CmField
           v-slot="{ controlId, describedBy }"
           control-id="setup-preview-host"
@@ -339,7 +363,7 @@ function moveStep(offset: number) {
       <CmField v-slot="{ controlId }" control-id="setup-preview-name" label="Database name">
         <CmInput :id="controlId" v-model="database.name" data-preview-field="name" placeholder="annabel" />
       </CmField>
-      <div class="layout-example__field-row">
+      <div class="layout-example__field-row cm-grid cm-sm-grid-cols-2 cm-items-start cm-gap-4">
         <CmField v-slot="{ controlId }" control-id="setup-preview-user" label="Database user">
           <CmInput :id="controlId" v-model="database.user" autocomplete="off" placeholder="annabel_user" />
         </CmField>
@@ -405,15 +429,15 @@ function moveStep(offset: number) {
         password-reveal
         required
       />
-      <div class="layout-example__sign-in-options">
-        <CmCheckbox label="Remember me" class="layout-example__sign-in-remember" />
+      <div class="layout-example__sign-in-options cm-flex cm-flex-wrap cm-items-center cm-justify-between cm-gap-4">
+        <CmCheckbox label="Remember me" size="sm" class="layout-example__sign-in-remember" />
         <CmLink :href="corePath" target="_parent" underline="none">Forgot password?</CmLink>
       </div>
       <CmButton type="submit">Sign in</CmButton>
       <CmBadge v-if="staticPreview || submitted" variant="outline" data-auth-result :hidden="!submitted" role="status">
         Sign-in preview submitted.
       </CmBadge>
-      <p class="layout-example__sign-in-copyright">© 2026 VueForge. <span>All rights reserved.</span></p>
+      <p class="layout-example__sign-in-copyright cm-text-muted">© 2026 VueForge. <span>All rights reserved.</span></p>
     </CmStack>
   </CmAuthLayout>
 </template>

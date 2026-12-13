@@ -35,10 +35,8 @@ await Promise.all([
     'confirm-dialog-example.html',
     'confirm-dialog-example.mjs',
     'code-block-example.html',
-    'code-block-example.css',
     'code-block-example.mjs',
     'playground-example.html',
-    'playground-example.css',
     'playground-example.mjs',
   ].map((asset) => cp(resolve(source, asset), resolve(output, asset))),
   cp(resolve(source, 'start.js'), resolve(output, 'start.js')),
@@ -49,7 +47,6 @@ await Promise.all([
   cp(resolve(root, 'examples/shared/showcase-icon-catalog.js'), resolve(output, 'showcase-icon-catalog.js')),
   cp(resolve(root, 'examples/shared/showcase-reference.js'), resolve(output, 'showcase-reference.js')),
   cp(resolve(root, 'examples/shared/showcase-inline.mjs'), resolve(output, 'showcase-inline.mjs')),
-  cp(resolve(root, 'examples/shared/showcase-layout-example.css'), resolve(output, 'showcase-layout-example.css')),
   cp(resolve(root, 'examples/shared/showcase-layout-recipes.js'), resolve(output, 'showcase-layout-recipes.js')),
   cp(resolve(source, 'showcase-layouts.js'), resolve(output, 'showcase-layouts.js')),
   cp(resolve(source, 'layout-example.js'), resolve(output, 'layout-example.js')),
@@ -64,34 +61,21 @@ await Promise.all([
 ]);
 const packageStyles = [
   './packages/tokens/dist/tokens.css',
+  './packages/tokens/dist/breakpoints.css',
   './packages/css/dist/fonts.css',
   './packages/css/dist/styles.css',
-];
-const showcaseStyles = [
-  './examples/shared/showcase-shell.css',
-  './examples/shared/showcase-typography.css',
-  './examples/shared/showcase-colors.css',
-  './examples/shared/showcase-icon-gallery.css',
-  './examples/vanilla/showcase.css',
+  './packages/utilities/dist/utilities.css',
 ];
 
-// The catalog uses showcase chrome. Recipe frames load the package baseline and their own recipe stylesheet.
-function bundleStylesheet(file, styles) {
-  return build({
-    stdin: {
-      contents: styles.map((style) => `@import "${style}";`).join('\n'),
-      resolveDir: root,
-      loader: 'css',
-    },
-    outfile: resolve(output, 'css', file),
-    bundle: true,
-    minify: true,
-    external: ['*.woff2'],
-  });
-}
-
-await Promise.all([
-  bundleStylesheet('showcase.css', [...packageStyles, ...showcaseStyles]),
-  bundleStylesheet('preview.css', packageStyles),
-]);
+await build({
+  stdin: {
+    contents: packageStyles.map((style) => `@import "${style}";`).join('\n'),
+    resolveDir: root,
+    loader: 'css',
+  },
+  outfile: resolve(output, 'css/preview.css'),
+  bundle: true,
+  minify: true,
+  external: ['*.woff2'],
+});
 console.log(`Vanilla assets written to ${output}.`);

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { vDevPreview } from './dev-previews';
 import { ref, useTemplateRef } from 'vue';
-import { CmRadio, CmSkeleton } from '@codemonster-ru/ui-vue';
+import { CmFieldset, CmInline, CmRadio } from '@codemonster-ru/ui-vue';
 import {
   initialShellLayout,
+  layoutExamples,
   layoutPreviewChoices,
   type LayoutExampleSlug,
   type ShellLayout,
@@ -13,6 +14,7 @@ import LayoutRegionControls from './LayoutRegionControls.vue';
 import { LayoutRecipe } from '../../shared/showcase-layout-source.mts';
 
 const { slug, title } = defineProps<{ slug: LayoutExampleSlug; title: string }>();
+const example = layoutExamples.find((item) => item.slug === slug)!;
 const eager = slug === 'admin-shell';
 const deferInDev = import.meta.env.DEV && !eager;
 const source = '/layout-example.html?layout=' + slug;
@@ -31,9 +33,8 @@ function setLayout(value: ShellLayout) {
 
 <template>
   <LayoutRecipe :slug="slug">
-    <fieldset :id="`${slug}-preview-width`" class="layout-preview__sizes">
-      <legend>Width</legend>
-      <div class="layout-preview__width-options">
+    <CmFieldset :id="`${slug}-preview-width`" class="layout-preview__sizes" label="Width">
+      <CmInline class="layout-preview__width-options">
         <CmRadio
           v-for="{ value, label } in layoutPreviewChoices"
           :key="value"
@@ -43,8 +44,8 @@ function setLayout(value: ShellLayout) {
           :label="label"
           size="sm"
         />
-      </div>
-    </fieldset>
+      </CmInline>
+    </CmFieldset>
     <LayoutRegionControls
       v-if="slug === 'app-shell' || slug === 'document-layout'"
       v-model:options="options"
@@ -52,22 +53,27 @@ function setLayout(value: ShellLayout) {
       :slug="slug"
       @update:layout="setLayout"
     />
-    <div class="layout-preview__viewport" role="region" :aria-label="title + ' preview viewport'" tabindex="0">
+    <div
+      class="layout-preview__viewport cm-table__scroll cm-surface"
+      role="region"
+      :aria-label="title + ' preview viewport'"
+      tabindex="0"
+    >
       <iframe
         ref="frame"
         v-dev-preview="deferInDev ? source : undefined"
-        class="layout-preview__frame"
+        class="layout-preview__frame cm-block cm-border-0 cm-focus-ring"
+        :class="{ 'cm-w-full': selection === 'fit' }"
         :src="deferInDev ? undefined : source"
         :title="title + ' preview'"
         :data-fit="selection === 'fit' ? '' : undefined"
         :data-shell-preview-layout="slug === 'app-shell' || slug === 'document-layout' ? layout : undefined"
         :data-shell-preview-options="slug === 'app-shell' || slug === 'document-layout' ? options.join(' ') : undefined"
         :width="selection === 'fit' ? undefined : selection"
+        :height="example.previewHeight"
+        :data-preview-max-height="'maxPreviewHeight' in example ? example.maxPreviewHeight : undefined"
         :loading="eager ? 'eager' : deferInDev ? undefined : 'lazy'"
       />
-      <div class="layout-preview__placeholder" role="status" aria-label="Loading preview">
-        <CmSkeleton />
-      </div>
     </div>
   </LayoutRecipe>
 </template>

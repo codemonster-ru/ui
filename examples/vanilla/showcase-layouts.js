@@ -7,6 +7,7 @@ export function mountLayoutPreviews(catalog) {
       const width = target.dataset.previewWidth;
       if (width) {
         frame.toggleAttribute('data-fit', width === 'fit');
+        frame.classList.toggle('cm-w-full', width === 'fit');
         if (width === 'fit') frame.removeAttribute('width');
         else frame.width = width;
       } else if (target.hasAttribute('data-region-control')) {
