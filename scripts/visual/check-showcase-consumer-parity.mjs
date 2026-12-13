@@ -270,8 +270,8 @@ async function layoutContractFrames(page) {
   return frames;
 }
 
-function cascadeFailed({ mismatches, stacking, inlinePaint }) {
-  return Boolean(mismatches.length || stacking.length || inlinePaint.length);
+function cascadeFailed({ mismatches, stacking, inlinePaint, privateOffsets }) {
+  return Boolean(mismatches.length || stacking.length || inlinePaint.length || privateOffsets.length);
 }
 
 function directFailed({ mismatches, pixels, error }) {
@@ -303,6 +303,7 @@ async function compareInteraction(page, packed, consumer, adapter, profile, cont
       });
       if (root === showcase && privateStyles) {
         cascade = await side.evaluate(probeShowcaseCascade, {
+          adapter,
           sourceStyles: privateStyles,
           properties: measuredProperties,
           inherited: inheritedProperties,
@@ -330,7 +331,7 @@ async function compareInteraction(page, packed, consumer, adapter, profile, cont
   };
 }
 
-async function checkButtonStates(page, sourceStyles, negative = false) {
+async function checkButtonStates(page, adapter, sourceStyles, negative = false) {
   const id = 'button-default';
   const example = page.locator(`[data-showcase-example="${id}"]`);
   const button = example.locator('.cm-button').first();
@@ -346,6 +347,7 @@ async function checkButtonStates(page, sourceStyles, negative = false) {
   }
   const probe = () =>
     page.evaluate(probeShowcaseCascade, {
+      adapter,
       sourceStyles,
       properties: measuredProperties,
       inherited: inheritedProperties,
@@ -369,9 +371,10 @@ async function checkButtonStates(page, sourceStyles, negative = false) {
   }
 }
 
-async function checkReferenceCascade(page, sourceStyles, reference, negative) {
+async function checkReferenceCascade(page, adapter, sourceStyles, reference, negative) {
   const probe = (sources) =>
     page.evaluate(probeShowcaseCascade, {
+      adapter,
       sourceStyles: sources,
       properties: measuredProperties,
       inherited: inheritedProperties,
@@ -687,8 +690,55 @@ async function compareTheme(page, packed, consumer, adapter, profile) {
   return { recipe: 'theme-switch', expected, themes, passed: themes.every((theme) => theme === expected) };
 }
 
+async function checkShellOffsetControls(page, adapter, sourceStyles) {
+  const shell = page.locator('.cm-app-shell[data-cm-controller~="shell-metrics"]').first();
+  const other = page.locator('.showcase-content');
+  const offset = '--cm-sticky-header-offset';
+  const actual = await shell.evaluate((node, name) => node.style.getPropertyValue(name).trim(), offset);
+  assert(actual, 'The shell offset negative controls require an existing metric');
+  const probe = (styles = sourceStyles) =>
+    page.evaluate(probeShowcaseCascade, {
+      adapter,
+      sourceStyles: styles,
+      properties: measuredProperties,
+      inherited: inheritedProperties,
+      caseId: 'button-default',
+    });
+  const baseline = await probe();
+  assert(!cascadeFailed(baseline) && baseline.shellMetrics.length === 1, 'Expected one validated Showcase shell');
+  const results = {};
+  for (const [key, target, value] of [
+    ['invalidOwnerOffset', shell, '901px'],
+    ['misplacedInlineOffset', other, actual],
+  ]) {
+    const style = await target.getAttribute('style');
+    try {
+      await target.evaluate((node, [name, value]) => node.style.setProperty(name, value), [offset, value]);
+      const measurement = await probe();
+      results[key] =
+        cascadeFailed(measurement) && measurement.inlinePaint.some(({ properties }) => properties.includes(offset));
+    } finally {
+      await target.evaluate((node, previous) => {
+        if (previous === null) node.removeAttribute('style');
+        else node.setAttribute('style', previous);
+      }, style);
+    }
+  }
+  const selectors = ['.cm-app-shell[data-cm-controller~="shell-metrics"]', '.showcase-content'];
+  const css = selectors.map((selector) => `${selector} { ${offset}: ${actual}; }`).join('\n');
+  const injected = await page.addStyleTag({ content: css });
+  try {
+    const measurement = await probe([...sourceStyles, css]);
+    results.importedOffsets = cascadeFailed(measurement) && measurement.privateOffsets.length === selectors.length;
+  } finally {
+    await injected.evaluate((node) => node.remove());
+  }
+  return results;
+}
+
 async function negativeControls(page, packed, consumer, adapter, profile, privateStyles, engine) {
   const mutation = await page.evaluate(probeShowcaseCascade, {
+    adapter,
     sourceStyles: privateStyles,
     properties: measuredProperties,
     inherited: inheritedProperties,
@@ -723,7 +773,7 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
         }),
     }),
   );
-  const states = await checkButtonStates(page, privateStyles, true);
+  const states = await checkButtonStates(page, adapter, privateStyles, true);
   const interactivePaint = Object.values(states).every(
     (state) =>
       cascadeFailed(state) &&
@@ -817,6 +867,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 assert.equal(selected, theme, 'Showcase did not use the measured theme');
                 row.core = await measure('coreCascade', () =>
                   page.evaluate(probeShowcaseCascade, {
+                    adapter,
                     sourceStyles: privateStyles,
                     properties: measuredProperties,
                     inherited: inheritedProperties,
@@ -859,7 +910,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 };
                 await measure('directComponents', compareCatalogue);
                 if (dir === 'ltr' && name === 'desktop') {
-                  row.buttonStates = await checkButtonStates(page, privateStyles);
+                  row.buttonStates = await checkButtonStates(page, adapter, privateStyles);
                   row.interactions = [];
                   for (const contract of interactionCases) {
                     row.interactions.push(
@@ -871,6 +922,8 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                   } catch (error) {
                     row.interactions.push({ id: 'data-table-raw-rows', error: error.message, passed: false });
                   }
+                  if (theme === 'light')
+                    row.shellControls = await checkShellOffsetControls(page, adapter, privateStyles);
                   if (theme === 'light' && adapter === 'vue') {
                     row.controls = await negativeControls(
                       page,
@@ -900,6 +953,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 await measure('directComponents', () => compareCatalogue(frames));
                 await measure('layoutCascade', async () => {
                   const options = {
+                    adapter,
                     sourceStyles: privateStyles,
                     properties: measuredProperties,
                     inherited: inheritedProperties,
@@ -932,6 +986,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 await ready(page, new URL('colors/', origin).href, '#contrast-matrix');
                 row.colorComponents = await checkReferenceCascade(
                   page,
+                  adapter,
                   privateStyles,
                   colorComponents,
                   Boolean(row.controls),
@@ -1010,7 +1065,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                   'Installed public icon names',
                 );
                 row.icons = await measure('iconCascade', () =>
-                  checkReferenceCascade(page, privateStyles, iconComponents, Boolean(row.controls)),
+                  checkReferenceCascade(page, adapter, privateStyles, iconComponents, Boolean(row.controls)),
                 );
                 row.catalogue = {
                   matched: [...observed].sort(),
@@ -1050,6 +1105,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 row.direct?.some(directFailed) ||
                 row.interactions?.some(({ passed }) => !passed) ||
                 row.documentedRecipes?.some(({ passed }) => !passed) ||
+                (row.shellControls && Object.values(row.shellControls).some((observed) => !observed)) ||
                 (row.controls && Object.values(row.controls).some((observed) => !observed))
               ) {
                 reports.findings.push(identity);
