@@ -52,16 +52,18 @@ export async function checkDocumentLayoutFocus(page, frame, frameDocument, label
     return true;
   };
 
+  await scrollTo(frameDocument, 0);
   await before.focus();
   await page.keyboard.press('Tab');
   assert((await focused(viewport)) && (await visibleOutline(viewport)), `${label}: Tab focuses the preview viewport`);
   await page.keyboard.press('Tab');
   const forwardEntry = await crossFrameEntry('Tab');
   await assertContent();
+  await scrollTo(frameDocument, 0);
   const start = await frameDocument.evaluate(() => scrollY);
   const outerStart = await page.evaluate(() => scrollY);
   await page.keyboard.press('PageDown');
-  await frameDocument.waitForFunction((previous) => scrollY > previous, start, { timeout: 2000 });
+  await frameDocument.waitForFunction((previous) => scrollY >= previous + 32, start, { timeout: 2000 });
   const scrollAfter = await frameDocument.evaluate(() => scrollY);
   assert.equal(await page.evaluate(() => scrollY), outerStart, `${label}: PageDown scrolls only the preview`);
   await page.keyboard.press('Tab');
