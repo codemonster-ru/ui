@@ -11,7 +11,7 @@ import { PNG } from 'pngjs';
 import config from '../../contracts/visual.config.json' with { type: 'json' };
 import recipeSources from '../../examples/shared/showcase-layout-source.json' with { type: 'json' };
 import { collectComponentCases } from '../contracts/component-cases.mjs';
-import { checkDocumentLayoutWheel } from './check-document-layout.mjs';
+import { checkDocumentLayoutFocus, checkDocumentLayoutWheel } from './check-document-layout.mjs';
 import { preparePackedVisualConsumer, serveVisualOutput } from './packed-visual-consumer.mjs';
 import {
   comparePublishedLayout,
@@ -587,7 +587,41 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
     }
     if (recipe === 'document-layout' && profile.viewport === 'desktop' && profile.dir === 'ltr') {
       const frameDocument = await (await preview.elementHandle()).contentFrame();
-      record.wheel = await checkDocumentLayoutWheel(page, preview, frameDocument, `${adapter} ${recipe}`);
+      const label = `${adapter} ${recipe}`;
+      record.wheel = await checkDocumentLayoutWheel(page, preview, frameDocument, label);
+      if (profile.theme === 'light') {
+        const content = document.getByRole('region', { name: 'Document content', exact: true });
+        const tabindex = await content.getAttribute('tabindex');
+        const style = await content.getAttribute('style');
+        try {
+          await content.evaluate((node) => node.style.setProperty('outline', 'none'));
+          await assert.rejects(
+            checkDocumentLayoutFocus(page, preview, frameDocument, label),
+            /document content has a visible keyboard focus indicator/,
+          );
+          await content.evaluate((node, previous) => {
+            if (previous === null) node.removeAttribute('style');
+            else node.setAttribute('style', previous);
+            node.tabIndex = -1;
+          }, style);
+          await assert.rejects(
+            checkDocumentLayoutFocus(page, preview, frameDocument, label),
+            /Tab reaches Document content within two steps|the iframe entry stop has a visible keyboard focus indicator/,
+          );
+          record.wheel.rejectedHiddenIndicator = true;
+          record.wheel.rejectedUnreachableContent = true;
+        } finally {
+          await content.evaluate(
+            (node, previous) => {
+              if (previous.style === null) node.removeAttribute('style');
+              else node.setAttribute('style', previous.style);
+              if (previous.tabindex === null) node.removeAttribute('tabindex');
+              else node.setAttribute('tabindex', previous.tabindex);
+            },
+            { style, tabindex },
+          );
+        }
+      }
     }
     record.errors = await document.locator('html').evaluate(() => window.showcaseParityFrameErrors);
     assert.deepEqual(record.errors, [], `${recipe}: uncaught browser errors`);

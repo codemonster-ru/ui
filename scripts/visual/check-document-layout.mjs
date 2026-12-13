@@ -7,6 +7,100 @@ const scrollTo = (target, top) =>
     await new Promise(requestAnimationFrame);
   }, top);
 
+export async function checkDocumentLayoutFocus(page, frame, frameDocument, label) {
+  const viewport = frame.locator('..');
+  const before = page.locator('#demo-document-layout').getByRole('switch').last();
+  const content = frame.contentFrame().getByRole('region', { name: 'Document content', exact: true });
+  const focused = (locator) => locator.evaluate((element) => document.hasFocus() && document.activeElement === element);
+  const atFrameEntry = () =>
+    frame.evaluate((element) => {
+      const child = element.contentDocument;
+      return (
+        document.activeElement === element &&
+        child.hasFocus() &&
+        (child.activeElement === child.body || child.activeElement === child.documentElement)
+      );
+    });
+  const visibleOutline = (locator) =>
+    locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      const xEdge = (left >= 0 && left < innerWidth) || (right > 0 && right <= innerWidth);
+      const yEdge = (top >= 0 && top < innerHeight) || (bottom > 0 && bottom <= innerHeight);
+      return (
+        style.visibility === 'visible' &&
+        style.outlineStyle === 'solid' &&
+        Number.parseFloat(style.outlineWidth) > 0 &&
+        style.outlineColor !== 'rgba(0, 0, 0, 0)' &&
+        ((xEdge && top < innerHeight && bottom > 0) || (yEdge && left < innerWidth && right > 0))
+      );
+    });
+  const assertContent = async () => {
+    assert(await focused(content), `${label}: Tab reaches Document content within two steps from the preview boundary`);
+    assert(
+      (await content.evaluate((element) => element.matches(':focus-visible'))) && (await visibleOutline(content)),
+      `${label}: document content has a visible keyboard focus indicator`,
+    );
+  };
+  const crossFrameEntry = async (key) => {
+    if (!(await atFrameEntry())) return false;
+    assert(
+      (await visibleOutline(frame)) || (await visibleOutline(viewport)),
+      `${label}: the iframe entry stop has a visible keyboard focus indicator`,
+    );
+    await page.keyboard.press(key);
+    return true;
+  };
+
+  await before.focus();
+  await page.keyboard.press('Tab');
+  assert((await focused(viewport)) && (await visibleOutline(viewport)), `${label}: Tab focuses the preview viewport`);
+  await page.keyboard.press('Tab');
+  const forwardEntry = await crossFrameEntry('Tab');
+  await assertContent();
+  const start = await frameDocument.evaluate(() => scrollY);
+  const outerStart = await page.evaluate(() => scrollY);
+  await page.keyboard.press('PageDown');
+  await frameDocument.waitForFunction((previous) => scrollY > previous, start, { timeout: 2000 });
+  const scrollAfter = await frameDocument.evaluate(() => scrollY);
+  assert.equal(await page.evaluate(() => scrollY), outerStart, `${label}: PageDown scrolls only the preview`);
+  await page.keyboard.press('Tab');
+  assert(
+    (await viewport.evaluate((element) => {
+      const active = document.activeElement;
+      return (
+        document.hasFocus() &&
+        !element.contains(active) &&
+        (element.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+      );
+    })) && !(await frameDocument.evaluate(() => document.hasFocus())),
+    `${label}: Tab leaves the preview for the following item`,
+  );
+
+  await page.keyboard.press('Shift+Tab');
+  const reverseEntry = await crossFrameEntry('Shift+Tab');
+  await assertContent();
+  await page.keyboard.press('Shift+Tab');
+  const backwardEntry = await crossFrameEntry('Shift+Tab');
+  assert(
+    (await focused(viewport)) && (await visibleOutline(viewport)),
+    `${label}: Shift+Tab returns to the preview viewport`,
+  );
+  await page.keyboard.press('Shift+Tab');
+  assert(
+    await viewport.evaluate((element) => {
+      const active = document.activeElement;
+      return (
+        active !== element &&
+        active.closest('#demo-document-layout') &&
+        (active.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+      );
+    }),
+    `${label}: Shift+Tab exits to a preceding preview control`,
+  );
+  return { forwardEntry, reverseEntry, backwardEntry, keyboardScroll: scrollAfter - start };
+}
+
 export async function checkDocumentLayoutWheel(page, frame, frameDocument, label) {
   await frame.and(page.locator('[data-preview-ready]')).waitFor({ state: 'visible' });
   await frame.scrollIntoViewIfNeeded();
@@ -65,28 +159,19 @@ export async function checkDocumentLayoutWheel(page, frame, frameDocument, label
     await scrollTo(frameDocument, 0);
     await scrollTo(page, outerStart);
   }
-  const viewport = frame.locator('..');
-  const content = frame.contentFrame().getByRole('region', { name: 'Document content', exact: true });
-  const focusedContent = content.and(frame.contentFrame().locator(':focus'));
-  await viewport.focus();
-  await page.keyboard.press('Tab');
-  await focusedContent.waitFor({ state: 'attached' });
-  assert(
-    await focusedContent.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return (
-        element.matches(':focus-visible') && style.outlineStyle === 'solid' && Number.parseFloat(style.outlineWidth) > 0
-      );
-    }),
-    `${label}: document content has a visible keyboard focus indicator`,
-  );
-  await page.keyboard.press('Tab');
-  await focusedContent.waitFor({ state: 'detached' });
+  let keyboard;
+  try {
+    keyboard = await checkDocumentLayoutFocus(page, frame, frameDocument, label);
+  } finally {
+    await scrollTo(frameDocument, 0);
+    await scrollTo(page, outerStart);
+  }
   return {
     scrollsPreview: true,
     scrollsPage: true,
     containedEdges: checksEdges ? ['top', 'bottom'] : [],
     documentFocusIndicator: true,
+    keyboard,
   };
 }
 

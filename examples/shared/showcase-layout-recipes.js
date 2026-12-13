@@ -45,6 +45,21 @@ export async function revealLayoutPreview(content, containScroll = false) {
   document.body.getBoundingClientRect();
   await document.fonts.ready;
 
+  // Firefox can focus the embedded document itself, including when Shift+Tab enters from below.
+  function reflectWindowFocus() {
+    const active = document.activeElement;
+    frame.toggleAttribute(
+      'data-preview-window-focused',
+      document.hasFocus() && (active === document.body || active === document.documentElement),
+    );
+  }
+  const updateFocus = () => queueMicrotask(reflectWindowFocus);
+  window.addEventListener('focus', updateFocus, true);
+  window.addEventListener('blur', updateFocus, true);
+  window.addEventListener('pagehide', () => frame.removeAttribute('data-preview-window-focused'));
+  window.addEventListener('pageshow', reflectWindowFocus);
+  reflectWindowFocus();
+
   if (content) {
     const host = frame.ownerDocument.defaultView;
     function fit() {
