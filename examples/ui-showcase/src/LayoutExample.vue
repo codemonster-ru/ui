@@ -237,7 +237,7 @@ function moveStep(offset: number) {
       :fill-viewport="false"
     >
       <template #brand>
-        <CmInline :wrap="false">
+        <CmInline class="cm-gap-2">
           <CmIconButton
             id="warehouse-navigation-toggle"
             :data-warehouse-navigation-toggle="cmBreakpoints.lg"
@@ -251,7 +251,7 @@ function moveStep(offset: number) {
           >
             <CmIcon :icon="bars" />
           </CmIconButton>
-          <CmInline :wrap="false">
+          <CmInline class="cm-gap-1">
             <img :src="annabelLogo" alt="" width="24" height="24" />
             <strong>Annabel</strong>
           </CmInline>

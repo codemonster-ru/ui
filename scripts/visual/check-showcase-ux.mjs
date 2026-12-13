@@ -1600,6 +1600,23 @@ async function checkWarehouse(page, base, adapter) {
     await scrollArea.evaluate((area) => area.scrollWidth > area.clientWidth),
     `${adapter}: the five-column warehouse table scrolls at 320 px`,
   );
+  const warehouse = frame.locator('html');
+  await warehouse.evaluate((root) => root.style.setProperty('font-size', '200%'));
+  try {
+    const profile = frame.locator('[aria-label="User profile"]');
+    const reflow = await profile.evaluate((avatar) => {
+      const root = document.documentElement;
+      const { left, right } = avatar.getBoundingClientRect();
+      return root.scrollWidth === root.clientWidth && left >= 0 && right <= root.clientWidth;
+    });
+    assert(reflow, `${adapter}: the Warehouse profile fits in the 320 px preview at 200% text size`);
+    assert(
+      await scrollArea.evaluate((area) => area.scrollWidth > area.clientWidth),
+      `${adapter}: the table still scrolls independently at 200% text size`,
+    );
+  } finally {
+    await warehouse.evaluate((root) => root.style.removeProperty('font-size'));
+  }
   await checkViewport(page, `${adapter} warehouse preview`);
   await screenshot(page, `${adapter}--warehouse--320--dark`);
 }
@@ -2383,7 +2400,35 @@ async function checkConfirmDialogExamples(page, base, adapter) {
   await open('footer');
   await dialog.getByRole('button', { name: 'Go back' }).click();
   await result.getByText('Custom footer · Cancelled', { exact: true }).waitFor();
-  assert.equal(await result.locator('.cm-badge--outline').count(), 1);
+  assert.equal(await result.getAttribute('role'), 'status');
+  assert.equal(await result.locator('[data-confirm-message]').count(), 1);
+
+  const viewport = page.viewportSize();
+  const html = page.locator('html');
+  await page.setViewportSize({ ...viewport, width: 320 });
+  await html.evaluate((root) => root.style.setProperty('font-size', '200%'));
+  try {
+    const withinViewport = (element) => {
+      const { clientWidth, scrollWidth } = document.documentElement;
+      const { left, right } = element.getBoundingClientRect();
+      return (
+        scrollWidth === clientWidth && left >= 0 && right <= clientWidth && element.scrollWidth <= element.clientWidth
+      );
+    };
+    for (const [text, finish] of [
+      ['Custom confirm · Cancelled', cancel],
+      ['Custom confirm · Confirmed', () => dialog.getByRole('button', { name: 'Archive', exact: true }).press('Enter')],
+    ]) {
+      await open('labels');
+      await finish();
+      const message = result.getByText(text, { exact: true });
+      await message.waitFor();
+      assert(await message.evaluate(withinViewport), `${adapter}: ${text} fits at 320 px and 200% text size`);
+    }
+  } finally {
+    await html.evaluate((root) => root.style.removeProperty('font-size'));
+    await page.setViewportSize(viewport);
+  }
 }
 
 async function checkColors(page, adapter) {

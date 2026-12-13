@@ -119,7 +119,7 @@ for (const invalidFieldset of catalog.querySelectorAll(
 
 const confirmationExamples = catalog.querySelector('#demo-confirm-dialog');
 if (confirmationExamples) {
-  const status = confirmationExamples.querySelector('[data-confirm-result] .cm-badge');
+  const status = confirmationExamples.querySelector('[data-confirm-message]');
   for (const example of confirmationExamples.querySelectorAll('[data-showcase-example]')) {
     const launcher = example.querySelector('[data-showcase-open]');
     const dialog = example.querySelector('dialog');
@@ -127,7 +127,6 @@ if (confirmationExamples) {
     const requestClose = () => dialog.dispatchEvent(new CustomEvent('cm:dialog-close-request'));
     const report = (result) => {
       status.textContent = `${launcher.textContent.trim()} · ${result}`;
-      status.hidden = false;
     };
     let confirming = false;
 

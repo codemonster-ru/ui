@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, reactive, ref } from 'vue';
-import { CmBadge, CmButton, CmConfirmDialog, CmInline, CmStack } from '@codemonster-ru/ui-vue';
+import { CmButton, CmConfirmDialog, CmInline, CmStack } from '@codemonster-ru/ui-vue';
 import { ShowcaseLauncherLabel } from '../../shared/showcase-render.mts';
 
 type DialogProps = InstanceType<typeof CmConfirmDialog>['$props'];
@@ -113,7 +113,7 @@ async function finishLoading(id: string, event: MouseEvent) {
       </div>
     </CmInline>
     <CmInline role="status" data-confirm-result>
-      <CmBadge v-if="staticPreview || lastResult" :hidden="!lastResult" variant="outline">{{ lastResult }}</CmBadge>
+      <span data-confirm-message>{{ lastResult }}</span>
     </CmInline>
   </CmStack>
 </template>
