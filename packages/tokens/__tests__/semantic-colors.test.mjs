@@ -44,8 +44,13 @@ test('keeps light and dark values mode-specific without changing the role contra
   );
 
   assert.ok(differingNames.length > 70);
+});
+
+test('keeps filled primary actions neutral in each theme', () => {
+  assert.equal(cmSemanticLightColorTokens.colorInteractivePrimaryBackground, 'var(--cm-palette-neutral-750)');
   assert.equal(cmSemanticLightColorTokens.colorInteractivePrimaryForeground, 'var(--cm-palette-neutral-0)');
-  assert.equal(cmSemanticDarkColorTokens.colorInteractivePrimaryForeground, 'var(--cm-palette-neutral-0)');
+  assert.equal(cmSemanticDarkColorTokens.colorInteractivePrimaryBackground, 'var(--cm-palette-neutral-100)');
+  assert.equal(cmSemanticDarkColorTokens.colorInteractivePrimaryForeground, 'var(--cm-palette-neutral-800)');
 });
 
 test('defines the keyboard focus tone for each theme', () => {

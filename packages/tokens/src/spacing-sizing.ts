@@ -20,7 +20,7 @@ export const cmSpacingTokenNames = Object.freeze(Object.keys(cmSpacingTokens) as
 
 export const cmSizingTokens = Object.freeze({
   controlHeightSm: '1.75rem',
-  controlHeightMd: '2.25rem',
+  controlHeightMd: '2rem',
   controlHeightLg: '2.5rem',
   iconSizeSm: '0.875rem',
   iconSizeMd: '1rem',

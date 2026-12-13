@@ -16,7 +16,7 @@ export const cmTypographyTokens = Object.freeze({
   lineHeightTight: '1.2',
   lineHeightNormal: '1.5',
   lineHeightRelaxed: '1.65',
-  textBodyFontSize: 'var(--cm-font-size-xl)',
+  textBodyFontSize: 'var(--cm-font-size-lg)',
   textBodyLineHeight: 'var(--cm-line-height-normal)',
   textBodyFontWeight: 'var(--cm-font-weight-regular)',
   textCaptionFontSize: 'var(--cm-font-size-sm)',

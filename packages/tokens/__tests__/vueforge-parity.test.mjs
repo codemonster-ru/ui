@@ -11,6 +11,18 @@ import {
 } from '../dist/index.js';
 
 const report = JSON.parse(await readFile(new URL('../parity/vueforge-2-token-parity.json', import.meta.url)));
+// The archived report records the original geometry. These values are the intentional changes in
+// the current preset. Keep comparing every other reviewed value with the original observations.
+const approvedAliases = {
+  controlFontSizeMd: 'var(--cm-font-size-md)',
+  radiusOverlay: 'calc(var(--cm-radius) + 0.25rem)',
+};
+const approvedComputedValues = {
+  '--cm-control-font-size-md': '0.875rem',
+  '--cm-radius-control': '0.5rem',
+  '--cm-radius-control-tight': '0.375rem',
+  '--cm-radius-surface': '0.625rem',
+};
 
 function resolveCssValue(name, variables, seen = new Set()) {
   assert.equal(name in variables, true, `Computed variable source is missing ${name}.`);
@@ -28,7 +40,7 @@ function resolveCssValue(name, variables, seen = new Set()) {
   return resolved;
 }
 
-test('matches the machine-readable VueForge 2 token parity report', () => {
+test('preserves the VueForge 2 token schema and checks the current aliases', () => {
   const layoutTokens = new Set(['layoutHeaderHeight', 'layoutSubheaderHeight']);
   const referenceTokenCount = (tokens) => tokens.filter((name) => !layoutTokens.has(name)).length;
   assert.equal(report.status, 'pass');
@@ -39,15 +51,15 @@ test('matches the machine-readable VueForge 2 token parity report', () => {
   assert.equal(referenceTokenCount(Object.keys(cmLightThemePreset.tokens)), report.themePresets.light.tokenCount);
   assert.equal(referenceTokenCount(Object.keys(cmDarkThemePreset.tokens)), report.themePresets.dark.tokenCount);
 
-  for (const [name, value] of Object.entries(report.aliases)) {
+  for (const [name, value] of Object.entries({ ...report.aliases, ...approvedAliases })) {
     assert.equal(cmLightThemePreset.tokens[name], value, `${name} alias drifted.`);
   }
 });
 
-test('resolves the reviewed aliases to the frozen browser values', () => {
+test('resolves the original aliases and intentional geometry changes to their reviewed values', () => {
   const cssVariables = serializeCmThemeTokensToCssVars(cmLightThemePreset.tokens);
 
-  for (const [name, expected] of Object.entries(report.computedCssVariables)) {
+  for (const [name, expected] of Object.entries({ ...report.computedCssVariables, ...approvedComputedValues })) {
     assert.equal(resolveCssValue(name, cssVariables), expected, `${name} drifted.`);
   }
 });

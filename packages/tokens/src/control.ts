@@ -1,7 +1,7 @@
 export const cmControlTokens = Object.freeze({
-  focusRingWidth: '1px',
+  focusRingWidth: '2px',
   controlFontSizeSm: 'var(--cm-text-label-font-size)',
-  controlFontSizeMd: 'var(--cm-text-body-font-size)',
+  controlFontSizeMd: 'var(--cm-font-size-md)',
   controlFontSizeLg: 'var(--cm-font-size-2xl)',
   controlLineHeight: 'var(--cm-text-label-line-height)',
   buttonPaddingSm: '0.25rem 0.5rem',

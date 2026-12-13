@@ -27,7 +27,7 @@ test('owns the shared control, icon, and layout sizes', () => {
   assert.equal(Object.isFrozen(cmSizingTokenNames), true);
   assert.deepEqual(cmSizingTokens, {
     controlHeightSm: '1.75rem',
-    controlHeightMd: '2.25rem',
+    controlHeightMd: '2rem',
     controlHeightLg: '2.5rem',
     iconSizeSm: '0.875rem',
     iconSizeMd: '1rem',

@@ -7,6 +7,7 @@ test('defines the immutable typography foundation', () => {
   assert.equal(Object.isFrozen(cmTypographyTokens), true);
   assert.equal(Object.isFrozen(cmTypographyTokenNames), true);
   assert.equal(cmTypographyTokenNames.length, 26);
+  assert.equal(cmTypographyTokens.textBodyFontSize, 'var(--cm-font-size-lg)');
 });
 
 test('keeps font size and weight scales strictly ordered', () => {
