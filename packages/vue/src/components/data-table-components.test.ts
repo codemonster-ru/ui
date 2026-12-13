@@ -188,6 +188,95 @@ describe('Vue data table components', () => {
     }
   });
 
+  it.each(['current', 'historical'])(
+    'updates a live %s width editor through column and label changes',
+    async (adapter) => {
+      const geometry = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return { width: Number.parseFloat(this.style.inlineSize) || 0 } as DOMRect;
+      });
+      const order = ref(['name', 'status', 'team', 'total']);
+      const visible = ref([...order.value]);
+      const titles = ref([
+        ...columns.map((column) => ({ ...column })),
+        { key: 'team', header: 'Team' },
+        { key: 'total', header: 'Total' },
+      ]);
+      const labels = ref({
+        widthEditor: { trigger: 'Column sizes', column: 'Column choice', width: 'Size', apply: 'Save' },
+      });
+      const resize = vi.fn();
+      const wrapper = mount(
+        {
+          render() {
+            const props = {
+              id: 'live-width-editor',
+              columns: titles.value,
+              columnOrder: order.value,
+              visibleColumnKeys: visible.value,
+              defaultColumnWidths: { name: '120px', status: '80px', team: '100px', total: '90px' },
+              resizableColumns: true,
+              onColumnResizeEnd: resize,
+            };
+            return adapter === 'current'
+              ? h(CmDataTable, { ...props, actionLabels: labels.value })
+              : h(VfDataTable, { ...props, labels: labels.value });
+          },
+        },
+        { attachTo: document.body },
+      );
+      try {
+        await nextTick();
+        const editor = wrapper.get<HTMLDetailsElement>('.cm-data-table__width-editor').element;
+        const summary = editor.querySelector('summary')!;
+        const chooser = editor.querySelector('select')!;
+        const input = editor.querySelector('input')!;
+        const submit = editor.querySelector('button')!;
+        const options = () => Array.from(chooser.options, ({ text }) => text);
+        summary.click();
+        chooser.selectedIndex = 1;
+        chooser.dispatchEvent(new Event('change'));
+        input.value = '102';
+        input.focus();
+
+        order.value = ['team', 'total', 'status', 'name'];
+        titles.value[1].header = 'Stage';
+        Object.assign(labels.value.widthEditor, {
+          trigger: 'Widths',
+          column: 'Visible column',
+          width: 'Pixels',
+          apply: 'Apply now',
+        });
+        await nextTick();
+        expect(options()).toEqual(['Resize Team column', 'Resize Total column', 'Resize Stage column']);
+        expect(chooser.selectedOptions[0].text).toBe('Resize Stage column');
+        expect(summary.textContent).toBe('Widths');
+        expect(chooser.ariaLabel).toBe('Visible column');
+        expect(input.labels?.[0].textContent).toMatch(/^Pixels /u);
+        expect(submit.textContent).toBe('Apply now');
+        expect(input.value).toBe('102');
+        expect(document.activeElement).toBe(input);
+
+        chooser.focus();
+        visible.value = ['name', 'team', 'total'];
+        await nextTick();
+        expect(options()).toEqual(['Resize Team column', 'Resize Total column']);
+        expect(chooser.selectedIndex).toBe(0);
+        expect(input.value).toBe('100');
+        expect(document.activeElement).toBe(chooser);
+        expect(resize).not.toHaveBeenCalled();
+        input.value = '110';
+        submit.click();
+        expect(resize).toHaveBeenCalledExactlyOnceWith({ name: '120px', status: '80px', team: '110px', total: '80px' });
+        expect(document.activeElement).toBe(summary);
+      } finally {
+        wrapper.unmount();
+        geometry.mockRestore();
+      }
+    },
+  );
+
   it('renders authored Table groups and consumer root attributes', () => {
     const wrapper = mount(CmTable, {
       attrs: { class: 'consumer', 'aria-label': 'Invoices' },
@@ -584,7 +673,7 @@ describe('Vue data table components', () => {
     );
     expect(duplicateColumn.findAll('thead th')).toHaveLength(1);
 
-    const unsafeCell = expectCmWarning(/Invalid DataTable cell/u, () =>
+    const unsafeCell = expectCmWarning(/Invalid DataTable row due to invalid cell: bad\.name\. Skipped\./u, () =>
       mount(CmDataTable, {
         props: { id: 'projects', columns, rows: [{ id: 'bad', cells: { name: Number.NaN } }] },
       }),

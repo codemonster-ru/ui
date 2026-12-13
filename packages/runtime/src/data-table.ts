@@ -8,6 +8,7 @@ import {
   type CmDataTableSortState,
 } from './core/data-table.js';
 import {
+  dataTableResizeHandles,
   measureDataTableColumnContent,
   measureDataTableResizeBoundary,
   resizedDataTableWidths,
@@ -57,7 +58,6 @@ const selectAllSelector = '[data-cm-data-table-select-all]';
 const pageSelector = '[data-cm-data-table-page-action]';
 const pageSizeSelector = '[data-cm-data-table-page-size-control]';
 const resizeSelector = '[data-cm-data-table-resize]';
-const resizeValueAttributes = ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'];
 
 function positiveInteger(value: string | null, fallback: number): number {
   const parsed = Number(value);
@@ -87,7 +87,7 @@ export class CmDataTableController implements CmController {
   #nextRowIndex = 0;
   #stopPinning: (() => void) | undefined;
   #stopWidthEditor?: () => void;
-  readonly #authoredResizeAria = new WeakMap<HTMLElement, (string | null)[]>();
+  readonly #authoredResizeAria = new WeakMap<HTMLElement, [string | null, string | null, string | null]>();
   #drag:
     | {
         handle: HTMLElement;
@@ -124,22 +124,21 @@ export class CmDataTableController implements CmController {
         this.#table.setAttribute('data-cm-data-table-pins-ready', '');
       });
     }
-    for (const handle of this.#table.querySelectorAll<HTMLElement>(resizeSelector)) {
-      if (handle.closest('table') !== this.#table) continue;
+    for (const handle of dataTableResizeHandles(this.#table)) {
       const boundary = measureDataTableResizeBoundary(handle);
       if (boundary) this.#setResizeAria(handle, boundary);
     }
     const label = (name: string) => this.#root.getAttribute(`data-cm-data-table-width-editor-${name}`) ?? undefined;
-    this.#stopWidthEditor = mountDataTableWidthEditor(
-      this.#table,
-      (handle, boundary, delta) => this.#commitResize(handle, boundary, delta),
-      {
-        trigger: label('label'),
-        column: label('column-label'),
-        width: label('value-label'),
-        apply: label('apply-label'),
-      },
+    const editor = mountDataTableWidthEditor(this.#table, (handle, boundary, delta) =>
+      this.#commitResize(handle, boundary, delta),
     );
+    editor?.update({
+      trigger: label('label'),
+      column: label('column-label'),
+      width: label('value-label'),
+      apply: label('apply-label'),
+    });
+    this.#stopWidthEditor = editor?.dispose;
     this.#root.addEventListener('click', this.#handleClick);
     this.#root.addEventListener('change', this.#handleChange);
     this.#root.addEventListener('cm:select-value-change', this.#handlePageSizeSelection);
@@ -172,11 +171,7 @@ export class CmDataTableController implements CmController {
     for (const handle of this.#table.querySelectorAll<HTMLElement>(resizeSelector)) {
       const authoredValues = this.#authoredResizeAria.get(handle);
       if (!authoredValues) continue;
-      resizeValueAttributes.forEach((attribute, index) => {
-        const value = authoredValues[index];
-        if (value === null) handle.removeAttribute(attribute);
-        else handle.setAttribute(attribute, value);
-      });
+      [handle.ariaValueMin, handle.ariaValueMax, handle.ariaValueNow] = authoredValues;
       this.#authoredResizeAria.delete(handle);
     }
     if (this.#stopPinning) {
@@ -200,10 +195,7 @@ export class CmDataTableController implements CmController {
 
   #setResizeAria(handle: HTMLElement, boundary: CmDataTableResizeBoundary, width = boundary.value): void {
     if (!this.#authoredResizeAria.has(handle)) {
-      this.#authoredResizeAria.set(
-        handle,
-        resizeValueAttributes.map((attribute) => handle.getAttribute(attribute)),
-      );
+      this.#authoredResizeAria.set(handle, [handle.ariaValueMin, handle.ariaValueMax, handle.ariaValueNow]);
     }
     setDataTableResizeAria(handle, boundary, width);
   }

@@ -2,6 +2,7 @@
 import { sortAscending, sortDescending, sortNeutral } from '@codemonster-ru/ui-icons';
 import { chevronDown } from '@codemonster-ru/ui-icons/controls';
 import {
+  dataTableResizeHandles,
   measureDataTableColumnContent,
   measureDataTableResizeBoundary,
   mountDataTableWidthEditor,
@@ -10,7 +11,17 @@ import {
   setDataTableResizeAria,
   type CmDataTableResizeBoundary,
 } from '@codemonster-ru/ui-runtime/data-table-dom';
-import { computed, nextTick, onMounted, ref, useAttrs, watch, type CSSProperties, type PropType } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useAttrs,
+  watch,
+  type CSSProperties,
+  type PropType,
+} from 'vue';
 
 import { mergeCmClasses, omitCmOwnedAttrs } from '../../internal/root-attributes';
 import { useCmHydratedBeforeMount } from '../../internal/hydration';
@@ -262,7 +273,7 @@ const normalizedRows = computed(() => {
     }
     const invalidCell = Object.entries(row.cells).find(([key, value]) => !keys.has(key) || !isCellValue(value));
     if (invalidCell) {
-      warnInvalid('cell', `${row.id}.${invalidCell[0]}`);
+      warnInvalid('row due to invalid cell', `${row.id}.${invalidCell[0]}`);
       continue;
     }
     ids.add(row.id);
@@ -592,16 +603,18 @@ function measureResizeValues(handle: HTMLElement): void {
 }
 
 function measureVisibleResizeValues(): void {
-  for (const handle of tableRef.value?.querySelectorAll<HTMLElement>('[data-cm-data-table-resize]') ?? []) {
-    if (handle.closest('table') === tableRef.value) measureResizeValues(handle);
-  }
+  if (tableRef.value) dataTableResizeHandles(tableRef.value).forEach(measureResizeValues);
+}
+
+function syncControlledResize(handle: HTMLElement): void {
+  if (props.columnWidths !== null) void nextTick(() => measureResizeValues(handle));
 }
 
 function reportColumnWidths(
   handle: HTMLElement,
   boundary: CmDataTableResizeBoundary,
   delta: number,
-  preview: boolean,
+  preview = false,
 ): void {
   const widths = { ...activeColumnWidths.value, ...resizedDataTableWidths(boundary, delta) };
   const uncontrolled = props.columnWidths === null;
@@ -611,7 +624,10 @@ function reportColumnWidths(
     setDataTableResizeAria(handle, boundary, Number.parseFloat(widths[boundary.column]));
   }
   emit('update:columnWidths', { ...widths });
-  if (!preview) emit('column-resize-end', { ...widths });
+  if (!preview) {
+    emit('column-resize-end', { ...widths });
+    syncControlledResize(handle);
+  }
 }
 
 function startResize(event: PointerEvent): void {
@@ -637,22 +653,30 @@ function finishResize(event: PointerEvent): void {
   const widths = previewColumnWidths.value;
   previewColumnWidths.value = null;
   if (widths) emit('column-resize-end', { ...widths });
-  if (props.columnWidths !== null) void nextTick(() => measureResizeValues(handle));
+  syncControlledResize(handle);
 }
 
-function commitResize(handle: HTMLElement, boundary: CmDataTableResizeBoundary, delta: number): void {
-  reportColumnWidths(handle, boundary, delta, false);
-  if (props.columnWidths !== null) void nextTick(() => measureResizeValues(handle));
-}
-
+let widthEditor: ReturnType<typeof mountDataTableWidthEditor>;
 watch(
-  [tableRef, () => visibleColumns.value.some(canResize)],
-  ([table, enabled], _, onCleanup) => {
-    if (!table || !enabled) return;
-    onCleanup(mountDataTableWidthEditor(table, commitResize, props.actionLabels?.widthEditor));
+  [
+    tableRef,
+    visibleColumns,
+    () => props.resizableColumns,
+    () => props.actionLabels,
+    () => props.resizeColumnLabelTemplate,
+  ],
+  ([table]) => {
+    if (table && visibleColumns.value.some(canResize)) {
+      widthEditor ??= mountDataTableWidthEditor(table, reportColumnWidths);
+      widthEditor?.update(props.actionLabels?.widthEditor);
+    } else {
+      widthEditor?.dispose();
+      widthEditor = undefined;
+    }
   },
-  { flush: 'post' },
+  { deep: true, flush: 'post' },
 );
+onBeforeUnmount(() => widthEditor?.dispose());
 
 function resizeColumn(event: KeyboardEvent | MouseEvent): void {
   const key = 'key' in event ? event.key : undefined;
@@ -665,7 +689,7 @@ function resizeColumn(event: KeyboardEvent | MouseEvent): void {
     key === undefined
       ? measureDataTableColumnContent(handle) - boundary.value
       : (key === 'ArrowRight' ? 8 : -8) * boundary.direction;
-  commitResize(handle, boundary, delta);
+  reportColumnWidths(handle, boundary, delta);
 }
 
 function toggleExpandedRow(id: string): void {

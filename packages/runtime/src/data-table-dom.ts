@@ -1,5 +1,6 @@
 export { observeDataTablePins } from './data-table-pinning.js';
 export {
+  dataTableResizeHandles,
   measureDataTableColumnContent,
   measureDataTableResizeBoundary,
   observeDataTableResizeGuide,

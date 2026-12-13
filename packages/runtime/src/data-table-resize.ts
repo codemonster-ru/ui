@@ -20,6 +20,12 @@ export interface CmDataTableResizeBoundary {
 const columnSelector = '[data-cm-data-table-column]';
 const resizerSelector = '[data-cm-data-table-resize]';
 
+export function dataTableResizeHandles(table: HTMLTableElement): HTMLElement[] {
+  return [...(table.tHead?.querySelectorAll<HTMLElement>(`th ${resizerSelector}`) ?? [])].filter(
+    (handle) => handle.closest('table') === table,
+  );
+}
+
 export function observeDataTableResizeGuide(table: HTMLTableElement): () => void {
   const head = table.tHead;
   if (!head) return () => {};
@@ -125,9 +131,7 @@ export function measureDataTableColumnContent(handle: Element): number {
     const clone = cell.cloneNode(true) as HTMLTableCellElement;
     clone.querySelector(resizerSelector)?.remove();
     clone.removeAttribute('data-cm-data-table-column');
-    clone.style.removeProperty('inline-size');
-    clone.style.removeProperty('min-inline-size');
-    clone.style.removeProperty('max-inline-size');
+    for (const property of ['inline-size', 'min-inline-size', 'max-inline-size']) clone.style.removeProperty(property);
     body.insertRow().append(clone);
   }
   table.parentElement?.append(sample);

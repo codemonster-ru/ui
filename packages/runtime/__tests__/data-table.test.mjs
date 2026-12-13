@@ -75,6 +75,68 @@ test('authored resizable tables enhance one bounded width editor and release it 
   assert.equal(root.querySelectorAll(editorSelector).length, 1);
 });
 
+test('uses a wrapped authored separator and ignores separators owned by nested tables', async (t) => {
+  const markup = await readFile(resolve(contractDirectory, 'cases/resizable.html'), 'utf8');
+  const { window } = new JSDOM(markup);
+  t.after(() => window.close());
+  const document = window.document;
+  const root = document.querySelector('.cm-data-table');
+  const table = root.querySelector('table');
+  const [first, second] = table.tHead.rows[0].cells;
+  const handle = first.querySelector('[data-cm-data-table-resize]');
+  const wrapper = document.createElement('span');
+  handle.before(wrapper);
+  wrapper.append(handle);
+  const third = second.cloneNode(true);
+  third.dataset.cmDataTableColumn = 'team';
+  second.after(third);
+  const next = handle.cloneNode(true);
+  next.ariaLabel = 'Resize Status column';
+  second.append(next);
+  const nestedRoot = root.cloneNode(true);
+  nestedRoot.id = 'nested-projects';
+  first.append(nestedRoot);
+  for (const cell of [first, second, third]) {
+    cell.getBoundingClientRect = () => ({ width: Number.parseFloat(cell.style.inlineSize) });
+  }
+  const changes = [];
+  root.addEventListener('cm:data-table-column-widths-change', (event) => {
+    if (event.target === root) changes.push(event.detail.columnWidths);
+  });
+  const runtime = new CmRuntime().register('data-table', createCmDataTableController);
+  runtime.start(root);
+  const editor = root.querySelector(':scope > .cm-data-table__width-editor');
+  assert.ok(nestedRoot.querySelector(':scope > .cm-data-table__width-editor'));
+  assert.equal(table.style.getPropertyValue('--cm-data-table-resize-guide-height'), '0px');
+  assert.equal(handle.ariaValueNow, '240');
+  editor.querySelector('summary').click();
+  const chooser = editor.querySelector('select');
+  const input = editor.querySelector('input');
+  const submit = editor.querySelector('button');
+  assert.deepEqual(
+    [...chooser.options].map(({ text }) => text),
+    ['Resize Name column', 'Resize Status column'],
+  );
+
+  input.value = '277';
+  handle.remove();
+  submit.click();
+  assert.deepEqual(changes, []);
+  assert.equal(editor.open, true);
+  assert.equal(input.value, '336');
+  assert.equal(chooser.selectedOptions[0].text, 'Resize Status column');
+
+  input.value = '350';
+  submit.click();
+  assert.deepEqual(changes, [{ name: '240px', status: '350px', team: '322px' }]);
+  runtime.stop(root);
+  next.remove();
+  runtime.start(root);
+  assert.equal(root.querySelector(':scope > .cm-data-table__width-editor'), null);
+  assert.ok(nestedRoot.querySelector(':scope > .cm-data-table__width-editor'));
+  assert.equal(table.style.getPropertyValue('--cm-data-table-resize-guide-height'), '');
+});
+
 test('pinned cells track measured header widths and release the authored table on stop', async (t) => {
   const html = await readFile(resolve(contractDirectory, 'cases/pinned.html'), 'utf8');
   const { window } = new JSDOM(html);
