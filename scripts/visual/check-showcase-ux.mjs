@@ -861,7 +861,9 @@ async function checkExampleInteractions(page, base, adapter) {
 
   const paginatedTable = exampleDemo(page, 'data-table-pagination');
   const pagination = paginatedTable.getByRole('navigation', { name: 'Table pagination', exact: true });
-  const paginationAnnouncement = paginatedTable.locator('[data-showcase-pagination-announcement]');
+  const paginationAnnouncement = page.locator(
+    '[data-showcase-example="data-table-pagination"] + [data-showcase-pagination-announcement]',
+  );
   await pagination.getByText('Page 1 of 2', { exact: true }).waitFor();
   await paginationAnnouncement.waitFor({ state: 'attached' });
   assert.equal(await paginationAnnouncement.textContent(), '');

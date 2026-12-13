@@ -97,7 +97,7 @@ export function mountShowcasePaginationAnnouncement(demo) {
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
   status.setAttribute('aria-atomic', 'true');
-  demo.append(status);
+  demo.after(status);
 
   const summaryText = () => [rows.textContent.trim(), page.textContent.trim()].join('. ');
   let previous = summaryText();
