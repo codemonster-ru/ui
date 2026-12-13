@@ -73,16 +73,16 @@ export async function checkDocumentLayoutWheel(page, frame, frameDocument, label
   await page.keyboard.press('Tab');
   await focusedFrame.waitFor({ state: 'attached' });
   assert(
-    await frame.evaluate((element) => {
+    await viewport.evaluate((element) => {
       const style = getComputedStyle(element);
       return (
-        element === document.activeElement &&
+        element.querySelector(':scope > iframe') === document.activeElement &&
         style.outlineStyle === 'solid' &&
         Number.parseFloat(style.outlineWidth) > 0 &&
-        Number.parseFloat(style.outlineOffset) < 0
+        Number.parseFloat(style.outlineOffset) > 0
       );
     }),
-    `${label}: static frame has a visible inset keyboard focus indicator`,
+    `${label}: static frame has a visible keyboard focus indicator around its viewport`,
   );
   await page.keyboard.press('Tab');
   await focusedFrame.waitFor({ state: 'detached' });

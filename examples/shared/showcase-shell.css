@@ -593,9 +593,9 @@
   inline-size: 100%;
 }
 
-.layout-preview__frame[data-preview-document-focus] {
+.layout-preview__viewport:has(> .layout-preview__frame[data-preview-document-focus]) {
   outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
-  outline-offset: calc(-1 * var(--cm-focus-ring-width));
+  outline-offset: var(--cm-border-width-thick);
 }
 
 .layout-preview__placeholder {
