@@ -4,7 +4,8 @@ const semanticLightColorTokenSource = {
   colorBackgroundSurfaceSubtle: 'color-mix(in srgb, var(--cm-palette-neutral-50) 44%, var(--cm-palette-neutral-100))',
   colorBackgroundSurfaceElevated: 'var(--cm-palette-neutral-0)',
   colorBackgroundSurfaceHover: 'color-mix(in srgb, var(--cm-palette-neutral-50) 40%, var(--cm-palette-neutral-100))',
-  colorBackgroundSurfaceActive: 'color-mix(in srgb, var(--cm-palette-neutral-100) 75%, var(--cm-palette-neutral-250))',
+  // Keep one operand concrete when secondary actions mix this with the derived text color in WebKit.
+  colorBackgroundSurfaceActive: '#e4e6e1',
   colorBackgroundSurfaceSelected: 'var(--cm-palette-primary-100)',
   colorBackgroundSurfaceSelectedHover:
     'color-mix(in srgb, var(--cm-palette-primary-100) 95%, var(--cm-palette-primary-500))',
@@ -103,7 +104,8 @@ export const cmSemanticDarkColorTokens: CmSemanticColorTokens = Object.freeze({
   colorBackgroundSurface: 'color-mix(in srgb, var(--cm-palette-neutral-800) 59%, var(--cm-palette-neutral-900))',
   colorBackgroundSurfaceSubtle: 'var(--cm-palette-neutral-750)',
   colorBackgroundSurfaceElevated: 'var(--cm-palette-neutral-700)',
-  colorBackgroundSurfaceHover: 'color-mix(in srgb, var(--cm-palette-neutral-700) 50%, var(--cm-palette-neutral-600))',
+  // Keep one operand concrete when striped tables mix this with the derived surface color in WebKit.
+  colorBackgroundSurfaceHover: '#353a36',
   colorBackgroundSurfaceActive: 'var(--cm-palette-neutral-600)',
   colorBackgroundSurfaceSelected: 'var(--cm-palette-primary-800)',
   colorBackgroundSurfaceSelectedHover:

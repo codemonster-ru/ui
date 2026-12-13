@@ -21,14 +21,26 @@ test('defines complete immutable semantic color modes', () => {
   assert.equal(Object.isFrozen(cmSemanticDarkColorTokens), true);
 });
 
-test('references only owned primitive color tokens', () => {
+test('uses owned primitive references and keeps two shared mix operands concrete', () => {
   const primitiveNames = new Set(cmPrimitiveColorTokenNames);
+  const concreteOperands = {
+    light: { colorBackgroundSurfaceActive: '#e4e6e1' },
+    dark: { colorBackgroundSurfaceHover: '#353a36' },
+  };
 
   for (const [mode, tokens] of [
     ['light', cmSemanticLightColorTokens],
     ['dark', cmSemanticDarkColorTokens],
   ]) {
     for (const [name, value] of Object.entries(tokens)) {
+      if (Object.hasOwn(concreteOperands[mode], name)) {
+        assert.equal(
+          value,
+          concreteOperands[mode][name],
+          `${mode}.${name} is a concrete color for WebKit composition.`,
+        );
+        continue;
+      }
       const references = [...value.matchAll(/var\((--cm-[a-z0-9-]+)\)/g)].map((match) => match[1]);
       assert.ok(references.length > 0, `${mode}.${name} must reference an owned primitive.`);
       for (const reference of references) {
