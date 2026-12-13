@@ -20,6 +20,27 @@ const rows = [
 ];
 
 describe('Vue data table components', () => {
+  it('keeps the owned root id and classes when SSR receives mixed-case attributes', async () => {
+    const host = document.createElement('div');
+    host.innerHTML = await renderToString(
+      h(CmDataTable, {
+        id: 'ledger',
+        columns,
+        class: 'authored',
+        ID: 'conflicting-id',
+        CLASS: 'conflicting-class',
+        'data-cm-controller': 'conflicting-controller',
+        'data-authored': 'retained',
+      }),
+    );
+
+    const root = host.firstElementChild;
+    expect(root?.id).toBe('ledger');
+    expect(root?.className).toBe('cm-data-table authored');
+    expect(root?.getAttribute('data-cm-controller')).toBe('data-table');
+    expect(root?.getAttribute('data-authored')).toBe('retained');
+  });
+
   it('groups pins around the visible order and recomputes offsets when a pinned column is hidden', async () => {
     const wrapper = mount(CmDataTable, {
       props: {

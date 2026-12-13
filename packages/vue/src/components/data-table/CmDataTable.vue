@@ -513,30 +513,31 @@ const selectionState = computed(() => resolveSelectionState(enabledRowIds.value,
 const allSelected = computed(() => selectionState.value.all);
 const partiallySelected = computed(() => selectionState.value.partial);
 
-const classes = computed(() =>
-  mergeCmClasses(
-    'cm-data-table',
-    props.density === 'compact' && 'cm-data-table--compact',
-    props.striped && 'cm-data-table--striped',
-    props.columnDividers && 'cm-data-table--column-dividers',
-    props.stickyHeader && 'cm-data-table--sticky-header',
-    attrs.class,
-  ),
-);
-const rootAttrs = () => ({
-  ...attrs,
-  id: props.id,
-  class: classes.value,
-  'data-cm-controller': 'data-table',
-  'data-cm-data-table-sort-mode': runtimeClientSorting.value ? 'client' : undefined,
-  'data-cm-data-table-sort-key': activeSort.value[0]?.key ?? '',
-  'data-cm-data-table-sort-direction': activeSort.value[0]?.direction ?? '',
-  'data-cm-data-table-page': localPage.value,
-  'data-cm-data-table-page-count': resolvedPageCount.value,
-  'data-cm-data-table-page-size': localPageSize.value,
-  'data-cm-data-table-total-rows': safeTotalRows.value ?? undefined,
-  'data-cm-data-table-selected-count': localSelectedRowIds.value.length,
-});
+function rootAttrs() {
+  const { class: authoredClass, ...forwarded } = attrs;
+  // HTML keeps the first spelling of duplicate attributes when parsing SSR markup.
+  return {
+    id: props.id,
+    class: mergeCmClasses(
+      'cm-data-table',
+      props.density === 'compact' && 'cm-data-table--compact',
+      props.striped && 'cm-data-table--striped',
+      props.columnDividers && 'cm-data-table--column-dividers',
+      props.stickyHeader && 'cm-data-table--sticky-header',
+      authoredClass,
+    ),
+    ...forwarded,
+    'data-cm-controller': 'data-table',
+    'data-cm-data-table-sort-mode': runtimeClientSorting.value ? 'client' : undefined,
+    'data-cm-data-table-sort-key': activeSort.value[0]?.key ?? '',
+    'data-cm-data-table-sort-direction': activeSort.value[0]?.direction ?? '',
+    'data-cm-data-table-page': localPage.value,
+    'data-cm-data-table-page-count': resolvedPageCount.value,
+    'data-cm-data-table-page-size': localPageSize.value,
+    'data-cm-data-table-total-rows': safeTotalRows.value ?? undefined,
+    'data-cm-data-table-selected-count': localSelectedRowIds.value.length,
+  };
+}
 
 function scrollRegionAttrs() {
   const label = props.scrollRegionLabel?.trim();
