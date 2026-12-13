@@ -50,7 +50,19 @@
 .cm-nav-menu__item--active {
   background: var(--cm-color-interactive-primary-subtle-background);
   color: var(--cm-color-interactive-primary-subtle-foreground);
-  font-weight: var(--cm-font-weight-semibold);
+}
+
+.cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled)) {
+  position: relative;
+}
+
+.cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled))::after {
+  position: absolute;
+  inset-block: 30%;
+  inset-inline-end: 0.25rem;
+  border-inline-end: var(--cm-border-width-thick) solid currentcolor;
+  pointer-events: none;
+  content: '';
 }
 
 .cm-nav-menu__item--disabled,
@@ -87,6 +99,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled)) .cm-nav-menu__label {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 /* The disclosure points down or up in both writing directions. */
@@ -137,7 +154,6 @@
 .cm-nav-menu--pills .cm-nav-menu__node:has(.cm-nav-menu__item--active) > .cm-nav-menu__item--branch:not(:disabled),
 .cm-nav-menu--pills .cm-nav-menu__item--active:not(:disabled, [aria-disabled='true']) {
   color: var(--cm-color-selected-foreground);
-  font-weight: var(--cm-text-label-font-weight);
 }
 
 .cm-nav-menu--pills .cm-nav-menu__item--active:not(:disabled, [aria-disabled='true']) {
@@ -228,7 +244,6 @@
   & .cm-nav-menu__item--active:not(.cm-nav-menu__item--top, :disabled, [aria-disabled='true']) {
     background: var(--cm-nav-menu-nested-selected-background, transparent);
     color: var(--cm-color-selected-foreground);
-    font-weight: var(--cm-text-label-font-weight);
   }
 
   & > .cm-nav-menu__list > .cm-nav-menu__node--expanded:not(:last-child) > .cm-nav-menu__collapse {
@@ -344,16 +359,4 @@
   .cm-nav-menu__item--top:has(.cm-nav-menu__leading-icon)
   > :is(.cm-nav-menu__icon, .cm-nav-menu__external-icon) {
   display: none;
-}
-
-@media (forced-colors: active) {
-  .cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled)) .cm-nav-menu__label {
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-  }
-
-  .cm-nav-menu__item--active:where(:not(.cm-nav-menu__item--disabled, :focus-visible)) {
-    outline: var(--cm-border-width) solid CanvasText;
-    outline-offset: calc(-1 * var(--cm-border-width));
-  }
 }

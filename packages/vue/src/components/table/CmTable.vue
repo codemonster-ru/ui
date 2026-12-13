@@ -7,6 +7,7 @@ import type { CmTableDensity } from './table.types';
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
   caption: { type: String, default: '' },
+  scrollRegionLabel: { type: String, default: '' },
   density: {
     type: String as PropType<CmTableDensity>,
     default: undefined,
@@ -18,6 +19,7 @@ const props = defineProps({
   stickyHeader: Boolean,
 });
 const attrs = useAttrs();
+const scrollRegionLabel = computed(() => props.scrollRegionLabel?.trim() || undefined);
 const rootClasses = computed(() => mergeCmClasses('cm-table-wrap', attrs.class));
 const tableClasses = computed(() =>
   mergeCmClasses(
@@ -33,7 +35,12 @@ const rootAttrs = () => omitCmOwnedAttrs(attrs, []);
 
 <template>
   <div v-bind="rootAttrs()" :class="rootClasses">
-    <div class="cm-table__scroll">
+    <div
+      class="cm-table__scroll"
+      :role="scrollRegionLabel ? 'region' : undefined"
+      :tabindex="scrollRegionLabel ? 0 : undefined"
+      :aria-label="scrollRegionLabel"
+    >
       <table :class="tableClasses">
         <caption v-if="$slots.caption || props.caption" class="cm-table__caption">
           <slot name="caption">{{ props.caption }}</slot>

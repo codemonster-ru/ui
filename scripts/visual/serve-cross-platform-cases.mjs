@@ -19,7 +19,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
 const collected = collectComponentCases(resolve(import.meta.dirname, '../../contracts'));
 if (collected.errors.length > 0) throw new Error(collected.errors.join('\n'));
 const casesById = new Map(collected.cases.map((componentCase) => [componentCase.id, componentCase]));
-const avatarImage = await readFile(resolve(import.meta.dirname, '../../examples/vanilla/avatar.png'));
+const avatarImage = await readFile(resolve(import.meta.dirname, '../../contracts/avatar/fixture.png'));
 const vanillaRuntime = (
   await build({
     entryPoints: [resolve(import.meta.dirname, '../../examples/vanilla/runtime.mjs')],

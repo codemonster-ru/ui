@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "data-table-scroll-region",
+  "description": "A DataTable with an opt-in keyboard-focusable scroll viewport.",
+  "props": {
+    "id": "invoices",
+    "caption": "Invoices",
+    "scrollRegionLabel": "Invoice columns",
+    "columns": [
+      { "key": "number", "header": "Number" },
+      { "key": "total", "header": "Total" }
+    ],
+    "rows": [{ "id": "inv-42", "cells": { "number": "INV-42", "total": "$120" } }]
+  },
+  "slots": {}
+}

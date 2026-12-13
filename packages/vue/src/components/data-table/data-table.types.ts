@@ -63,6 +63,7 @@ export interface CmDataTableProps<Row extends object = CmDataTableRow> {
   rows?: readonly Row[];
   rowKey?: CmDataTableRowKeyResolver<Row>;
   caption?: string;
+  scrollRegionLabel?: string;
   density?: CmDataTableDensity;
   striped?: boolean;
   columnDividers?: boolean;

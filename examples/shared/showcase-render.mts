@@ -26,6 +26,7 @@ import {
   defineComponent,
   h,
   onBeforeUnmount,
+  onMounted,
   reactive,
   ref,
   type Component,
@@ -33,17 +34,27 @@ import {
   type Ref,
   type VNodeChild,
 } from 'vue';
-import { drawerExampleGroups, type DemoContent, type DemoNode, type ShowcaseExample } from './showcase-cases.mts';
+import {
+  drawerExampleGroups,
+  type DemoContent,
+  type DemoNode,
+  type ShowcaseCase,
+  type ShowcaseExample,
+} from './showcase-cases.mts';
 import {
   handleShowcaseDemoClick,
   isShowcaseValueValid,
   modalExamples,
+  mountShowcasePaginationAnnouncement,
   scopeShowcaseAttribute,
   showcaseExamplePrefix,
+  showcaseWrappingLabelStyle,
   skeletonLoadDelay,
 } from './showcase-inline.mjs';
+import { ShowcaseStateExample } from './showcase-layout-source.mts';
 
 const registry = { ...components, ...layouts } as Record<string, unknown>;
+const drawerAliasOpenEvent = 'showcase-drawer-alias-open';
 const invalidFieldMessages: Record<string, string> = {
   'checkbox-default--invalid': 'Select an update preference.',
   'checkbox-default--invalid-indeterminate': 'Review your update preferences.',
@@ -90,7 +101,7 @@ export function showcaseComponentTitle(slug: string) {
     .join(' ');
 }
 
-function renderableProps(slug: string, source: Record<string, unknown>, prefix: string, avatar: string) {
+function publicProps(slug: string, source: Record<string, unknown>, prefix: string, avatar: string) {
   const props = { ...source };
   if (['input', 'select', 'date-picker', 'tabs', 'textarea'].includes(slug) && Object.hasOwn(props, 'value')) {
     props.modelValue = props.value;
@@ -110,6 +121,16 @@ function renderableProps(slug: string, source: Record<string, unknown>, prefix: 
     props.icon = geometry;
   }
   if (slug === 'avatar' && props.image === '/avatar.png') props.image = avatar;
+  return Object.fromEntries(
+    Object.entries(props).map(([key, value]) => {
+      const attribute = key.replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+      return [key, typeof value === 'string' ? scopeShowcaseAttribute(attribute, value, prefix) : value];
+    }),
+  );
+}
+
+function renderableProps(slug: string, source: Record<string, unknown>, prefix: string, avatar: string) {
+  const props = publicProps(slug, source, prefix, avatar);
   if (slug === 'theme-switch') {
     props.name ??= 'cm-theme';
     delete props.modelValue;
@@ -120,13 +141,64 @@ function renderableProps(slug: string, source: Record<string, unknown>, prefix: 
     if (props.defaultOpen) props.defaultOpen = false;
     if (props.defaultVisible) props.defaultVisible = false;
   }
-  return Object.fromEntries(
-    Object.entries(props).map(([key, value]) => {
-      const attribute = key.replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
-      return [key, typeof value === 'string' ? scopeShowcaseAttribute(attribute, value, prefix) : value];
-    }),
-  );
+  return props;
 }
+
+export function selectShowcaseCanonicalCase<T extends { id: string }>(slug: string, cases: T[]) {
+  const fixture =
+    cases.find(({ id }) => id === `${slug}-default`) ?? [...cases].sort((a, b) => a.id.localeCompare(b.id))[0];
+  if (!fixture) throw new Error(`Missing canonical showcase example for ${slug}`);
+  return fixture;
+}
+
+export function renderShowcaseCanonicalCase(
+  slug: string,
+  id: string,
+  content: VNodeChild,
+  requestOpen?: (event: MouseEvent) => void,
+) {
+  const title = showcaseComponentTitle(slug);
+  return h('details', { class: 'showcase-public-example' }, [
+    h('summary', `Public ${title} example`),
+    modalExamples.has(slug)
+      ? h(components.CmButton, { 'data-showcase-canonical-open': '', onClick: requestOpen }, () =>
+          h(
+            'span',
+            { 'data-showcase-application-content': 'label', style: showcaseWrappingLabelStyle },
+            `Open ${title}`,
+          ),
+        )
+      : null,
+    h('div', { class: 'showcase-canonical-sample', 'data-showcase-canonical': id }, [content]),
+  ]);
+}
+
+export const ShowcaseCanonicalVueCase = defineComponent({
+  name: 'ShowcaseCanonicalVueCase',
+  props: {
+    slug: { type: String, required: true },
+    fixture: { type: Object as PropType<ShowcaseCase>, required: true },
+    options: { type: Object as PropType<ShowcaseRenderOptions>, required: true },
+  },
+  setup({ slug, fixture, options }) {
+    const component = registry[`Cm${showcaseComponentTitle(slug).replaceAll(' ', '')}`] as Component | undefined;
+    if (!component) throw new Error(`Missing canonical showcase component ${slug}`);
+    const prefix = showcaseExamplePrefix(`canonical-${fixture.id}`);
+    const props = reactive(publicProps(slug, { ...fixture.props, ...fixture.attributes }, prefix, options.avatar));
+    if (modalExamples.has(slug)) {
+      props.disableTeleport = true;
+      props['onUpdate:open'] = (open: boolean) => (props.open = open);
+    }
+    const slots = Object.fromEntries(
+      Object.entries(fixture.slots).map(([name, content]) => [name, prepareContent(content, prefix, options)]),
+    );
+    return () =>
+      renderShowcaseCanonicalCase(slug, fixture.id, h(component, { ...props }, slots), ({ currentTarget }) => {
+        (currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+        props.open = true;
+      });
+  },
+});
 
 function prepareComponent(
   node: DemoNode,
@@ -134,6 +206,10 @@ function prepareComponent(
   options: ShowcaseRenderOptions,
   radioValue?: Ref<string | undefined>,
 ) {
+  if (node.component === 'div') {
+    const content = prepareContent(node.slots?.default ?? '', prefix, options, radioValue);
+    return { props: node.props ?? {}, render: () => h('div', node.props, [content()]) };
+  }
   const component = registry[`Cm${showcaseComponentTitle(node.component).replaceAll(' ', '')}`] as
     Component | undefined;
   if (!component) throw new Error(`Missing showcase component ${node.component}`);
@@ -243,6 +319,15 @@ const Example = defineComponent({
       },
       slots: example.slots,
     };
+    const paginationDemo =
+      example.id === 'data-table-pagination' && !options.staticPreview ? ref<HTMLElement>() : undefined;
+    if (paginationDemo) {
+      let disconnect: (() => void) | undefined;
+      onMounted(() => {
+        if (paginationDemo.value) disconnect = mountShowcasePaginationAnnouncement(paginationDemo.value);
+      });
+      onBeforeUnmount(() => disconnect?.());
+    }
     const contactMethod = example.id === 'fieldset-help-error' ? ref<string>() : undefined;
     const { props, render } = prepareComponent(node, prefix, options, contactMethod);
     const fieldSlot = example.id === 'field-help-error' ? example.slots.default : undefined;
@@ -343,8 +428,10 @@ const Example = defineComponent({
                       () => 'Load invoice',
                     ),
                   ),
-                  h(components.CmCard, { element: 'article', compact: true, style: { maxInlineSize: '22rem' } }, () =>
-                    render(),
+                  h(
+                    'div',
+                    { 'data-showcase-application-content': 'invoice-viewport', style: { maxInlineSize: '22rem' } },
+                    [h(components.CmCard, { element: 'article', compact: true }, () => render())],
                   ),
                 ])
             : render;
@@ -375,6 +462,9 @@ const Example = defineComponent({
     const modal = modalExamples.has(example.slug);
     const title = showcaseComponentTitle(example.slug);
     const id = `preview-${example.id}`;
+    const openModal = () => {
+      props.open = true;
+    };
     const demo = () =>
       h(
         'div',
@@ -382,6 +472,7 @@ const Example = defineComponent({
           id: example.buttonStyle || modal ? id : undefined,
           class: 'showcase-demo',
           'data-showcase-example': example.id,
+          ref: paginationDemo,
           onClick: (event: MouseEvent) => handleShowcaseDemoClick(event.currentTarget as HTMLElement, event),
           onChange:
             example.id === 'fieldset-invalid' || contactMethod
@@ -400,11 +491,18 @@ const Example = defineComponent({
                   'data-showcase-open': '',
                   variant: 'secondary',
                   'aria-label': `${example.label} (${title})`,
-                  onClick: () => {
-                    props.open = true;
+                  onClick: ({ currentTarget }: MouseEvent) => {
+                    (currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+                    openModal();
                   },
+                  [`on:${drawerAliasOpenEvent}`]: example.id === 'drawer-default' ? openModal : undefined,
                 },
-                () => example.label,
+                () =>
+                  h(
+                    'span',
+                    { 'data-showcase-application-content': 'label', style: showcaseWrappingLabelStyle },
+                    example.label,
+                  ),
               )
             : null,
           renderExample(),
@@ -471,10 +569,14 @@ function renderModalExamples(slug: string, examples: ShowcaseExample[], options:
               'aria-label': 'md (Drawer)',
               'data-showcase-open': target,
               onClick: ({ currentTarget }: MouseEvent) => {
-                (currentTarget as HTMLElement).ownerDocument
+                const launcher = currentTarget as HTMLButtonElement;
+                const primary = launcher.ownerDocument
                   .getElementById(target)
-                  ?.querySelector<HTMLElement>('[data-showcase-open]')
-                  ?.click();
+                  ?.querySelector<HTMLButtonElement>('[data-showcase-open]');
+                if (!primary) return;
+
+                launcher.focus({ preventScroll: true });
+                primary.dispatchEvent(new Event(drawerAliasOpenEvent));
               },
             },
             () => 'md',
@@ -496,6 +598,7 @@ export function renderShowcasePanel(
   examples: ShowcaseExample[],
   options: ShowcaseRenderOptions,
   before?: () => VNodeChild,
+  canonical?: () => VNodeChild,
 ) {
   const label = `component-${slug}`;
   const variantHeading = heading === 'h2' ? 'h3' : 'h4';
@@ -525,6 +628,8 @@ export function renderShowcasePanel(
               ),
             ])
           : null,
+      canonical?.(),
+      h(ShowcaseStateExample, { slug, adapter: options.staticPreview ? 'vanilla' : 'vue' }),
     ],
   );
 }

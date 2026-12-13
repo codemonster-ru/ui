@@ -3,7 +3,6 @@ import { onMounted, ref } from 'vue';
 import { checkCircle, info, questionCircle, warning, xCircle } from '@codemonster-ru/ui-icons';
 import {
   CmAlert,
-  CmBadge,
   CmButton,
   CmGrid,
   CmIcon,
@@ -16,7 +15,6 @@ import {
 import { fillContrastTable } from '../../shared/showcase-reference.js';
 import { contrastRows, families, selectedSamples, surfaceSamples } from '../../shared/showcase-colors.mts';
 import '../../shared/showcase-colors.css';
-import { vScrollableTable } from './scrollable-table';
 
 const statusTones = [
   { tone: 'success', label: 'Success', icon: checkCircle },
@@ -63,23 +61,23 @@ onMounted(() => {
           <h3 class="showcase-variant-title">{{ mode }}</h3>
 
           <CmGrid class="color-system__samples">
-            <CmSection
+            <div
               v-for="{ label, background, foreground } in surfaceSamples"
               :key="background"
-              surface
               class="color-system__sample"
               :style="{ backgroundColor: `var(--cm-color-${background})`, color: `var(--cm-color-${foreground})` }"
-              >{{ label }}</CmSection
             >
+              {{ label }}
+            </div>
           </CmGrid>
 
           <CmInline role="group" aria-label="Selection states">
-            <CmBadge
+            <span
               v-for="{ label, background } in selectedSamples"
               :key="background"
               class="color-system__selected"
               :style="{ backgroundColor: `var(--cm-color-${background})` }"
-              >{{ label }}</CmBadge
+              >{{ label }}</span
             >
           </CmInline>
 
@@ -101,9 +99,9 @@ onMounted(() => {
             </CmAlert>
           </CmGrid>
 
-          <CmSection surface class="color-system__backdrop">
-            <CmSection surface class="color-system__elevated">Elevated</CmSection>
-          </CmSection>
+          <div class="color-system__backdrop">
+            <div class="color-system__elevated">Elevated</div>
+          </div>
 
           <pre
             class="color-system__syntax"
@@ -118,7 +116,7 @@ onMounted(() => {
     <CmSection ref="table" surface class="showcase-group" aria-labelledby="contrast-matrix">
       <h2 id="contrast-matrix" class="showcase-component-title">Contrast</h2>
 
-      <CmTable v-scrollable-table="'Contrast ratios'" density="compact">
+      <CmTable scroll-region-label="Contrast ratios" density="compact">
         <template #header>
           <tr>
             <th scope="col">Pairing</th>

@@ -43,6 +43,32 @@ Annabel Razor can author the same canonical HTML. The separate Razor project own
 and layouts. See the [layout line decision](./layout-line-ownership.md) and
 [current platform support](./platform-support.md).
 
+## Showcase and independent consumer
+
+An uncustomized component example is a public integration. Its rendered component and its
+interaction state must be reproducible with the documented imports, markup or adapter API, props,
+slots, and theme. The same requirement applies to a component nested in a composition.
+
+- The published packages own component appearance, semantics, and interaction. Fix a defect in
+  the layer that owns the affected contract. Preserve optional imports and SSR behavior.
+- Showcase owns its navigation, documentation, example placement, and preview viewports. A
+  container can constrain the available width or select a direction, theme, or breakpoint.
+  Its private styles and helpers must not change the component's typography, tokens, internal
+  layout, focus, accessibility state, or transitions.
+- A customized application recipe identifies itself beside the preview and provides the code
+  needed to reproduce it. State which assets, public configuration, CSS, and application
+  handlers contribute to the result. Keep a separate public example for the underlying
+  components. A recipe label alone does not exempt undocumented adjustments.
+- The independent test app installs the packed candidate outside the workspaces. It consumes
+  public entries and shared declarative contracts. Showcase CSS, JavaScript, rendered markup,
+  and source aliases are outside its dependency boundary.
+
+Add or update canonical cases when introducing a component, region, or supported state. Use the
+same case in Showcase and the independent app when it represents the same public configuration.
+Place unrelated demo formatting outside the component region. Test overrides through the
+computed cascade as well as explicit selectors. Inheritance, custom properties, global rules,
+portal placement, and layout context can alter a component without targeting its classes.
+
 ## Dependency direction
 
 ```text

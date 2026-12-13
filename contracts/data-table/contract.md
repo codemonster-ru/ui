@@ -83,8 +83,15 @@ while the row is expanded.
 
 ## Accessibility and security
 
-Supply `caption` unless nearby context already names the data. Do not add `role="grid"`: the
-interaction remains native buttons and checkboxes inside a semantic table. Loading and error states
+Supply `caption` unless nearby context already names the data. `scrollRegionLabel` names the
+scroll viewport independently of the table caption and pagination. A label containing
+non-whitespace text adds `role="region"`, `tabindex="0"`, and the trimmed `aria-label` to
+`cm-data-table__scroll` in server and client output. Users can Tab to the viewport and scroll
+with the browser's native keys. An omitted, empty, or whitespace-only label leaves the viewport
+without those attributes. In Vanilla HTML, author the three attributes directly on
+`cm-data-table__scroll` when opting in.
+
+The table uses native buttons and checkboxes inside a semantic table. Loading and error states
 use a polite status cell without hiding an already focused control. All collection data is untrusted
 plain data and is contextually escaped; executable accessors and raw markup are rejected.
 

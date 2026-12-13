@@ -20,6 +20,7 @@ const ciOnlyJobs = {
 };
 
 const ciOnlySteps = {
+  'check:showcase-consumer-parity': 'runs with pinned Chromium, Firefox and WebKit installed by the visual job',
   'visual:cross-platform:serve': 'serves the cross-platform cases for adapter parity checks',
 };
 
@@ -65,9 +66,7 @@ if (stale.length > 0) {
 }
 
 if (uncovered.length > 0) {
-  console.error(
-    '[verify-coverage] CI splits verify across jobs, so every verify step must run in some job.',
-  );
+  console.error('[verify-coverage] CI splits verify across jobs, so every verify step must run in some job.');
   for (const step of uncovered) {
     console.error(`[verify-coverage]   no job runs: npm run ${step}`);
   }

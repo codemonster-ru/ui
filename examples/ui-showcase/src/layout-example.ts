@@ -19,5 +19,6 @@ enableAuthPreview(document.querySelector<HTMLFormElement>('[data-layout-auth]'))
 void nextTick(() =>
   revealLayoutPreview(
     document.querySelector('.layout-example__warehouse, .layout-example__setup, .cm-auth-layout, .cm-error-layout'),
+    example.slug === 'document-layout',
   ),
 );

@@ -20,25 +20,123 @@ export function mountLayoutRecipes(root) {
   return () => window.removeEventListener('resize', resize);
 }
 
-/** @param {Element | null} content */
-export async function revealLayoutPreview(content) {
+/** @param {Element} frame */
+function reflectPreviewDocumentFocus(frame) {
+  const attribute = 'data-preview-document-focus';
+  let keyboardFocus = true;
+  const update = () => {
+    frame.toggleAttribute(
+      attribute,
+      keyboardFocus &&
+        frame.ownerDocument.activeElement === frame &&
+        document.hasFocus() &&
+        document.activeElement === document.body,
+    );
+  };
+  const clear = () => frame.removeAttribute(attribute);
+
+  // Focus in a child document's body does not match :focus on the iframe.
+  window.addEventListener('focus', update, true);
+  window.addEventListener(
+    'blur',
+    (event) => {
+      if (event.target !== window) return;
+      keyboardFocus = true;
+      clear();
+    },
+    true,
+  );
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      keyboardFocus = false;
+      clear();
+    },
+    true,
+  );
+  window.addEventListener(
+    'keydown',
+    () => {
+      keyboardFocus = true;
+      update();
+    },
+    true,
+  );
+  window.addEventListener('pagehide', clear);
+  window.addEventListener('pageshow', update);
+  update();
+}
+
+/** @param {Element | null} content
+ * @param {boolean} [containScroll]
+ */
+export async function revealLayoutPreview(content, containScroll = false) {
   const frame = window.frameElement;
-  if (!frame?.matches('iframe.layout-preview__frame')) return;
+  if (!frame?.matches('iframe.layout-preview__frame')) {
+    if (containScroll) document.documentElement.setAttribute('data-preview-scroll-contained', '');
+    return;
+  }
 
   // Trigger layout so fonts used by the preview are included in the first measurement.
   document.body.getBoundingClientRect();
   await document.fonts.ready;
 
   if (content) {
+    const host = frame.ownerDocument.defaultView;
     function fit() {
-      const height = Math.ceil(content.getBoundingClientRect().height);
-      if (height > 0 && frame.style.blockSize !== `${height}px`) {
-        frame.style.blockSize = `${height}px`;
-      }
+      const max = Number.parseFloat(host.getComputedStyle(frame).maxBlockSize);
+      const height = Math.min(Math.ceil(content.getBoundingClientRect().height), Number.isFinite(max) ? max : Infinity);
+      if (height > 0 && height !== frame.getBoundingClientRect().height) frame.style.blockSize = `${height}px`;
     }
 
-    fit();
-    new ResizeObserver(fit).observe(content, { box: 'border-box' });
+    let pending = 0;
+    const observer = new ResizeObserver(() => {
+      // Resizing the host iframe here can invalidate a child observer in the same delivery cycle.
+      if (pending) return;
+      pending = host.requestAnimationFrame(() => {
+        pending = 0;
+        fit();
+      });
+    });
+    const observe = () => {
+      fit();
+      // Let the child finish its initial observer delivery after the initial host fit.
+      pending = host.requestAnimationFrame(() => {
+        pending = 0;
+        observer.observe(content, { box: 'border-box' });
+      });
+    };
+
+    observe();
+    window.addEventListener('pagehide', () => {
+      observer.disconnect();
+      host.cancelAnimationFrame(pending);
+      pending = 0;
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) observe();
+    });
+  }
+  if (containScroll) {
+    // WebKit can retain the hidden iframe's scroll hit region. Paint the transparent
+    // frame before establishing the boundary, with the placeholder shielding input.
+    const root = document.documentElement;
+    root.setAttribute('data-preview-scroll-painting', '');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.setAttribute('data-preview-painting', '');
+    try {
+      const host = frame.ownerDocument.defaultView;
+      await new Promise((painted) => host.requestAnimationFrame(() => host.requestAnimationFrame(painted)));
+      root.setAttribute('data-preview-scroll-contained', '');
+      await new Promise(requestAnimationFrame);
+    } finally {
+      root.removeAttribute('data-preview-scroll-painting');
+      frame.removeAttribute('data-preview-painting');
+      frame.removeAttribute('tabindex');
+      frame.removeAttribute('aria-hidden');
+    }
+    reflectPreviewDocumentFocus(frame);
   }
   frame.setAttribute('data-preview-ready', '');
 }
@@ -133,6 +231,20 @@ export function followShellPreview(slug, update) {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) observe();
   });
+}
+
+/** @param {KeyboardEvent} event */
+export function scrollWarehouseWithArrows(event) {
+  const { key, target } = event;
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    return;
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
+  if (!(target instanceof HTMLElement) || !target.matches('#showcase-warehouse > .cm-data-table__scroll')) return;
+  if (target.ownerDocument.activeElement !== target || target.scrollWidth <= target.clientWidth) return;
+
+  // Safari can focus the scroll region without scrolling it in response to the arrow keys.
+  event.preventDefault();
+  target.scrollBy({ left: key === 'ArrowRight' ? 40 : -40, behavior: 'instant' });
 }
 
 /** @param {HTMLElement} root */

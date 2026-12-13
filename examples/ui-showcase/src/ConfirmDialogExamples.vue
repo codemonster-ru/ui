@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { showcaseWrappingLabelStyle } from '../../shared/showcase-inline.mjs';
 import { nextTick, reactive, ref } from 'vue';
+import { ShowcaseStateExample } from '../../shared/showcase-layout-source.mts';
 import { CmBadge, CmButton, CmConfirmDialog, CmInline, CmStack } from '@codemonster-ru/ui-vue';
 
 type DialogProps = InstanceType<typeof CmConfirmDialog>['$props'];
@@ -39,7 +41,8 @@ const states = reactive<Record<string, { open: boolean; loading: boolean }>>(
 );
 const lastResult = ref('');
 
-function open(sample: Scenario) {
+function open(sample: Scenario, event: MouseEvent) {
+  (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
   Object.assign(states[sample.id], { open: true, loading: sample.props?.loading ?? false });
 }
 
@@ -73,9 +76,9 @@ async function finishLoading(id: string, event: MouseEvent) {
           variant="secondary"
           :aria-label="`${sample.label} (Confirm Dialog)`"
           :data-showcase-open="staticPreview ? '' : undefined"
-          @click="open(sample)"
+          @click="open(sample, $event)"
         >
-          {{ sample.label }}
+          <span data-showcase-application-content="label" :style="showcaseWrappingLabelStyle">{{ sample.label }}</span>
         </CmButton>
         <CmConfirmDialog
           v-bind="sample.props"
@@ -106,7 +109,8 @@ async function finishLoading(id: string, event: MouseEvent) {
       </div>
     </CmInline>
     <CmInline role="status" data-confirm-result>
-      <CmBadge v-if="staticPreview || lastResult" v-show="lastResult" variant="outline">{{ lastResult }}</CmBadge>
+      <CmBadge v-if="staticPreview || lastResult" :hidden="!lastResult" variant="outline">{{ lastResult }}</CmBadge>
     </CmInline>
+    <ShowcaseStateExample slug="confirm-dialog" :adapter="staticPreview ? 'vanilla' : 'vue'" />
   </CmStack>
 </template>

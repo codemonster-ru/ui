@@ -36,10 +36,6 @@
   display: none;
 }
 
-.catalog-table .cm-table {
-  font-size: var(--cm-text-label-font-size);
-}
-
 .catalog-table :is(th, td) {
   padding: var(--cm-space-1) var(--cm-space-2);
   text-align: center;
@@ -65,15 +61,21 @@
 
 .catalog-table .catalog-copy {
   inline-size: var(--catalog-name-width);
-  max-inline-size: none;
-  justify-content: start;
+  min-block-size: var(--cm-control-height-sm);
+  padding: var(--cm-space-1) var(--cm-space-2);
+  border: 0;
+  border-radius: var(--cm-radius-control);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
   text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.catalog-table td .cm-icon {
-  vertical-align: middle;
+.catalog-table .catalog-copy:hover {
+  background: var(--cm-color-background-surface-hover);
 }
 
 .icon-catalog #brand-icons-heading {

@@ -2,9 +2,8 @@
 import { computed, ref } from 'vue';
 import * as icons from '@codemonster-ru/ui-icons';
 import { iconCatalog, iconNames, type IconName } from '@codemonster-ru/ui-icons/catalog';
-import { CmButton, CmField, CmIcon, CmInput, CmSection, CmTable } from '@codemonster-ru/ui-vue';
+import { CmField, CmIcon, CmInput, CmSection, CmTable } from '@codemonster-ru/ui-vue';
 import { iconCountLabel } from '../../shared/showcase-icon-catalog.js';
-import { vScrollableTable } from './scrollable-table';
 
 const systemFamilies = [
   { family: 'classic', label: 'Classic', variants: icons.cmIconVariants },
@@ -78,7 +77,7 @@ async function copyIconName(name: IconName) {
     >
       <h2 :id="id" class="showcase-component-title">{{ label }}</h2>
       <CmTable
-        v-scrollable-table="`${label} icon comparison`"
+        :scroll-region-label="`${label} icon comparison`"
         class="catalog-table"
         density="compact"
         column-dividers
@@ -115,16 +114,15 @@ async function copyIconName(name: IconName) {
         </template>
         <tr v-for="name in names" :key="name" :data-icon-name="name" :data-icon-search="searchableText.get(name)">
           <th :id="`icon-row-${name}`" class="catalog-name" scope="row">
-            <CmButton
+            <button
+              type="button"
               class="catalog-copy"
-              variant="ghost"
-              size="sm"
               :aria-label="`Copy ${name}`"
               data-copy-icon
               @click="copyIconName(name)"
             >
               {{ name }}
-            </CmButton>
+            </button>
           </th>
           <template v-for="{ family, variants } in families" :key="family">
             <td

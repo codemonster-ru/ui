@@ -1,26 +1,21 @@
 import showcasePages from '../../examples/shared/showcase-pages.json' with { type: 'json' };
 import { coreShowcaseGroups, renderShowcaseNavigation } from '../../examples/shared/showcase-navigation.mts';
-import { scopeShowcaseAttribute } from '../../examples/shared/showcase-inline.mjs';
+import { scopeShowcaseAttribute, showcaseExamplePrefix } from '../../examples/shared/showcase-inline.mjs';
 import { showcaseComponentCases, showcasePanelExamples } from '../../examples/shared/showcase-cases.mts';
-import { renderShowcasePanel } from '../../examples/shared/showcase-render.mts';
+import {
+  renderShowcaseCanonicalCase,
+  renderShowcasePanel,
+  selectShowcaseCanonicalCase,
+} from '../../examples/shared/showcase-render.mts';
 import { renderToString } from 'vue/server-renderer';
 import { createSSRApp, createStaticVNode, h } from 'vue';
-import {
-  CmBadge,
-  CmFieldset,
-  CmGrid,
-  CmIcon,
-  CmIconButton,
-  CmLink,
-  CmRadio,
-  CmSection,
-  CmSkeleton,
-} from '@codemonster-ru/ui-vue';
+import { CmBadge, CmGrid, CmIcon, CmIconButton, CmRadio, CmSection, CmSkeleton } from '@codemonster-ru/ui-vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { renderShowcaseTypography } from '../../examples/shared/showcase-typography.mts';
 import { parseFragment, serialize } from 'parse5';
+import { LayoutRecipe } from '../../examples/shared/showcase-layout-source.mts';
 import {
   initialShellLayout,
   layoutExamples,
@@ -104,23 +99,6 @@ function hideOverflowTableRows(table) {
   return pageSize;
 }
 
-function labelTableViewports(node) {
-  const label = attr(node, 'data-showcase-scroll-label');
-  if (label) {
-    const viewport = findElement(
-      node,
-      (element) => hasClass(element, 'cm-table__scroll') || hasClass(element, 'cm-data-table__scroll'),
-    );
-    viewport.attrs.push(
-      { name: 'role', value: 'region' },
-      { name: 'tabindex', value: '0' },
-      { name: 'aria-label', value: label.value },
-    );
-    node.attrs = node.attrs.filter((attribute) => attribute !== label);
-  }
-  for (const child of node.childNodes ?? []) labelTableViewports(child);
-}
-
 async function renderLayoutExample(slug, renderView) {
   const fragment = await renderView('LayoutExample', { slug });
   const shell = findElement(fragment, (node) => attr(node, 'data-preview-shell'));
@@ -159,9 +137,7 @@ export async function buildVanillaShowcase(contractsDirectory, output) {
     await writeShowcase(contractsDirectory, output, async (view, props = {}) => {
       const { default: component } = await server.ssrLoadModule(`/examples/ui-showcase/src/${view}.vue`);
       const markup = await renderMarkup(() => h(component, { staticPreview: true, ...props }), `showcase-${view}`);
-      const fragment = parseFragment(markup);
-      labelTableViewports(fragment);
-      return fragment;
+      return parseFragment(markup);
     });
   } finally {
     await server.close();
@@ -200,6 +176,12 @@ async function writeShowcase(contractsDirectory, output, renderView) {
         ),
       ]),
   );
+  const renderPublicExample = (slug) => {
+    const { id, canonicalHtml } = selectShowcaseCanonicalCase(slug, casesByComponent.get(slug));
+    const html = canonicalHtml.replace('src="/avatar.png"', 'src="./avatar.png"');
+    const content = renderOptions.staticContent(html, showcaseExamplePrefix(`canonical-${id}`));
+    return renderShowcaseCanonicalCase(slug, id, content);
+  };
   const renderExamples = async (slug, heading = 'h3', before) => {
     const staticExamples = showcasePanelExamples(slug, (component) => examples.get(component)).map((example) => {
       if (example.id !== 'data-table-expansion') return example;
@@ -208,7 +190,11 @@ async function writeShowcase(contractsDirectory, output, renderView) {
       return { ...example, props: { ...example.props, defaultExpandedRowKeys } };
     });
     const html = await renderMarkup(
-      () => renderShowcasePanel(slug, heading, staticExamples, renderOptions, before),
+      () =>
+        renderShowcasePanel(slug, heading, staticExamples, renderOptions, before, () => [
+          renderPublicExample(slug),
+          slug === 'data-table' ? renderPublicExample('column-chooser') : null,
+        ]),
       `showcase-${slug}`,
     );
     if (slug !== 'data-table') return html;
@@ -249,56 +235,65 @@ async function writeShowcase(contractsDirectory, output, renderView) {
           const shellSlugs = new Set(layoutExamples.map(({ slug }) => slug));
           const primitives = slugs.filter((slug) => !shellSlugs.has(slug) && !slug.endsWith('-area'));
           const regions = slugs.filter((slug) => slug.endsWith('-area'));
+          await mkdir(join(output, 'recipe-source'), { recursive: true });
           const shellPreviews = await Promise.all(
             layoutExamples.map(async ({ slug, title }) => {
               const content = await renderLayoutExample(slug, renderView);
               const frame = page(title, `<div data-layout-example="${slug}">${content}</div>`, 'layout-example.js', {
                 styles: [packageStylesheet, './showcase-layout-example.css'],
               });
+              await writeFile(join(output, 'recipe-source', `${slug}.html.txt`), frame);
               const controls =
                 slug === 'app-shell' || slug === 'document-layout'
                   ? await renderView('LayoutRegionControls', { slug, layout: initialShellLayout, options: [] })
                   : null;
-              return renderExamples(slug, 'h3', () => [
-                h(CmFieldset, { id: `${slug}-preview-width`, label: 'Width', class: 'layout-preview__sizes' }, () =>
-                  layoutPreviewChoices.map(({ value, label }) =>
-                    h(CmRadio, {
-                      name: `${slug}-width`,
-                      value,
-                      label,
-                      size: 'sm',
-                      modelValue: 'fit',
-                      'data-preview-width': value,
-                    }),
-                  ),
-                ),
-                controls && createStaticVNode(serialize(controls), controls.childNodes.length),
-                h(
-                  'div',
-                  {
-                    class: 'layout-preview__viewport',
-                    role: 'region',
-                    'aria-label': `${title} preview viewport`,
-                    tabindex: 0,
-                  },
-                  [
-                    h('iframe', {
-                      class: 'layout-preview__frame',
-                      title: `${title} preview`,
-                      loading: slug === 'admin-shell' ? 'eager' : 'lazy',
-                      'data-fit': '',
-                      'data-shell-preview-layout': controls ? initialShellLayout : undefined,
-                      'data-shell-preview-options': controls ? '' : undefined,
-                      srcdoc: frame,
-                    }),
+              return renderExamples(slug, 'h3', () =>
+                h(LayoutRecipe, { slug, adapter: 'vanilla' }, () => [
+                  h('fieldset', { id: `${slug}-preview-width`, class: 'layout-preview__sizes' }, [
+                    h('legend', 'Width'),
                     h(
                       'div',
-                      { class: 'layout-preview__placeholder', role: 'status', 'aria-label': 'Loading preview' },
-                      [h(CmSkeleton)],
+                      { class: 'layout-preview__width-options' },
+                      layoutPreviewChoices.map(({ value, label }) =>
+                        h(CmRadio, {
+                          name: `${slug}-width`,
+                          value,
+                          label,
+                          size: 'sm',
+                          modelValue: 'fit',
+                          'data-preview-width': value,
+                        }),
+                      ),
                     ),
-                  ],
-                ),
-              ]);
+                  ]),
+                  controls && createStaticVNode(serialize(controls), controls.childNodes.length),
+                  h(
+                    'div',
+                    {
+                      class: 'layout-preview__viewport',
+                      role: 'region',
+                      'aria-label': `${title} preview viewport`,
+                      tabindex: 0,
+                    },
+                    [
+                      h('iframe', {
+                        class: 'layout-preview__frame',
+                        title: `${title} preview`,
+                        loading: slug === 'admin-shell' ? 'eager' : 'lazy',
+                        'data-fit': '',
+                        'data-shell-preview-layout': controls ? initialShellLayout : undefined,
+                        'data-shell-preview-options': controls ? '' : undefined,
+                        srcdoc: frame,
+                      }),
+                      h(
+                        'div',
+                        { class: 'layout-preview__placeholder', role: 'status', 'aria-label': 'Loading preview' },
+                        [h(CmSkeleton)],
+                      ),
+                    ],
+                  ),
+                ]),
+              );
             }),
           );
           const [shellGroup, primitiveGroup, regionGroup] = await Promise.all([
@@ -312,7 +307,10 @@ async function writeShowcase(contractsDirectory, output, renderView) {
           ]);
           return [id, `<div class="layout-guide">${shellGroup}${primitiveGroup}${regionGroup}</div>`];
         }
-        if (id === 'icons') return [id, serialize(await renderView('IconsShowcase', { staticPreview: undefined }))];
+        if (id === 'icons') {
+          const gallery = serialize(await renderView('IconsShowcase', { staticPreview: undefined }));
+          return [id, gallery + (await renderMarkup(() => renderPublicExample('icon')))];
+        }
         const typeSamples = id === 'actions' ? typography : '';
         const samples = await Promise.all(slugs.map((slug) => renderExamples(slug)));
         if (id === 'modals') samples.push(serialize(await renderView('ConfirmDialogExamples')));
@@ -332,10 +330,10 @@ async function writeShowcase(contractsDirectory, output, renderView) {
     const { label } = showcasePages.find(({ id }) => id === current);
     const content = await renderMarkup(
       () => [
-        h(CmLink, { class: 'showcase-skip', href: `${path}#showcase-main` }, () => 'Skip to content'),
+        h('a', { class: 'showcase-skip', href: `${path}#showcase-main` }, 'Skip to content'),
         h('header', { class: 'showcase-topbar' }, [
           h('div', { class: 'showcase-header' }, [
-            h(CmLink, { class: 'showcase-brand', href: './' }, () => ['CodeMonster UI ', h(CmBadge, () => 'Vanilla')]),
+            h('a', { class: 'showcase-brand', href: './' }, ['CodeMonster UI ', h(CmBadge, () => 'Vanilla')]),
             h('div', { class: 'showcase-menu' }, [renderShowcaseNavigation(current, path.slice(1), '.')]),
             h(
               CmIconButton,

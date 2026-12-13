@@ -15,9 +15,7 @@ import {
   type VNodeChild,
 } from 'vue';
 
-import '@codemonster-ru/ui-tokens/tokens.css';
-import '@codemonster-ru/ui-css/fonts.css';
-import '@codemonster-ru/ui-css/styles.css';
+import './public-styles';
 import './fixture.css';
 import baselineManifest from '../../../contracts/cross-platform-visual-baselines.json';
 
@@ -69,6 +67,9 @@ if (!component && platform === 'vue') throw new Error(`Vue adapter ${componentNa
 
 function resolveVueProps(): Record<string, unknown> {
   const props = { ...componentCase.props };
+  if (parameters.get('comparison') === 'true' && ['command-palette', 'dialog', 'drawer'].includes(componentSlug)) {
+    props.disableTeleport = true;
+  }
   if (datePickerLocale) props.locale = datePickerLocale;
   if (['input', 'select', 'date-picker', 'tabs', 'textarea'].includes(componentSlug) && Object.hasOwn(props, 'value')) {
     props.modelValue = props.value;
@@ -104,6 +105,7 @@ function staticSlot(contents: string, needsElementVNode: boolean): () => VNodeCh
 }
 
 document.documentElement.dataset.cmTheme = theme ?? 'light';
+if (parameters.get('dir') === 'rtl') document.documentElement.dir = 'rtl';
 if (datePickerLocale) document.documentElement.lang = datePickerLocale;
 root.dataset.visualCase = caseId;
 const behavior = parameters.get('behavior') === 'true';
@@ -171,7 +173,13 @@ if (platform === 'vue') {
       };
     }
   }
-  const app = createApp({ render: () => h(component!, props, slots) });
+  const render = () => h(component!, props, slots);
+  const app = createApp({
+    render: () =>
+      parameters.get('theme-provider') === 'true'
+        ? h(UiVue.CmThemeProvider, { defaultTheme: theme === 'dark' ? 'dark' : 'light' }, { default: render })
+        : render(),
+  });
   if (caseId === 'nav-menu-routes') {
     app.component(
       'RouterLink',
@@ -194,9 +202,11 @@ if (platform === 'vue') {
   await nextTick();
   root.dataset.visualRenderer = 'vue-mounted';
 } else {
-  const response = await fetch(`/__visual/vanilla/${encodeURIComponent(caseId)}`);
-  if (!response.ok) throw new Error(`Vanilla fixture endpoint returned ${response.status} for ${caseId}.`);
-  root.innerHTML = await response.text();
+  if (!root.firstElementChild) {
+    const response = await fetch(`/__visual/vanilla/${encodeURIComponent(caseId)}`);
+    if (!response.ok) throw new Error(`Vanilla fixture endpoint returned ${response.status} for ${caseId}.`);
+    root.innerHTML = await response.text();
+  }
   if (datePickerLocale) root.querySelector('.cm-date-picker')?.setAttribute('data-cm-locale', datePickerLocale);
   const runtimeUrl = '/__visual/vanilla-runtime.js';
   const { createRuntime } = await import(/* @vite-ignore */ runtimeUrl);

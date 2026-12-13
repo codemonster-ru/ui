@@ -2,13 +2,14 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { historicalComponentEntries } from '../build/historical-component-entries.mjs';
 import { codeMonsterUiNodeEngine } from './code-monster-ui-package-catalog.mjs';
 import { discoverCodeMonsterUiWorkspaces } from './code-monster-ui-workspaces.mjs';
+import { packCodeMonsterUiWorkspace } from './pack-code-monster-ui-workspace.mjs';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const supportedManagers = new Set(['npm', 'pnpm', 'yarn']);
@@ -374,20 +375,12 @@ try {
   const tarballs = new Map();
 
   for (const workspace of workspaces) {
-    const packageDirectory = dirname(workspace.manifestPath);
-    const manifest = JSON.parse(readFileSync(workspace.manifestPath, 'utf8'));
-    if (!existsSync(join(packageDirectory, 'dist'))) {
-      throw new Error(`${workspace.name} has no dist directory. Run npm run build first.`);
-    }
-    const output = run(
-      'npm',
-      ['pack', '--json', '--silent', '--ignore-scripts', '--pack-destination', tarballDirectory],
-      { cwd: packageDirectory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-    const [metadata] = JSON.parse(output.match(/\[\s*\{[\s\S]*\}\s*\]\s*$/u)?.[0] ?? '[]');
-    assert.equal(metadata?.name, workspace.name);
-    assert.equal(metadata?.version, manifest.version);
-    tarballs.set(workspace.name, join(tarballDirectory, metadata.filename));
+    const packed = packCodeMonsterUiWorkspace(workspace, tarballDirectory, {
+      ...process.env,
+      npm_config_cache: npmCacheDirectory,
+    });
+    console.log(`[ui-packed-consumer] Packed ${packed.filename}.`);
+    tarballs.set(workspace.name, packed.path);
   }
 
   writeConsumer(tarballs);

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "table-scroll-region",
+  "description": "A native table with an opt-in keyboard-focusable scroll viewport.",
+  "props": { "caption": "Invoices", "scrollRegionLabel": "Invoice columns" },
+  "slots": {
+    "header": "<tr><th scope=\"col\">Number</th><th scope=\"col\">Total</th></tr>",
+    "default": "<tr><th scope=\"row\">INV-42</th><td>$120</td></tr>"
+  }
+}

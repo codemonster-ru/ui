@@ -1,8 +1,10 @@
+import { renderToString } from '@vue/server-renderer';
 import { mount } from '@vue/test-utils';
-import { h, nextTick } from 'vue';
-import { describe, expect, it } from 'vitest';
+import { createSSRApp, h, nextTick, ref } from 'vue';
+import { describe, expect, it, vi } from 'vitest';
 
 import CmDataTable from './data-table/CmDataTable.vue';
+import VfDataTable from './data-table/VfDataTable.vue';
 import type { CmDataTableCellValue, CmDataTableColumn, CmDataTableRow } from './data-table/data-table.types';
 import CmTable from './table/CmTable.vue';
 import { expectCmWarning } from '../internal/expect-warning';
@@ -128,6 +130,53 @@ describe('Vue data table components', () => {
     expect(wrapper.classes()).toEqual(['cm-table-wrap', 'consumer']);
     expect(wrapper.get('table').classes()).toEqual(['cm-table', 'cm-table--compact', 'cm-table--striped']);
     expect(wrapper.attributes('aria-label')).toBe('Invoices');
+  });
+
+  it('preserves named table scroll viewports through hydration and removes their attributes for a blank label', async () => {
+    const label = ref('  Invoice "columns" & totals  ');
+    const view = () =>
+      h('main', [
+        h(CmTable, { scrollRegionLabel: label.value, 'aria-label': 'Invoice example' }),
+        h(CmDataTable, { id: 'current', columns, scrollRegionLabel: label.value }),
+        h(VfDataTable, { id: 'historical', columns, scrollRegionLabel: label.value }),
+      ]);
+    const app = createSSRApp(view);
+    const host = document.createElement('div');
+    host.innerHTML = await renderToString(app);
+    const selector = '.cm-table__scroll, .cm-data-table__scroll';
+    const viewports = Array.from(host.querySelectorAll(selector));
+    expect(viewports).toHaveLength(3);
+    for (const viewport of viewports) {
+      expect(viewport.getAttribute('role')).toBe('region');
+      expect(viewport.getAttribute('tabindex')).toBe('0');
+      expect(viewport.getAttribute('aria-label')).toBe('Invoice "columns" & totals');
+      expect(viewport.firstElementChild?.tagName).toBe('TABLE');
+    }
+    expect(host.querySelector('.cm-table-wrap')?.getAttribute('aria-label')).toBe('Invoice example');
+
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      app.mount(host);
+      await nextTick();
+      expect(warning).not.toHaveBeenCalled();
+      const hydratedViewports = Array.from(host.querySelectorAll(selector));
+      expect(hydratedViewports).toHaveLength(viewports.length);
+      hydratedViewports.forEach((viewport, index) => {
+        expect(viewport).toBe(viewports[index]);
+        expect(viewport.getAttribute('aria-label')).toBe('Invoice "columns" & totals');
+      });
+
+      label.value = '   ';
+      await nextTick();
+      for (const viewport of viewports) {
+        expect(viewport.hasAttribute('role')).toBe(false);
+        expect(viewport.hasAttribute('tabindex')).toBe(false);
+        expect(viewport.hasAttribute('aria-label')).toBe(false);
+      }
+    } finally {
+      app.unmount();
+      warning.mockRestore();
+    }
   });
 
   it('cycles DataTable sort without reordering application-owned rows', async () => {

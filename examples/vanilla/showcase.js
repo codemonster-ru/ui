@@ -4,19 +4,36 @@ import { createRuntime } from './runtime.js';
 import { fillContrastTable } from './showcase-reference.js';
 import { copyIcon, filterIcons } from './showcase-icon-catalog.js';
 import { revealShowcaseLink } from './showcase-navigation.js';
-import { handleShowcaseDemoClick, isShowcaseValueValid, selectShowcaseNavItem } from './showcase-inline.mjs';
+import {
+  handleShowcaseDemoClick,
+  isShowcaseValueValid,
+  mountShowcasePaginationAnnouncement,
+  selectShowcaseNavItem,
+} from './showcase-inline.mjs';
 
 document.getElementById('showcase-navigation')?.addEventListener('focusin', revealShowcaseLink);
 
 const catalog = document.querySelector('.showcase-catalog');
 catalog.addEventListener('click', (event) => {
+  const canonicalLauncher = event.target.closest('[data-showcase-canonical-open]');
+  if (canonicalLauncher) {
+    const dialog = canonicalLauncher.parentElement.querySelector('dialog[data-cm-controller]');
+    if (dialog) {
+      canonicalLauncher.focus({ preventScroll: true });
+      dialog.dispatchEvent(new CustomEvent(`cm:${dialog.dataset.cmController}-open-request`));
+    }
+    return;
+  }
   const launcher = event.target.closest('[data-showcase-open]');
   const target = launcher?.dataset.showcaseOpen;
   const demo = target ? document.getElementById(target) : event.target.closest('.showcase-demo');
   if (!demo) return;
   if (launcher) {
-    const dialog = demo.querySelector('dialog');
-    dialog.dispatchEvent(new CustomEvent(`cm:${dialog.dataset.cmController}-open-request`));
+    const dialog = demo.querySelector('dialog[data-cm-controller]');
+    if (dialog) {
+      launcher.focus({ preventScroll: true });
+      dialog.dispatchEvent(new CustomEvent(`cm:${dialog.dataset.cmController}-open-request`));
+    }
   }
   selectShowcaseNavItem(event.target.closest('[data-cm-nav-menu-value]'));
   handleShowcaseDemoClick(demo, event);
@@ -110,7 +127,7 @@ if (confirmationExamples) {
     const requestClose = () => dialog.dispatchEvent(new CustomEvent('cm:dialog-close-request'));
     const report = (result) => {
       status.textContent = `${launcher.textContent.trim()} · ${result}`;
-      status.style.removeProperty('display');
+      status.hidden = false;
     };
     let confirming = false;
 
@@ -138,8 +155,8 @@ if (confirmationExamples) {
       const setLoading = (loading) => {
         dialog.dataset.cmDialogDismissible = String(!loading);
         cancel.disabled = confirm.disabled = close.disabled = loading;
-        close.style.display = loading ? 'none' : '';
-        finish.style.display = loading ? '' : 'none';
+        close.hidden = loading;
+        finish.hidden = !loading;
         surface.toggleAttribute('data-autofocus', loading);
         cancel.toggleAttribute('data-autofocus', !loading);
         if (loading) {
@@ -161,6 +178,8 @@ if (confirmationExamples) {
 
 const paginatedTable = catalog.querySelector('[data-showcase-client-pagination]');
 if (paginatedTable) {
+  const demo = paginatedTable.closest('[data-showcase-example]');
+  if (demo) mountShowcasePaginationAnnouncement(demo);
   const rows = [...paginatedTable.querySelectorAll('[data-cm-data-table-row]')];
   const updatePage = () => {
     const size = Number(paginatedTable.dataset.cmDataTablePageSize);

@@ -21,7 +21,10 @@ export function connectConfirmDialog(document, archiveDraft) {
     confirm.querySelector('.cm-button__label').textContent = value ? 'Archiving…' : 'Archive';
   }
 
-  opener.addEventListener('click', () => request('open'));
+  opener.addEventListener('click', () => {
+    opener.focus({ preventScroll: true });
+    request('open');
+  });
   cancel.addEventListener('click', () => {
     if (!busy) request('close');
   });

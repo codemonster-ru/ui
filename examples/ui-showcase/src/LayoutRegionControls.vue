@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showcaseWrappingLabelStyle } from '../../shared/showcase-inline.mjs';
 import { computed } from 'vue';
 import { CmInline, CmStack, CmSwitch, CmTabs } from '@codemonster-ru/ui-vue';
 import { regionControls, shellTabs, type ShellLayout } from '../../shared/showcase-layout-data.mts';
@@ -37,10 +38,11 @@ function setOption(key: string, checked: boolean) {
       >
         <CmSwitch
           :model-value="options.includes(key)"
-          :label="label"
           :data-region-control="key"
           @update:model-value="setOption(key, $event)"
-        />
+        >
+          <span data-showcase-application-content="label" :style="showcaseWrappingLabelStyle">{{ label }}</span>
+        </CmSwitch>
       </span>
     </CmInline>
   </CmStack>

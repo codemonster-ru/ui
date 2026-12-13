@@ -1,5 +1,5 @@
 export function mountLayoutRecipes(root: HTMLElement): () => void;
-export function revealLayoutPreview(content: Element | null): Promise<void>;
+export function revealLayoutPreview(content: Element | null, containScroll?: boolean): Promise<void>;
 export function enableAuthPreview(form: HTMLFormElement | null): void;
 export function fitShellPreviewForLayout(
   frame: HTMLIFrameElement,
@@ -10,4 +10,5 @@ export function followShellPreview(
   slug: 'app-shell' | 'document-layout',
   update: (layout: string, options: string[]) => void,
 ): void;
+export function scrollWarehouseWithArrows(event: KeyboardEvent): void;
 export function mountWarehousePagination(root: HTMLElement): void;
