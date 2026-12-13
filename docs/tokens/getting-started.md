@@ -85,7 +85,8 @@ Use the spacing scale for gaps and padding, for example `--cm-space-2` (0.5rem),
 `--cm-space-4` (1rem), and `--cm-space-6` (1.5rem). Use component size props or classes
 when aligning mixed controls. The shared small, medium, and large height tokens are
 `1.75rem`, `2rem`, and `2.5rem`. The CSS preset sets medium to `2.25rem` at viewport widths
-up to 680 CSS px or when the primary pointer is coarse. Let text wrap and controls grow as needed.
+up to 680 CSS px or when any available pointer is coarse. This includes a touchscreen on a device
+with a mouse or trackpad. Let text wrap and controls grow as needed.
 
 At a 16 px root, the surface, control, tight control, and overlay radii are 10, 8, 6, and 14 px.
 Use `--cm-radius-surface`, `--cm-radius-control`, `--cm-radius-control-tight`, and

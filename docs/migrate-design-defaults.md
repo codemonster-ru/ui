@@ -17,12 +17,14 @@ its minimum.
 
 | Role                                                | Previous default                         | New default                                                                              |
 | --------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Medium control minimum                              | 36 px                                    | 32 px by default, 36 px at widths up to 680 CSS px or when the primary pointer is coarse |
+| Medium control minimum                              | 36 px                                    | 32 px by default, 36 px at widths up to 680 CSS px or when a coarse pointer is available |
 | Medium Button text                                  | 16 px                                    | 14 px. A regular medium Input uses 16 px                                                 |
 | Body text role                                      | 16 px                                    | 15 px                                                                                    |
 | Surface, control, tight control, and overlay radius | 12, 10, 8, and 14 px                     | 10, 8, 6, and 14 px                                                                      |
 | Shared keyboard outline                             | 1 px                                     | 2 px with a 2 px offset                                                                  |
 | Surface and overlay elevation                       | Subtle surface shadow and overlay shadow | Flat ordinary surfaces and a theme-specific overlay shadow                               |
+
+The larger target also applies to a touchscreen on a device whose primary pointer is a mouse or trackpad.
 
 Review control alignment, row and toolbar heights, sticky offsets, and clipping around focusable
 elements. Replace fixed dimensions measured against the old defaults with sizing tokens or flexible

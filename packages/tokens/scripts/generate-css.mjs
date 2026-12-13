@@ -50,7 +50,7 @@ ${darkDeclarations.replace(/^/gmu, '  ')}
 ${darkDeclarations}
 }
 
-@media (max-width: 680px), (pointer: coarse) {
+@media (max-width: 680px), (any-pointer: coarse) {
   :root,
   [data-cm-theme='light'] {
 ${responsiveControlDeclarations.replace(/^/gmu, '  ')}

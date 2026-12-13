@@ -435,8 +435,8 @@ try {
   );
   assert.match(
     historicalCss,
-    /@media\s*\(max-width:\s*680px\),\s*\(pointer:\s*coarse\)\s*\{\s*:root\s*,\s*\[data-cm-theme=(?:light|'light'|"light")\]\s*\{\s*--cm-control-height-md:\s*2\.25rem;?\s*\}/u,
-    'Narrow and coarse-pointer consumers must receive the larger medium control height.',
+    /@media\s*\(max-width:\s*680px\),\s*\(any-pointer:\s*coarse\)\s*\{\s*:root\s*,\s*\[data-cm-theme=(?:light|'light'|"light")\]\s*\{\s*--cm-control-height-md:\s*2\.25rem;?\s*\}/u,
+    'Narrow screens and devices with any coarse pointer must receive the larger medium control height.',
   );
   assert.doesNotMatch(historicalCss, /\.cm-command-palette/u);
   const aliasAssets = readdirSync(join(consumerDirectory, 'dist-aliases/assets'));

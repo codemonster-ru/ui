@@ -26,7 +26,7 @@ function parseDeclarations(source) {
  * Declarations may repeat across contexts. Each context must have unique declarations.
  */
 function themeBlocks(source) {
-  const [themes, responsive] = source.split('\n\n@media (max-width: 680px), (pointer: coarse) {');
+  const [themes, responsive] = source.split('\n\n@media (max-width: 680px), (any-pointer: coarse) {');
   const [light, rest] = themes.split('\n\n@media (prefers-color-scheme: dark) {');
   const [system, explicit] = rest.split("\n\n[data-cm-theme='dark'] {");
   return { explicit, light, system, responsive };
@@ -51,7 +51,7 @@ test('resolves the system preference in CSS and lets an explicit choice override
   assert.ok(css.lastIndexOf("[data-cm-theme='dark'] {") > css.indexOf('@media (prefers-color-scheme: dark)'));
 });
 
-test('uses the shared medium control height at narrow widths or with a coarse pointer', () => {
+test('uses the larger medium control height at narrow widths or when any pointer is coarse', () => {
   const { light, explicit, system, responsive } = themeBlocks(css);
 
   assert.equal(parseDeclarations(light)['--cm-control-height-md'], '2rem');
