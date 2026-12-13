@@ -28,5 +28,10 @@ export const contrastRows = [
   ['Border / surface', 'border-interactive', 'background-surface'],
   ['Focus / surface', 'focus-ring', 'background-surface'],
   ['Primary button', 'interactive-primary-foreground', 'interactive-primary-background'],
+  ['Primary button hover', 'interactive-primary-foreground', 'interactive-primary-hover-background'],
+  ['Primary button active', 'interactive-primary-foreground', 'interactive-primary-active-background'],
+  ['Accent link', 'text-link', 'background-canvas'],
+  ['Accent link hover', 'text-link-hover', 'background-canvas'],
+  ['Accent link active', 'text-link-active', 'background-canvas'],
   ['Selected active', 'selected-foreground', 'background-surface-selected-active'],
 ] as const;

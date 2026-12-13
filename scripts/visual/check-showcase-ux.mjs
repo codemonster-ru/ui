@@ -2443,6 +2443,8 @@ async function checkColors(page, adapter) {
   );
   assert.equal(new Set(canvases).size, 2, `${adapter}: light and dark use different canvas colors`);
   for (const theme of await themes.all()) {
+    const link = theme.getByRole('link', { name: 'View ratios', exact: true });
+    assert.equal(await link.getAttribute('href'), '#contrast-matrix');
     const selected = await theme
       .locator('.color-system__selected rect')
       .evaluateAll((samples) => samples.map((sample) => getComputedStyle(sample).fill));
@@ -2451,7 +2453,7 @@ async function checkColors(page, adapter) {
 
   const ratios = page.locator('[data-contrast-foreground]');
   await ratios.first().filter({ hasText: /:1$/u }).waitFor();
-  assert.equal(await ratios.count(), 12);
+  assert.equal(await ratios.count(), 22);
   assert((await ratios.allTextContents()).every((ratio) => /^\d+\.\d{2}:1$/u.test(ratio)));
 }
 

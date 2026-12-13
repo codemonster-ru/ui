@@ -65,7 +65,7 @@ const layoutRecipes = {
   'setup-layout': '.cm-setup-layout [data-preview-next]',
 };
 const painted = new Set(['input', 'button', 'badge']);
-const colorComponents = '.color-system__theme :is(.cm-button, .cm-input, .cm-alert, .cm-badge)';
+const colorComponents = '.color-system__theme :is(.cm-button, .cm-input, .cm-alert, .cm-badge, .cm-link)';
 const iconComponents = '[data-icon-name] .cm-icon';
 
 const interactionCases = [

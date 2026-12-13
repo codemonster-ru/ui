@@ -8,6 +8,7 @@ import {
   CmIcon,
   CmInline,
   CmInput,
+  CmLink,
   CmSection,
   CmStack,
   CmTable,
@@ -110,6 +111,7 @@ onMounted(() => {
           <CmInline>
             <CmButton>Primary</CmButton>
             <CmButton variant="secondary">Secondary</CmButton>
+            <CmLink href="#contrast-matrix" underline="always">View ratios</CmLink>
           </CmInline>
 
           <CmGrid class="color-system__samples">
@@ -151,7 +153,7 @@ onMounted(() => {
     </CmSection>
 
     <CmSection ref="table" surface class="showcase-group" aria-labelledby="contrast-matrix">
-      <h2 id="contrast-matrix" class="showcase-component-title cm-mb-4">Contrast</h2>
+      <h2 id="contrast-matrix" class="showcase-component-title cm-mb-4" tabindex="-1">Contrast</h2>
 
       <CmTable scroll-region-label="Contrast ratios" density="compact">
         <template #header>
