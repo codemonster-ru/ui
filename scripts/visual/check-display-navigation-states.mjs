@@ -236,7 +236,7 @@ async function checkFocusStates(page, platform, theme, cases) {
     const focused = await readFocusPaint(target);
     assert.deepEqual(readNonFocusPaint(focused), readNonFocusPaint(rest), `${label} retains its rest styling on focus`);
     const { style, color, width, offset } = focused.outline;
-    assert.deepEqual({ style, width, offset }, { style: 'solid', width: '1px', offset: inset ? '-1px' : '2px' }, label);
+    assert.deepEqual({ style, width, offset }, { style: 'solid', width: '2px', offset: inset ? '-2px' : '2px' }, label);
     if (!inverseTopbar || status || forcedColors) {
       assert.equal(color, focusColor, `${label} uses the expected focus color`);
     }

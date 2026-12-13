@@ -275,7 +275,7 @@ async function checkFormFocus(page, platform, theme, caseTest) {
         const { border, borderWidth, outline, colors, shadow } = await readPaint();
         assert.deepEqual(
           outline,
-          { style: 'solid', width: '1px', offset: '2px', color: focusColor },
+          { style: 'solid', width: '2px', offset: '2px', color: focusColor },
           `${label} ${interaction}`,
         );
         assert.equal(border, unfocused.border, `${label} keeps its border color ${interaction}`);
@@ -470,7 +470,7 @@ test(`packaged form and navigation states in ${browserName}`, async (t) => {
         await page.mouse.move(0, 0);
         const selectOutline = await readSelectOutline();
         assert.equal(selectOutline.outlineStyle, 'solid');
-        assert.equal(selectOutline.outlineWidth, '1px');
+        assert.equal(selectOutline.outlineWidth, '2px');
         assert.equal(selectOutline.outlineOffset, '2px');
         assert.equal(selectOutline.borderTopColor, selectRest.borderTopColor, 'opening preserves the Select border');
         assert.equal(selectOutline.backgroundColor, selectRest.backgroundColor, 'opening preserves the Select fill');
@@ -537,7 +537,7 @@ test(`packaged form and navigation states in ${browserName}`, async (t) => {
         await page.mouse.move(0, 0);
         const expanded = await readTrigger();
         assert.equal(expanded.outline, 'solid', 'the open field keeps its outline after the pointer leaves');
-        assert.equal(expanded.width, '1px');
+        assert.equal(expanded.width, '2px');
         assert.equal(expanded.offset, '2px');
         assert.equal(expanded.border, neutralTrigger.border, 'opening preserves the DatePicker border');
         assert.equal(expanded.fill, neutralTrigger.fill, 'opening preserves the DatePicker fill');
@@ -616,8 +616,8 @@ test(`packaged form and navigation states in ${browserName}`, async (t) => {
             });
             assert.deepEqual(
               outline,
-              { style: 'solid', width: 1, color: canvasText },
-              `${paintSelector} has a 1px CanvasText outline`,
+              { style: 'solid', width: 2, color: canvasText },
+              `${paintSelector} has a 2px CanvasText outline`,
             );
             const [contrast] = await readContrasts(page, [
               [paintSelector, 'outlineColor', '#visual-root', 'backgroundColor'],

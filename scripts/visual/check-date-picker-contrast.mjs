@@ -146,7 +146,7 @@ test(`packaged DatePicker contrast in ${browserName}`, async (t) => {
         assert(focusedSelection.focusVisible, 'keyboard opening focuses the selected date visibly');
         assert.deepEqual(
           focusedSelection.outline,
-          { color: focusColor, style: 'solid', width: '1px', offset: '-1px' },
+          { color: focusColor, style: 'solid', width: '2px', offset: '-2px' },
           'the selected date draws the shared focus outline inside its edge',
         );
         assertContrast(focusedSelection, 'text', 4.5, 'focused selected date text');
