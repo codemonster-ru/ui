@@ -3,12 +3,14 @@
 .cm-button {
   --cm-button-spinner-duration: 1.4s;
 
+  max-inline-size: 100%;
   background: var(--cm-color-interactive-primary-background);
   color: var(--cm-color-interactive-primary-foreground);
+  overflow-wrap: anywhere;
   text-align: center;
   text-decoration: none;
   user-select: none;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .cm-button--block {
