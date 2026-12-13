@@ -103,7 +103,7 @@ export const cmSemanticDarkColorTokens: CmSemanticColorTokens = Object.freeze({
   colorBackgroundSurface: 'color-mix(in srgb, var(--cm-palette-neutral-800) 59%, var(--cm-palette-neutral-900))',
   colorBackgroundSurfaceSubtle: 'var(--cm-palette-neutral-750)',
   colorBackgroundSurfaceElevated: 'var(--cm-palette-neutral-700)',
-  colorBackgroundSurfaceHover: 'var(--cm-palette-neutral-700)',
+  colorBackgroundSurfaceHover: 'color-mix(in srgb, var(--cm-palette-neutral-700) 50%, var(--cm-palette-neutral-600))',
   colorBackgroundSurfaceActive: 'var(--cm-palette-neutral-600)',
   colorBackgroundSurfaceSelected: 'var(--cm-palette-primary-800)',
   colorBackgroundSurfaceSelectedHover:
