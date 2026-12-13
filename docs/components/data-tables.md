@@ -290,8 +290,9 @@ Keep server-paged tables in manual mode. Without JavaScript, the authored row or
   executable accessors, unknown cell keys, duplicate identifiers, and non-finite numbers.
 - Supply rich cell and header content as trusted Vue slots or authored Vanilla markup. The
   Vanilla table controller leaves expanded content and its state to the application.
-- Multi-sort query semantics and interactive column pinning, resizing, and reordering remain
-  application-owned policy. `visibleColumnKeys` covers the stable shared visibility/order state.
+- The shared DataTable supports logical column pinning and opt-in resizing. Applications decide
+  which columns are pinned and how to persist widths and visibility. `visibleColumnKeys` sets the
+  shared visibility and order. Interactive reordering and multi-sort are VueForge compatibility features.
 - Vanilla templates can render skeleton rows with `.cm-skeleton` markup and a loading status
   announcement. The standard portable loading state uses a visible status row.
 - Do not initialize shared runtime over Vue-owned DataTable markup.

@@ -16,11 +16,11 @@ An optional non-empty `visibleColumnKeys` collection of unique keys selects and 
 columns. Every key must identify a declared column; row cells remain validated against the complete
 column collection.
 
-Applications format dates, numbers, status labels, and links before or around this baseline. The
-shared data API deliberately excludes arbitrary HTML cells, client-side query execution, multi-sort,
-interactive column reordering, pinning, and resizing. Rich row content belongs in an
-application-owned `Table` composition; advanced query, layout, and persistence policy remains with
-the application rather than crossing the scalar boundary through callbacks or framework-only slots.
+Applications format dates, numbers, status labels, and links before or around this baseline.
+The shared API includes logical column pinning and opt-in resizing. Applications own remote queries
+and persistence of column state. DataTable supports local single-column sorting. Multi-sort and
+interactive reordering are VueForge compatibility features. Use trusted adapter composition, such as
+a Vue slot or authored HTML, when cells or headers require richer content.
 
 ## Structure and states
 
