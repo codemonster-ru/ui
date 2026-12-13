@@ -4,7 +4,12 @@ import { createRuntime } from './runtime.js';
 import { fillContrastTable } from './showcase-reference.js';
 import { copyIcon, filterIcons } from './showcase-icon-catalog.js';
 import { revealShowcaseLink } from './showcase-navigation.js';
-import { handleShowcaseDemoClick, isShowcaseValueValid, selectShowcaseNavItem } from './showcase-inline.mjs';
+import {
+  handleShowcaseDemoClick,
+  isShowcaseValueValid,
+  mountShowcasePaginationAnnouncement,
+  selectShowcaseNavItem,
+} from './showcase-inline.mjs';
 
 document.getElementById('showcase-navigation')?.addEventListener('focusin', revealShowcaseLink);
 
@@ -173,6 +178,8 @@ if (confirmationExamples) {
 
 const paginatedTable = catalog.querySelector('[data-showcase-client-pagination]');
 if (paginatedTable) {
+  const demo = paginatedTable.closest('[data-showcase-example]');
+  if (demo) mountShowcasePaginationAnnouncement(demo);
   const rows = [...paginatedTable.querySelectorAll('[data-cm-data-table-row]')];
   const updatePage = () => {
     const size = Number(paginatedTable.dataset.cmDataTablePageSize);

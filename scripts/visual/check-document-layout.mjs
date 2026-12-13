@@ -67,7 +67,31 @@ export async function checkDocumentLayoutWheel(page, frame, frameDocument, label
     await scrollTo(frameDocument, 0);
     await scrollTo(page, outerStart);
   }
-  return { scrollsPreview: true, scrollsPage: true, containedEdges: checksEdges ? ['top', 'bottom'] : [] };
+  const viewport = frame.locator('..');
+  const focusedFrame = frame.locator('xpath=self::iframe[@data-preview-document-focus]');
+  await viewport.focus();
+  await page.keyboard.press('Tab');
+  await focusedFrame.waitFor({ state: 'attached' });
+  assert(
+    await frame.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return (
+        element === document.activeElement &&
+        style.outlineStyle === 'solid' &&
+        Number.parseFloat(style.outlineWidth) > 0 &&
+        Number.parseFloat(style.outlineOffset) < 0
+      );
+    }),
+    `${label}: static frame has a visible inset keyboard focus indicator`,
+  );
+  await page.keyboard.press('Tab');
+  await focusedFrame.waitFor({ state: 'detached' });
+  return {
+    scrollsPreview: true,
+    scrollsPage: true,
+    containedEdges: checksEdges ? ['top', 'bottom'] : [],
+    documentFocusIndicator: true,
+  };
 }
 
 export async function checkDocumentLayout(page, base, adapter, theme) {

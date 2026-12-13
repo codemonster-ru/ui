@@ -20,6 +20,53 @@ export function mountLayoutRecipes(root) {
   return () => window.removeEventListener('resize', resize);
 }
 
+/** @param {Element} frame */
+function reflectPreviewDocumentFocus(frame) {
+  const attribute = 'data-preview-document-focus';
+  let keyboardFocus = true;
+  const update = () => {
+    frame.toggleAttribute(
+      attribute,
+      keyboardFocus &&
+        frame.ownerDocument.activeElement === frame &&
+        document.hasFocus() &&
+        document.activeElement === document.body,
+    );
+  };
+  const clear = () => frame.removeAttribute(attribute);
+
+  // Focus in a child document's body does not match :focus on the iframe.
+  window.addEventListener('focus', update, true);
+  window.addEventListener(
+    'blur',
+    (event) => {
+      if (event.target !== window) return;
+      keyboardFocus = true;
+      clear();
+    },
+    true,
+  );
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      keyboardFocus = false;
+      clear();
+    },
+    true,
+  );
+  window.addEventListener(
+    'keydown',
+    () => {
+      keyboardFocus = true;
+      update();
+    },
+    true,
+  );
+  window.addEventListener('pagehide', clear);
+  window.addEventListener('pageshow', update);
+  update();
+}
+
 /** @param {Element | null} content
  * @param {boolean} [containScroll]
  */
@@ -89,6 +136,7 @@ export async function revealLayoutPreview(content, containScroll = false) {
       frame.removeAttribute('tabindex');
       frame.removeAttribute('aria-hidden');
     }
+    reflectPreviewDocumentFocus(frame);
   }
   frame.setAttribute('data-preview-ready', '');
 }

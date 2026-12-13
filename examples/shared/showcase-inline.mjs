@@ -82,6 +82,46 @@ export function handleShowcaseDemoClick(demo, event) {
   }
 }
 
+export function mountShowcasePaginationAnnouncement(demo) {
+  const rows = demo.querySelector('.cm-data-table__pagination-summary');
+  const page = demo.querySelector('.cm-data-table__page-summary');
+  if (!rows || !page) return;
+
+  // The populated summaries can be announced again when Safari exits a dialog.
+  for (const summary of [rows, page]) summary.setAttribute('aria-live', 'off');
+
+  const document = demo.ownerDocument;
+  const status = document.createElement('span');
+  status.className = 'showcase-pagination-announcement';
+  status.setAttribute('data-showcase-pagination-announcement', '');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.setAttribute('aria-atomic', 'true');
+  demo.append(status);
+
+  const summaryText = () => [rows.textContent.trim(), page.textContent.trim()].join('. ');
+  let previous = summaryText();
+  const observer = new MutationObserver(() => {
+    const current = summaryText();
+    if (current === previous) return;
+    previous = current;
+    status.textContent = current;
+  });
+  for (const summary of [rows, page])
+    observer.observe(summary, { childList: true, characterData: true, subtree: true });
+
+  const clearOutsideFocus = (event) => {
+    if (!demo.contains(event.target) && status.hasChildNodes()) status.textContent = '';
+  };
+  document.addEventListener('focusin', clearOutsideFocus);
+
+  return () => {
+    document.removeEventListener('focusin', clearOutsideFocus);
+    observer.disconnect();
+    status.remove();
+  };
+}
+
 export function selectShowcaseNavItem(item) {
   if (!item || item.matches(':disabled, [aria-disabled="true"]')) return;
   const menu = item.closest('.cm-nav-menu');

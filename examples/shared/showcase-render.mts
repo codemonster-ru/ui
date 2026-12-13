@@ -26,6 +26,7 @@ import {
   defineComponent,
   h,
   onBeforeUnmount,
+  onMounted,
   reactive,
   ref,
   type Component,
@@ -44,6 +45,7 @@ import {
   handleShowcaseDemoClick,
   isShowcaseValueValid,
   modalExamples,
+  mountShowcasePaginationAnnouncement,
   scopeShowcaseAttribute,
   showcaseExamplePrefix,
   showcaseWrappingLabelStyle,
@@ -317,6 +319,15 @@ const Example = defineComponent({
       },
       slots: example.slots,
     };
+    const paginationDemo =
+      example.id === 'data-table-pagination' && !options.staticPreview ? ref<HTMLElement>() : undefined;
+    if (paginationDemo) {
+      let disconnect: (() => void) | undefined;
+      onMounted(() => {
+        if (paginationDemo.value) disconnect = mountShowcasePaginationAnnouncement(paginationDemo.value);
+      });
+      onBeforeUnmount(() => disconnect?.());
+    }
     const contactMethod = example.id === 'fieldset-help-error' ? ref<string>() : undefined;
     const { props, render } = prepareComponent(node, prefix, options, contactMethod);
     const fieldSlot = example.id === 'field-help-error' ? example.slots.default : undefined;
@@ -461,6 +472,7 @@ const Example = defineComponent({
           id: example.buttonStyle || modal ? id : undefined,
           class: 'showcase-demo',
           'data-showcase-example': example.id,
+          ref: paginationDemo,
           onClick: (event: MouseEvent) => handleShowcaseDemoClick(event.currentTarget as HTMLElement, event),
           onChange:
             example.id === 'fieldset-invalid' || contactMethod

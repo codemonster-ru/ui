@@ -861,7 +861,12 @@ async function checkExampleInteractions(page, base, adapter) {
 
   const paginatedTable = exampleDemo(page, 'data-table-pagination');
   const pagination = paginatedTable.getByRole('navigation', { name: 'Table pagination', exact: true });
+  const paginationAnnouncement = paginatedTable.locator('[data-showcase-pagination-announcement]');
   await pagination.getByText('Page 1 of 2', { exact: true }).waitFor();
+  await paginationAnnouncement.waitFor({ state: 'attached' });
+  assert.equal(await paginationAnnouncement.textContent(), '');
+  assert.equal(await pagination.locator('.cm-data-table__pagination-summary').getAttribute('aria-live'), 'off');
+  assert.equal(await pagination.locator('.cm-data-table__page-summary').getAttribute('aria-live'), 'off');
   assert.equal(await tableGallery.locator('.cm-data-table__pagination').count(), 1, `${adapter}: one pagination example`);
   const available = paginatedTable.locator('tbody tr:visible td:nth-child(2)');
   const firstPage = ['24', '0', '7', '31', '16'];
@@ -870,6 +875,7 @@ async function checkExampleInteractions(page, base, adapter) {
   assert.deepEqual(await available.allTextContents(), firstPage);
   await next.press('Enter');
   await pagination.getByText('Page 2 of 2', { exact: true }).waitFor();
+  await paginationAnnouncement.filter({ hasText: '6-7 of 7. Page 2 of 2' }).waitFor({ state: 'attached' });
   assert.deepEqual(await available.allTextContents(), secondPage, `${adapter}: page two displays different rows`);
   await pagination.getByRole('button', { name: 'Previous page' }).press('Enter');
   await pagination.getByText('Page 1 of 2', { exact: true }).waitFor();
@@ -883,7 +889,14 @@ async function checkExampleInteractions(page, base, adapter) {
   await pageSize.click();
   await sizeMenu.getByRole('option', { name: '10', exact: true }).click();
   await pagination.getByText('Page 1 of 1', { exact: true }).waitFor();
+  await paginationAnnouncement.filter({ hasText: '1-7 of 7. Page 1 of 1' }).waitFor({ state: 'attached' });
   assert.deepEqual(await available.allTextContents(), [...firstPage, ...secondPage]);
+  await sortButton.focus();
+  assert.equal(
+    await paginationAnnouncement.textContent(),
+    '',
+    `${adapter}: no stale pagination speech outside the demo`,
+  );
 
   const selection = exampleDemo(page, 'data-table-interactive');
   const selectAll = selection.getByRole('checkbox', { name: 'Select all rows', exact: true });
