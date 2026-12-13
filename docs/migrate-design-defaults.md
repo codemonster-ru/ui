@@ -1,0 +1,126 @@
+---
+title: 'Migrate to the new design defaults'
+description: 'Adapt custom themes, control geometry, and shared assets to the new CodeMonster UI defaults'
+---
+
+# Migrate to the new design defaults
+
+The default presets in this source checkout use neutral primary actions, separate accent colors for
+links, focus, and selection, and a more compact medium control size on desktop. Existing color,
+typography, and geometry roles keep their names. Update the custom properties your application relied
+on for the previous appearance.
+
+## Check layout and typography
+
+The pixel values below assume a 16 px root font. A control with long content can need more space than
+its minimum.
+
+| Role                                                | Previous default                         | New default                                                                              |
+| --------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Medium control minimum                              | 36 px                                    | 32 px by default, 36 px at widths up to 680 CSS px or when the primary pointer is coarse |
+| Medium Button text                                  | 16 px                                    | 14 px. A regular medium Input uses 16 px                                                 |
+| Body text role                                      | 16 px                                    | 15 px                                                                                    |
+| Surface, control, tight control, and overlay radius | 12, 10, 8, and 14 px                     | 10, 8, 6, and 14 px                                                                      |
+| Shared keyboard outline                             | 1 px                                     | 2 px with a 2 px offset                                                                  |
+| Surface and overlay elevation                       | Subtle surface shadow and overlay shadow | Flat ordinary surfaces and a theme-specific overlay shadow                               |
+
+Review control alignment, row and toolbar heights, sticky offsets, and clipping around focusable
+elements. Replace fixed dimensions measured against the old defaults with sizing tokens or flexible
+layout. Test wrapped labels, narrow screens, and enlarged text. Spacing, icon sizes, and motion
+durations retain their existing values.
+
+Apply this class to a theme boundary that still needs the previous medium dimensions and text sizes.
+Load these declarations after the shared styles and repeat the class at explicit nested boundaries
+where the same metrics should apply.
+
+```css
+.comfortable-controls {
+  --cm-control-height-md: 2.25rem;
+  --cm-control-font-size-md: 1rem;
+  --cm-text-body-font-size: 1rem;
+}
+```
+
+## Keep your accent colors
+
+The `--cm-palette-primary-*` group feeds accent roles. A 2.x palette override could also change the
+filled primary action. Assign the action roles explicitly if the application depends on branded fills.
+
+Add `brand-accent` to an explicit light or dark theme boundary to set links, focus, and selection.
+These semantic overrides keep the default primary action colors.
+
+```css
+.brand-accent[data-cm-theme='light'] {
+  --cm-color-text-link: #563d84;
+  --cm-color-text-link-hover: #47316f;
+  --cm-color-text-link-active: #392659;
+  --cm-color-focus-ring: #6849a2;
+  --cm-color-border-focus: #6849a2;
+  --cm-color-background-surface-selected: #f2ecff;
+  --cm-color-background-surface-selected-hover: #eae0fd;
+  --cm-color-background-surface-selected-active: #e0d2fb;
+  --cm-color-selected-foreground: #422b75;
+}
+
+.brand-accent[data-cm-theme='dark'] {
+  --cm-color-text-link: #d9c7ff;
+  --cm-color-text-link-hover: #e8daff;
+  --cm-color-text-link-active: #f1e7ff;
+  --cm-color-focus-ring: #c9aaff;
+  --cm-color-border-focus: #c9aaff;
+  --cm-color-background-surface-selected: #34264f;
+  --cm-color-background-surface-selected-hover: #3c2c5b;
+  --cm-color-background-surface-selected-active: #453468;
+  --cm-color-selected-foreground: #e8daff;
+}
+```
+
+### Set branded primary actions
+
+Add `brand-actions` to a theme boundary for branded control fills. The foreground is shared by
+the normal, hover, and active fills. The subtle appearance has its own foreground and background.
+
+```css
+.brand-actions[data-cm-theme='light'] {
+  --cm-color-interactive-primary-background: #563d84;
+  --cm-color-interactive-primary-hover-background: #47316f;
+  --cm-color-interactive-primary-active-background: #392659;
+  --cm-color-interactive-primary-foreground: #fff;
+  --cm-color-interactive-primary-subtle-background: #f2ecff;
+  --cm-color-interactive-primary-subtle-foreground: #422b75;
+  --cm-color-interactive-primary-border: #6849a2;
+}
+
+.brand-actions[data-cm-theme='dark'] {
+  --cm-color-interactive-primary-background: #e1d1ff;
+  --cm-color-interactive-primary-hover-background: #d3bdff;
+  --cm-color-interactive-primary-active-background: #c8aaff;
+  --cm-color-interactive-primary-foreground: #241738;
+  --cm-color-interactive-primary-subtle-background: #34264f;
+  --cm-color-interactive-primary-subtle-foreground: #e8daff;
+  --cm-color-interactive-primary-border: #c9aaff;
+}
+```
+
+Load app overrides after the shared styles. Keep each foreground legible across all of its
+backgrounds, including hover and active. Check borders and keyboard focus against the adjacent
+surface. Check selected, checked, and disabled controls in both themes because components share
+these roles.
+
+For a system-following document, apply the light overrides on the root. Add the dark overrides
+under `@media (prefers-color-scheme: dark)` on `:root:not([data-cm-theme='light'])`. Keep the
+explicit dark selector for dark mode on a light system. Explicit nested light and dark boundaries
+can use the selectors shown above. Set the initial theme attribute in SSR so the correct styles
+apply on first paint, including with JavaScript disabled. [Theme selection and persistence](./recipes/theme-switch.md)
+
+## Use a matching package set
+
+Keep the Vue or Vanilla integration and load matching Tokens and CSS assets. Use the corresponding
+Runtime and Layouts versions when the application uses those packages. To evaluate the new defaults
+from source, [build and install the local archives together](./getting-started.md#install-a-local-20-build).
+When copying assets, preserve the [complete CSS directory structure](./css/getting-started.md#link-tags-and-copied-assets)
+so relative imports resolve.
+
+CodeMonster UI Razor uses the assets bundled with its Composer distribution. Use that distribution's
+asset publisher and apply theme overrides after its stylesheets. Test local npm archives in an
+isolated Razor integration. Adoption through Composer follows the matching Razor release.
