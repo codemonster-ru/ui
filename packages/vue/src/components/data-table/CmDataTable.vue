@@ -42,7 +42,6 @@ import CmIconButton from '../icon-button/CmIconButton.vue';
 import CmIcon from '../icon/CmIcon.vue';
 import CmProgressSpinner from '../progress-spinner/CmProgressSpinner.vue';
 import CmSelect from '../select/CmSelect.vue';
-import CmSkeleton from '../skeleton/CmSkeleton.vue';
 import { tableRowField } from './row-field';
 import type {
   CmDataTableActionLabels,
@@ -921,7 +920,10 @@ useCmHydratedBeforeMount();
               <td v-if="props.selectable" class="cm-data-table__selection" />
               <td v-if="expansionSlot()" class="cm-data-table__expansion" />
               <td v-for="column in visibleColumns" :key="column.key" v-bind="cellAttrs(column)">
-                <CmSkeleton class="cm-data-table__skeleton" radius="control" />
+                <div
+                  class="cm-skeleton cm-skeleton--animated cm-skeleton--radius-control cm-data-table__skeleton"
+                  aria-hidden="true"
+                />
               </td>
             </tr>
           </template>
