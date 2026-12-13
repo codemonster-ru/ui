@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { URL } from 'node:url';
+import { readCssForContract } from './read-css-for-contract.mjs';
 
-const resetCss = await readFile(new URL('../dist/foundation/reset.css', import.meta.url), 'utf8');
-const documentCss = await readFile(new URL('../dist/foundation/document.css', import.meta.url), 'utf8');
-const focusCss = await readFile(new URL('../dist/foundation/focus.css', import.meta.url), 'utf8');
-const preferencesCss = await readFile(new URL('../dist/foundation/preferences.css', import.meta.url), 'utf8');
+const resetCss = await readCssForContract(new URL('../dist/foundation/reset.css', import.meta.url));
+const documentCss = await readCssForContract(new URL('../dist/foundation/document.css', import.meta.url));
+const focusCss = await readCssForContract(new URL('../dist/foundation/focus.css', import.meta.url));
+const preferencesCss = await readCssForContract(new URL('../dist/foundation/preferences.css', import.meta.url));
 
 test('ships a small predictable document reset', () => {
   assert.match(resetCss, /box-sizing: border-box;/);

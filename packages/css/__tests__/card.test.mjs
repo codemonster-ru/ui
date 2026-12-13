@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { URL } from 'node:url';
+import { readCssForContract } from './read-css-for-contract.mjs';
 
-const css = await readFile(new URL('../dist/components/card.css', import.meta.url), 'utf8');
+const css = await readCssForContract(new URL('../dist/components/card.css', import.meta.url));
 
 test('styles the canonical Card surface and compact state', () => {
   assert.match(css, /\.cm-card\s*\{/);

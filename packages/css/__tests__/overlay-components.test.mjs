@@ -3,9 +3,10 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { URL } from 'node:url';
 import postcss from 'postcss';
+import { readCssForContract } from './read-css-for-contract.mjs';
 
 async function readStyleTree(entry) {
-  const css = await readFile(entry, 'utf8');
+  const css = await readCssForContract(entry);
   const imports = [...css.matchAll(/@import '(\.{1,2}\/[^']+\.css)';/gu)];
   const primitives = await Promise.all(imports.map(([, file]) => readStyleTree(new URL(file, entry))));
   return [...primitives, css].join('\n');

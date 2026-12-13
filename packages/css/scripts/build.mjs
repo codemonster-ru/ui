@@ -17,12 +17,17 @@ for (const file of readdirSync(distDirectory, { recursive: true })) {
   stylesheet.walkComments((comment) => {
     if (!/^!|@(?:license|preserve)\b|\bcopyright\b/iu.test(comment.text)) comment.remove();
   });
-  // Compact whitespace around CSS nodes without touching selectors, parameters, or values.
+  // Compact CSS separators without touching selector terms, parameters, or declaration values.
   stylesheet.raws.after = '';
   stylesheet.walk((node) => {
     if (node.raws.before?.trim() === '') node.raws.before = '';
     if (node.raws.after?.trim() === '') node.raws.after = '';
     if (node.nodes && node.raws.between?.trim() === '') node.raws.between = '';
+    if (node.type === 'decl' && node.value.trim() && node.raws.between?.trim() === ':') node.raws.between = ':';
+    if (node.last?.type === 'decl') node.raws.semicolon = false;
+  });
+  stylesheet.walkRules((rule) => {
+    if (!rule.raws.selector && rule.selectors.length > 1) rule.selector = rule.selectors.join(',');
   });
   const output = stylesheet.toString();
   if (output !== source) writeFileSync(path, output);
