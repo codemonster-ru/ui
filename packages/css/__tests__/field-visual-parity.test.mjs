@@ -25,7 +25,8 @@ test('preserves the reference Input state matrix and adornment geometry', async 
   assert.match(field, /\.cm-input__action,[^}]*:focus-visible \{[^}]*outline:/u);
   assert.match(input, /\.cm-input:read-only:where\(:not\(:disabled\)\)::placeholder/u);
   assert.match(input, /\.cm-input-wrap:has\(\.cm-input__leading\) \.cm-input/u);
-  assert.match(input, /padding-inline-start: 2\.125rem;/u);
+  assert.match(input, /--cm-input-adornment-padding: 2\.125rem;/u);
+  assert.match(input, /padding-inline-start: var\(--cm-input-adornment-padding\);/u);
   assert.match(input, /\.cm-input__action:has\(\+ \.cm-input__action:not\(\[hidden\]\)\)/u);
 });
 

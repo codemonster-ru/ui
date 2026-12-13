@@ -8,9 +8,6 @@
   inline-size: min(calc(100% - 2 * var(--cm-space-4)), calc(var(--cm-space-16) * 9));
   max-block-size: min(85vh, calc(var(--cm-space-16) * 12));
   border-radius: var(--cm-radius-overlay);
-}
-
-.cm-dialog {
   container: cm-dialog / inline-size;
 }
 
@@ -37,13 +34,6 @@
 
 .cm-dialog__body {
   padding: var(--cm-space-4);
-}
-
-.cm-dialog__footer > .cm-button {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  overflow-wrap: anywhere;
-  white-space: normal;
 }
 
 .cm-dialog--sm {

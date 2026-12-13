@@ -53,6 +53,8 @@
   z-index: 1;
   inset-block-start: 50%;
   display: inline-flex;
+  inline-size: var(--cm-icon-size-xl);
+  block-size: var(--cm-icon-size-xl);
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -65,12 +67,7 @@
   transform: translateY(-50%);
 }
 
-:is(.cm-select__clear, .cm-date-picker__clear) {
-  inline-size: var(--cm-icon-size-xl);
-  block-size: var(--cm-icon-size-xl);
-}
-
-:is(.cm-select__clear-icon, .cm-date-picker__clear-icon) {
+:is(.cm-input__action-icon, .cm-select__clear-icon, .cm-date-picker__clear-icon) {
   inline-size: var(--cm-icon-size-md);
   block-size: var(--cm-icon-size-md);
 }

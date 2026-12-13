@@ -26,10 +26,9 @@
 }
 
 .cm-input-wrap {
-  --cm-input-action-size: var(--cm-icon-size-xl);
-  --cm-input-action-inset: 0.625rem;
-  --cm-input-action-step: calc(var(--cm-input-action-size) + var(--cm-space-1));
-  --cm-input-actions-space: 0px;
+  --cm-input-adornment-inset: 0.625rem;
+  --cm-input-adornment-padding: 2.125rem;
+  --cm-input-action-step: calc(var(--cm-icon-size-xl) + var(--cm-space-1));
   --cm-input-padding-end: var(--cm-space-3);
 
   position: relative;
@@ -61,7 +60,6 @@
   z-index: 1;
   inset-block-start: 50%;
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   color: var(--cm-color-icon-secondary);
@@ -70,19 +68,19 @@
 }
 
 .cm-input__leading {
-  inset-inline-start: 0.625rem;
+  inset-inline-start: var(--cm-input-adornment-inset);
 }
 
 .cm-input__trailing {
-  inset-inline-end: 0.625rem;
+  inset-inline-end: var(--cm-input-adornment-inset);
 }
 
 .cm-input-wrap:has(.cm-input__leading) .cm-input {
-  padding-inline-start: 2.125rem;
+  padding-inline-start: var(--cm-input-adornment-padding);
 }
 
 .cm-input-wrap:has(.cm-input__trailing) .cm-input {
-  padding-inline-end: 2.125rem;
+  padding-inline-end: var(--cm-input-adornment-padding);
 }
 
 /* The reference leaves an adornment to its own content, so a textual one keeps its width; only an
@@ -92,44 +90,12 @@
   block-size: var(--cm-field-icon-size-md);
 }
 
-.cm-input-wrap:has(.cm-input--sm) .cm-input__leading {
-  inset-inline-start: var(--cm-space-2);
-}
-
-.cm-input-wrap:has(.cm-input--sm) .cm-input__trailing {
-  inset-inline-end: var(--cm-space-2);
-}
-
-.cm-input-wrap:has(.cm-input__leading) .cm-input--sm {
-  padding-inline-start: 1.875rem;
-}
-
-.cm-input-wrap:has(.cm-input__trailing) .cm-input--sm {
-  padding-inline-end: 1.875rem;
-}
-
-.cm-input-wrap:has(.cm-input__leading) .cm-input--lg {
-  padding-inline-start: 2.25rem;
-}
-
-.cm-input-wrap:has(.cm-input__trailing) .cm-input--lg {
-  padding-inline-end: 2.25rem;
-}
-
 .cm-input__action {
-  inset-inline-end: var(--cm-input-action-inset);
-  flex: none;
-  inline-size: var(--cm-input-action-size);
-  block-size: var(--cm-input-action-size);
+  inset-inline-end: var(--cm-input-adornment-inset);
 }
 
 .cm-input__action:has(+ .cm-input__action:not([hidden])) {
-  inset-inline-end: calc(var(--cm-input-action-inset) + var(--cm-input-action-step));
-}
-
-.cm-input__action-icon {
-  inline-size: var(--cm-field-icon-size-md);
-  block-size: var(--cm-field-icon-size-md);
+  inset-inline-end: calc(var(--cm-input-adornment-inset) + var(--cm-input-action-step));
 }
 
 .cm-input__action-icon--hide,
@@ -142,16 +108,19 @@
 }
 
 .cm-input-wrap:has(> .cm-input--sm) {
-  --cm-input-action-inset: var(--cm-space-2);
+  --cm-input-adornment-inset: var(--cm-space-2);
+  --cm-input-adornment-padding: 1.875rem;
   --cm-input-padding-end: var(--cm-space-2);
 }
 
 .cm-input-wrap:has(> .cm-input--lg) {
+  --cm-input-adornment-padding: 2.25rem;
   --cm-input-padding-end: 0.875rem;
 }
 
 .cm-input-wrap:has(> .cm-input__action:not([hidden])) {
   --cm-input-actions-space: var(--cm-input-action-step);
+  --cm-input-trailing-inset: calc(var(--cm-input-adornment-inset) + var(--cm-input-actions-space));
 }
 
 .cm-input-wrap:has(> .cm-input__action:not([hidden]) + .cm-input__action:not([hidden])) {
@@ -159,16 +128,16 @@
 }
 
 .cm-input-wrap:has(> .cm-input__action:not([hidden])) > .cm-input {
-  padding-inline-end: calc(var(--cm-input-action-inset) + var(--cm-input-actions-space));
+  padding-inline-end: var(--cm-input-trailing-inset);
 }
 
 .cm-input-wrap:has(> .cm-input__action:not([hidden])) > .cm-input__trailing {
-  inset-inline-end: calc(var(--cm-input-action-inset) + var(--cm-input-actions-space));
+  inset-inline-end: var(--cm-input-trailing-inset);
 }
 
 @container cm-input-adornments (inline-size >= 12rem) {
   .cm-input-wrap:has(> .cm-input__trailing):has(> .cm-input__action:not([hidden])) > .cm-input {
-    padding-inline-end: calc(var(--cm-input-action-inset) + var(--cm-input-actions-space) + var(--cm-icon-size-xl));
+    padding-inline-end: calc(var(--cm-input-trailing-inset) + var(--cm-icon-size-xl));
   }
 }
 

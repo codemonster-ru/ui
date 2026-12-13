@@ -10,19 +10,29 @@
   background: var(--cm-color-background-backdrop);
 }
 
+:is(.cm-dialog__header, .cm-dialog__footer, .cm-drawer__header, .cm-drawer__footer, .cm-confirm-dialog__actions) {
+  display: flex;
+  gap: var(--cm-space-3);
+}
+
 :is(.cm-dialog__header, .cm-dialog__footer, .cm-drawer__header, .cm-drawer__footer) {
   position: relative;
-  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--cm-space-3);
   min-block-size: var(--cm-space-16);
   padding: var(--cm-space-4);
 }
 
-:is(.cm-dialog__footer, .cm-drawer__footer) {
+:is(.cm-dialog__footer, .cm-drawer__footer, .cm-confirm-dialog__actions) {
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+:is(.cm-dialog__footer, .cm-confirm-dialog__actions) > .cm-button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 :is(.cm-dialog__title, .cm-drawer__title) {
