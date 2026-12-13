@@ -59,18 +59,17 @@ await Promise.all([
   ),
   buildVanillaShowcase(resolve(root, 'contracts'), output, Boolean(fixtureOutput)),
 ]);
-const previewStyles = [
+const packageStyles = [
   './packages/tokens/dist/tokens.css',
   './packages/tokens/dist/breakpoints.css',
   './packages/css/dist/fonts.css',
   './packages/css/dist/styles.css',
   './packages/utilities/dist/utilities.css',
-  './examples/shared/showcase-layout-preview.css',
 ];
 
 await build({
   stdin: {
-    contents: previewStyles.map((style) => `@import "${style}";`).join('\n'),
+    contents: packageStyles.map((style) => `@import "${style}";`).join('\n'),
     resolveDir: root,
     loader: 'css',
   },

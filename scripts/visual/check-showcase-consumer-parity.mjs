@@ -594,7 +594,8 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
       record.wheel = await checkDocumentLayoutWheel(page, preview, frameDocument, label);
       if (profile.theme === 'light' && record.wheel.keyboard.forwardEntry) {
         const transparentAncestor = await page.addStyleTag({
-          content: '#demo-document-layout:has(iframe[data-preview-window-focused]) { opacity: 0 !important; }',
+          content:
+            '#demo-document-layout:has(.layout-preview__viewport[data-cm-focus-within]) { opacity: 0 !important; }',
         });
         try {
           await assert.rejects(

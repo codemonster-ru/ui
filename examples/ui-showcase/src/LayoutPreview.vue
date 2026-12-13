@@ -54,7 +54,7 @@ function setLayout(value: ShellLayout) {
       @update:layout="setLayout"
     />
     <div
-      class="layout-preview__viewport cm-table__scroll cm-surface"
+      class="layout-preview__viewport cm-table__scroll cm-surface cm-focus-within-ring"
       role="region"
       :aria-label="title + ' preview viewport'"
       tabindex="0"

@@ -1,6 +1,0 @@
-/* Firefox can focus the iframe document before its first focusable element. */
-.layout-preview__viewport:focus-within,
-.layout-preview__viewport:has(> iframe[data-preview-window-focused]) {
-  outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
-  outline-offset: var(--cm-border-width-thick);
-}
