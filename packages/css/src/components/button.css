@@ -6,7 +6,7 @@
   max-inline-size: 100%;
   background: var(--cm-color-interactive-primary-background);
   color: var(--cm-color-interactive-primary-foreground);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: center;
   text-decoration: none;
   user-select: none;
