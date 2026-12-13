@@ -532,10 +532,22 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
       const viewport = table.locator('..');
       assert.equal(await viewport.getAttribute('tabindex'), '0');
       if (profile.viewport === 'mobile') {
-        assert(
-          await viewport.evaluate((element) => element.scrollWidth > element.clientWidth),
-          'Warehouse table needs horizontal scrolling in the narrow recipe',
-        );
+        const position = () =>
+          viewport.evaluate((element) => ({
+            left: element.scrollLeft,
+            width: element.scrollWidth - element.clientWidth,
+            frameX: window.scrollX,
+            pageX: window.parent.scrollX,
+            focused: document.activeElement === element,
+          }));
+        const initial = await position();
+        assert(initial.width > 0, 'Warehouse table needs horizontal scrolling in the narrow recipe');
+        await viewport.press('ArrowRight');
+        const right = await position();
+        assert(right.left > initial.left, 'Warehouse ArrowRight scrolls the table');
+        assert.deepEqual(right, { ...initial, left: right.left, focused: true });
+        await viewport.press('ArrowLeft');
+        assert.deepEqual(await position(), { ...initial, focused: true });
       }
       await pagination.getByRole('button', { name: 'Go to page 2' }).press('Enter');
       await pagination.getByText('11-15 of 15', { exact: true }).waitFor();

@@ -5,6 +5,7 @@ import {
   followShellPreview,
   mountWarehousePagination,
   revealLayoutPreview,
+  scrollWarehouseWithArrows,
 } from './showcase-layout-recipes.js';
 import { selectShowcaseNavItem } from './showcase-inline.mjs';
 
@@ -38,6 +39,7 @@ if (slug === 'admin-shell') {
   const navigation = root.querySelector('#warehouse-navigation');
   const sidebarSlot = navigation.parentElement;
   const mobile = window.matchMedia(`(width < ${trigger.dataset.warehouseNavigationToggle}px)`);
+  warehouse.querySelector('#showcase-warehouse')?.addEventListener('keydown', scrollWarehouseWithArrows);
   const requestClose = () => drawer.dispatchEvent(new CustomEvent('cm:drawer-close-request'));
 
   function syncWarehouseNavigation({ matches }) {

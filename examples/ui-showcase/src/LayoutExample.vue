@@ -18,7 +18,7 @@ import {
   warehouseTableCaption,
   initialSetupStep,
 } from '../../shared/showcase-layout-data.mts';
-import { followShellPreview } from '../../shared/showcase-layout-recipes.js';
+import { followShellPreview, scrollWarehouseWithArrows } from '../../shared/showcase-layout-recipes.js';
 import {
   CmAdminLayout,
   CmAdminShell,
@@ -272,6 +272,7 @@ function moveStep(offset: number) {
           :pagination-mode="staticPreview ? 'manual' : 'client'"
           :default-page-size="10"
           :page-size-options="[10, 20]"
+          @keydown="scrollWarehouseWithArrows"
         />
       </CmStack>
     </CmAdminShell>

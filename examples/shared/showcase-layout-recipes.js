@@ -185,6 +185,20 @@ export function followShellPreview(slug, update) {
   });
 }
 
+/** @param {KeyboardEvent} event */
+export function scrollWarehouseWithArrows(event) {
+  const { key, target } = event;
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    return;
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
+  if (!(target instanceof HTMLElement) || !target.matches('#showcase-warehouse > .cm-data-table__scroll')) return;
+  if (target.ownerDocument.activeElement !== target || target.scrollWidth <= target.clientWidth) return;
+
+  // Safari can focus the scroll region without scrolling it in response to the arrow keys.
+  event.preventDefault();
+  target.scrollBy({ left: key === 'ArrowRight' ? 40 : -40, behavior: 'instant' });
+}
+
 /** @param {HTMLElement} root */
 export function mountWarehousePagination(root) {
   const table = root.querySelector('#showcase-warehouse');
