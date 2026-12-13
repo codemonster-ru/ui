@@ -10,6 +10,10 @@
   border-radius: var(--cm-radius-overlay);
 }
 
+.cm-dialog {
+  container: cm-dialog / inline-size;
+}
+
 .cm-dialog__surface {
   display: flex;
   max-block-size: inherit;
@@ -20,8 +24,26 @@
   justify-content: flex-end;
 }
 
+/* Wrap the close button before the heading needs to split a word. */
+.cm-dialog__header:has(> .cm-dialog__title + .cm-dialog__close) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.cm-dialog__title:has(+ .cm-dialog__close) {
+  flex-basis: min-content;
+  overflow-wrap: break-word;
+}
+
 .cm-dialog__body {
   padding: var(--cm-space-4);
+}
+
+.cm-dialog__footer > .cm-button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .cm-dialog--sm {
@@ -30,6 +52,17 @@
 
 .cm-dialog--lg {
   inline-size: min(calc(100% - 2 * var(--cm-space-4)), calc(var(--cm-space-16) * 12));
+}
+
+@container cm-dialog (inline-size < 10rem) {
+  /* Let the native dialog scroll the whole surface when its heading and actions wrap. */
+  .cm-dialog__surface {
+    max-block-size: none;
+  }
+
+  :is(.cm-dialog__header, .cm-dialog__footer) {
+    padding-block: var(--cm-space-2);
+  }
 }
 
 @media (forced-colors: active) {
