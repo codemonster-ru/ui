@@ -56,7 +56,7 @@ export function renderShowcaseSectionNavigation(current: string, fragmentBase: s
       : [coreShowcaseGroups[0], { id: 'typography', title: 'Typography' }, ...coreShowcaseGroups.slice(1)];
   return h(
     'nav',
-    { class: 'showcase-sections cm-grid cm-grid-cols-1 cm-gap-2', 'aria-labelledby': 'showcase-sections-label' },
+    { class: 'showcase-sections cm-flex cm-flex-col cm-gap-2', 'aria-labelledby': 'showcase-sections-label' },
     [
       h(
         'p',
@@ -71,11 +71,10 @@ export function renderShowcaseSectionNavigation(current: string, fragmentBase: s
             h(
               CmButton,
               {
-                class: 'showcase-sections__link cm-justify-start',
+                class: 'showcase-sections__link',
                 href: `${fragmentBase}#${id}`,
                 size: 'md',
                 variant: 'ghost',
-                block: true,
               },
               () => title,
             ),

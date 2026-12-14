@@ -12,7 +12,7 @@ import {
 } from '../../examples/shared/showcase-render.mts';
 import { renderToString } from 'vue/server-renderer';
 import { createSSRApp, createStaticVNode, h } from 'vue';
-import { CmFieldset, CmIcon, CmIconButton, CmInline, CmRadio, CmStack } from '@codemonster-ru/ui-vue';
+import { CmFieldset, CmIcon, CmIconButton, CmInline, CmRadio } from '@codemonster-ru/ui-vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
@@ -306,7 +306,9 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
           return [
             id,
             await renderMarkup(() =>
-              h(CmStack, { class: 'layout-guide cm-gap-6' }, () =>
+              h(
+                'div',
+                { class: 'layout-guide cm-flex cm-flex-col cm-gap-6' },
                 createStaticVNode(`${shellGroup}${primitiveGroup}${regionGroup}${recipeSources}`, 4),
               ),
             ),

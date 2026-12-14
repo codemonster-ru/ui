@@ -1,5 +1,5 @@
 import { cmTypographyTokens } from '@codemonster-ru/ui-tokens';
-import { CmGrid, CmLink, CmSection, CmStack } from '@codemonster-ru/ui-vue';
+import { CmGrid, CmLink, CmStack } from '@codemonster-ru/ui-vue';
 import { h, type VNode, type VNodeChild } from 'vue';
 import { showcaseGroupTitleClass } from './showcase-shell.mts';
 
@@ -92,10 +92,11 @@ function renderSamples(path: string) {
 
 export function renderShowcaseTypography(path = '') {
   return h(
-    CmSection,
+    CmStack,
     {
+      element: 'section',
       id: 'typography',
-      class: 'showcase-group cm-p-0',
+      class: 'showcase-group',
       'aria-labelledby': 'showcase-typography-title',
       tabindex: -1,
     },

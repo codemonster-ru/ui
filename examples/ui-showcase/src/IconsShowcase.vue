@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import * as icons from '@codemonster-ru/ui-icons';
 import { iconCatalog, iconNames, type IconName } from '@codemonster-ru/ui-icons/catalog';
-import { CmButton, CmField, CmIcon, CmInput, CmSection, CmStack, CmTable } from '@codemonster-ru/ui-vue';
+import { CmButton, CmField, CmIcon, CmInput, CmStack, CmTable } from '@codemonster-ru/ui-vue';
 import { iconCountLabel } from '../../shared/showcase-icon-catalog.js';
 import { showcaseGroupTitleClass } from '../../shared/showcase-shell.mts';
 
@@ -61,8 +61,8 @@ async function copyIconName(name: IconName) {
 </script>
 
 <template>
-  <CmStack id="icon-catalog" element="section" class="icon-catalog cm-gap-6" aria-label="Icons">
-    <CmStack class="catalog-toolbar cm-gap-2">
+  <section id="icon-catalog" class="icon-catalog cm-flex cm-flex-col cm-gap-6" aria-label="Icons">
+    <div class="catalog-toolbar cm-flex cm-flex-col cm-gap-2">
       <CmField v-slot="{ controlId }" class="catalog-search" control-id="icon-catalog-search" label="Search icons">
         <CmInput :id="controlId" v-model="query" type="search" clearable />
       </CmField>
@@ -71,12 +71,13 @@ async function copyIconName(name: IconName) {
         <span data-icon-count :data-total="iconNames.length">{{ iconCountLabel(resultCount, iconNames.length) }}</span>
         <span data-icon-copy-status>{{ copyStatus ? ` · ${copyStatus}` : '' }}</span>
       </p>
-    </CmStack>
+    </div>
 
-    <CmSection
+    <CmStack
       v-for="{ id, label, empty, names, families } in filteredGroups"
       :key="id"
-      class="showcase-group cm-p-0"
+      element="section"
+      class="showcase-group"
       :aria-labelledby="id"
       data-icon-group
     >
@@ -149,6 +150,6 @@ async function copyIconName(name: IconName) {
         </tr>
       </CmTable>
       <p data-icon-empty :hidden="names.length > 0" class="catalog-empty">{{ empty }}</p>
-    </CmSection>
-  </CmStack>
+    </CmStack>
+  </section>
 </template>

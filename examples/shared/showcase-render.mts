@@ -663,7 +663,7 @@ export function renderShowcasePanel(
     components.CmStack,
     {
       as: 'section',
-      class: 'showcase-contracts cm-min-w-0 cm-gap-3',
+      class: 'showcase-contracts cm-min-w-0',
       id: `demo-${slug}`,
       'aria-labelledby': label,
       'data-showcase-component': slug,
@@ -676,7 +676,9 @@ export function renderShowcasePanel(
       modalExamples.has(slug)
         ? renderModalExamples(slug, examples, options)
         : examples.length
-          ? h(variantContainer, { class: variantClass }, renderVariants)
+          ? buttonMatrix || linkMatrix
+            ? h('div', { class: variantClass }, renderVariants())
+            : h(variantContainer, { class: variantClass }, renderVariants)
           : null,
       canonical?.(),
     ],

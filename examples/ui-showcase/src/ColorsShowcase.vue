@@ -1,18 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { checkCircle, info, questionCircle, warning, xCircle } from '@codemonster-ru/ui-icons';
-import {
-  CmAlert,
-  CmButton,
-  CmGrid,
-  CmIcon,
-  CmInline,
-  CmInput,
-  CmLink,
-  CmSection,
-  CmStack,
-  CmTable,
-} from '@codemonster-ru/ui-vue';
+import { CmAlert, CmButton, CmGrid, CmIcon, CmInline, CmInput, CmLink, CmStack, CmTable } from '@codemonster-ru/ui-vue';
 import { fillContrastTable } from '../../shared/showcase-reference.js';
 import { contrastRows, families, selectedSamples, surfaceSamples } from '../../shared/showcase-colors.mts';
 import { showcaseGroupTitleClass } from '../../shared/showcase-shell.mts';
@@ -43,7 +32,7 @@ function swatch(fill: string) {
   return { 'classic/solid': { viewBox: '0 0 24 24', body: `<rect width="24" height="24" fill="${fill}" />` } };
 }
 
-const table = ref<InstanceType<typeof CmSection> | null>(null);
+const table = ref<InstanceType<typeof CmStack> | null>(null);
 onMounted(() => {
   const element: unknown = table.value?.$el;
   if (element instanceof HTMLElement) fillContrastTable(element);
@@ -51,14 +40,18 @@ onMounted(() => {
 </script>
 
 <template>
-  <CmStack element="section" class="color-system cm-gap-6" aria-label="Colors">
-    <CmSection class="showcase-group cm-p-0" aria-labelledby="primitive-scales">
+  <section class="color-system cm-flex cm-flex-col cm-gap-6" aria-label="Colors">
+    <CmStack element="section" class="showcase-group" aria-labelledby="primitive-scales">
       <h2 id="primitive-scales" :class="showcaseGroupTitleClass" tabindex="-1">Palette</h2>
 
-      <CmGrid class="color-system__families cm-grid-cols-1 cm-md-grid-cols-2">
-        <CmStack v-for="[family, steps] in families" :key="family" class="color-system__family cm-min-w-0 cm-gap-2">
+      <div class="color-system__families cm-flex cm-flex-col cm-md-grid cm-md-grid-cols-2 cm-gap-4">
+        <div
+          v-for="[family, steps] in families"
+          :key="family"
+          class="color-system__family cm-flex cm-flex-col cm-min-w-0 cm-gap-2"
+        >
           <h3 class="showcase-variant-title cm-text-md cm-font-medium">{{ family }}</h3>
-          <CmInline class="color-system__scale cm-gap-2">
+          <div class="color-system__scale cm-flex cm-flex-wrap cm-items-center cm-gap-2">
             <figure
               v-for="{ variable, step, value } in steps"
               :key="step"
@@ -73,14 +66,14 @@ onMounted(() => {
               </span>
               <figcaption class="cm-text-xs cm-text-secondary">{{ step }}</figcaption>
             </figure>
-          </CmInline>
-        </CmStack>
-      </CmGrid>
-    </CmSection>
+          </div>
+        </div>
+      </div>
+    </CmStack>
 
-    <CmSection class="showcase-group cm-p-0" aria-labelledby="theme-pairings">
+    <CmStack element="section" class="showcase-group" aria-labelledby="theme-pairings">
       <h2 id="theme-pairings" :class="showcaseGroupTitleClass" tabindex="-1">Themes</h2>
-      <CmGrid class="color-system__theme-grid cm-grid-cols-1 cm-lg-grid-cols-2">
+      <div class="color-system__theme-grid cm-flex cm-flex-col cm-lg-grid cm-lg-grid-cols-2 cm-gap-4">
         <CmStack
           v-for="mode in modes"
           :key="mode"
@@ -117,11 +110,11 @@ onMounted(() => {
             <CmLink :href="`${path}#contrast-matrix`" underline="always">View ratios</CmLink>
           </CmInline>
 
-          <CmGrid class="color-system__samples cm-grid-cols-1 cm-md-grid-cols-3 cm-gap-2">
+          <div class="color-system__fields cm-flex cm-flex-col cm-md-grid cm-md-grid-cols-3 cm-gap-2">
             <CmInput model-value="Default" :aria-label="`${mode} default field`" />
             <CmInput model-value="Invalid" invalid :aria-label="`${mode} invalid field`" />
             <CmInput model-value="Disabled" disabled :aria-label="`${mode} disabled field`" />
-          </CmGrid>
+          </div>
 
           <CmGrid class="color-system__statuses">
             <CmAlert v-for="{ tone, label, icon } in statusTones" :key="tone" :tone="tone">
@@ -152,10 +145,10 @@ onMounted(() => {
             </span>
           </CmInline>
         </CmStack>
-      </CmGrid>
-    </CmSection>
+      </div>
+    </CmStack>
 
-    <CmSection ref="table" class="showcase-group cm-p-0" aria-labelledby="contrast-matrix">
+    <CmStack ref="table" element="section" class="showcase-group" aria-labelledby="contrast-matrix">
       <h2 id="contrast-matrix" :class="showcaseGroupTitleClass" tabindex="-1">Contrast</h2>
 
       <CmTable scroll-region-label="Contrast ratios" density="compact">
@@ -177,6 +170,6 @@ onMounted(() => {
           </td>
         </tr>
       </CmTable>
-    </CmSection>
-  </CmStack>
+    </CmStack>
+  </section>
 </template>
