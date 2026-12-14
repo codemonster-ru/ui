@@ -125,13 +125,37 @@ async function readPrivateStyles() {
 }
 
 async function ready(page, url, selector) {
-  const response = await page.goto(url);
-  assert(response?.ok(), `Unable to open ${url}: ${response?.status()}`);
-  await page.locator(selector).first().waitFor({ state: 'attached', timeout: 10_000 });
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  });
+  const timeout = 10_000;
+  const stylesheetErrors = [];
+  const isPageStylesheet = (request) => request.resourceType() === 'stylesheet' && request.frame() === page.mainFrame();
+  const onFailedRequest = (request) => {
+    if (isPageStylesheet(request)) stylesheetErrors.push(request.url());
+  };
+  const onResponse = (response) => {
+    if (response.status() >= 400 && isPageStylesheet(response.request())) {
+      stylesheetErrors.push(`${response.status()} ${response.url()}`);
+    }
+  };
+  page.on('requestfailed', onFailedRequest);
+  page.on('response', onResponse);
+  try {
+    // The outer page can be ready while its independently measured iframe previews are loading.
+    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
+    assert(response?.ok(), `Unable to open ${url}: ${response?.status()}`);
+    await page.locator(selector).first().waitFor({ state: 'attached', timeout });
+    await page.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll('link[rel~="stylesheet"]:not([disabled])')).every((link) => link.sheet) &&
+        document.fonts.status === 'loaded',
+      undefined,
+      { timeout },
+    );
+    assert.deepEqual(stylesheetErrors, [], `Unable to load stylesheets for ${url}`);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  } finally {
+    page.off('requestfailed', onFailedRequest);
+    page.off('response', onResponse);
+  }
 }
 
 async function fixture(page, consumer, adapter, profile, id, extra = {}) {
@@ -179,8 +203,7 @@ function applyPlacement(target, layout) {
   }, layout);
 }
 
-// Align both captures to the device lattice before rasterising. A Showcase example can sit at a
-// fractional coordinate inside a grid or be scrolled into view by the browser.
+// Capture the measured viewport rectangle after alignment, without a second element scroll.
 async function captureComponent(locator) {
   await locator.scrollIntoViewIfNeeded();
   const translate = await locator.evaluate((element) => {
@@ -190,7 +213,22 @@ async function captureComponent(locator) {
     return previous;
   });
   try {
-    return await locator.screenshot({ animations: 'disabled', caret: 'hide' });
+    await locator.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const clip = await locator.boundingBox();
+    const page = locator.page();
+    const viewport = page.viewportSize();
+    assert(
+      clip &&
+        viewport &&
+        clip.width > 0 &&
+        clip.height > 0 &&
+        clip.x >= 0 &&
+        clip.y >= 0 &&
+        clip.x + clip.width <= viewport.width &&
+        clip.y + clip.height <= viewport.height,
+      'The aligned component must fit within the screenshot viewport',
+    );
+    return await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
   } finally {
     await locator.evaluate((element, previous) => {
       element.style.translate = previous;
