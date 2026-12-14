@@ -3,7 +3,7 @@
   inline-size: 100%;
   min-inline-size: 0;
   overflow: hidden;
-  border: var(--cm-border-width) solid var(--cm-color-border-divider);
+  border: var(--cm-border-width) solid var(--cm-color-border-default);
   border-radius: var(--cm-radius-surface);
   background: var(--cm-color-background-surface);
   color: var(--cm-color-text-primary);

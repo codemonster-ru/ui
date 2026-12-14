@@ -43,7 +43,10 @@ test('preserves reference native-control interaction states', async () => {
   for (const css of [select, datePicker]) {
     assert.match(css, /@import '\.\.\/primitives\/form-validation\.css';/u);
   }
-  assert.match(field, /border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u);
+  assert.match(
+    field,
+    /border: var\(--cm-border-width\) solid\s+color-mix\(in srgb, var\(--cm-color-border-interactive\) 91%, var\(--cm-color-background-canvas\)\);/u,
+  );
   assert.match(field, /\.cm-select__clear, \.cm-date-picker__clear\):focus-visible \{[^}]*outline:/u);
   assert.match(
     field,

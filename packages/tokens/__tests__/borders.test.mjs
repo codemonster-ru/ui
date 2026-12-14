@@ -16,7 +16,7 @@ test('owns immutable border and radius foundations', () => {
   assert.equal(Object.isFrozen(cmRadiusTokens), true);
   assert.deepEqual(cmBorderTokens, { borderWidth: '1px', borderWidthThick: '2px' });
   assert.deepEqual(cmRadiusTokens, {
-    radius: '0.625rem',
+    radius: '0.6875rem',
     radiusControl: 'calc(var(--cm-radius) - 0.125rem)',
     radiusControlTight: 'calc(var(--cm-radius) - 0.25rem)',
     radiusSurface: 'var(--cm-radius)',

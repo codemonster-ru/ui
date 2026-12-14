@@ -23,28 +23,13 @@
 }
 
 :is(.cm-button--secondary, .cm-icon-button--secondary, .cm-dropdown__trigger, .cm-popover__trigger) {
-  --cm-secondary-action-background: color-mix(
-    in oklab,
-    var(--cm-color-background-surface-active),
-    var(--cm-color-text-primary) 12%
-  );
-  --cm-secondary-action-hover-background: color-mix(
-    in oklab,
-    var(--cm-color-background-surface-active),
-    var(--cm-color-text-primary) 18%
-  );
-  --cm-secondary-action-active-background: color-mix(
-    in oklab,
-    var(--cm-color-background-surface-active),
-    var(--cm-color-text-primary) 24%
-  );
-  --cm-button-hover-background: var(--cm-secondary-action-hover-background);
-  --cm-button-active-background: var(--cm-secondary-action-active-background);
+  --cm-secondary-action-background: var(--cm-color-background-surface-elevated);
+
+  border-color: var(--cm-color-border-interactive);
 }
 
-:is(.cm-button--ghost, .cm-icon-button--ghost) {
-  --cm-button-hover-background: var(--cm-color-background-surface-hover);
-  --cm-button-active-background: var(--cm-color-background-surface-active);
+.cm-button--secondary {
+  border-color: var(--cm-color-border-default);
 }
 
 :is(
@@ -56,12 +41,12 @@
   .cm-icon-button--ghost
 ):where(:not(:disabled, [aria-disabled='true'])) {
   &:hover:not(:active) {
-    background: var(--cm-button-hover-background);
+    background: var(--cm-color-background-surface-hover);
     color: var(--cm-color-text-link-hover);
   }
 
   &:active {
-    background: var(--cm-button-active-background);
+    background: var(--cm-color-background-surface-active);
   }
 }
 

@@ -47,7 +47,14 @@ test('preserves the Input and Textarea sizes through shared field typography', a
 test('preserves the reference Input state matrix and adornment geometry', async () => {
   const [input, field] = await Promise.all([readComponent('input'), readFieldControl()]);
 
-  assert.match(field, /border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u);
+  assert.match(
+    field,
+    /border: var\(--cm-border-width\) solid\s+color-mix\(in srgb, var\(--cm-color-border-interactive\) 91%, var\(--cm-color-background-canvas\)\);/u,
+  );
+  assert.match(
+    field,
+    /background: color-mix\(in srgb, var\(--cm-color-background-surface\) 40%, var\(--cm-color-background-canvas\)\);/u,
+  );
   assert.match(field, /\.cm-input__action,[^}]*:focus-visible \{[^}]*outline:/u);
   assert.match(input, /\.cm-input:read-only:where\(:not\(:disabled\)\)::placeholder/u);
   assert.match(input, /\.cm-input-wrap:has\(\.cm-input__leading\) \.cm-input/u);

@@ -10,13 +10,6 @@
   color: var(--cm-color-text-placeholder);
 }
 
-.cm-input:read-only:where(:not(:disabled)) {
-  border-color: var(--cm-color-border-default);
-  background: var(--cm-color-background-surface-subtle);
-  color: var(--cm-color-text-secondary);
-  cursor: default;
-}
-
 .cm-input:read-only:where(:not(:disabled))::placeholder {
   color: var(--cm-color-text-secondary);
 }

@@ -31,13 +31,6 @@
   color: var(--cm-color-text-placeholder);
 }
 
-.cm-textarea:read-only:where(:not(:disabled, .cm-textarea--invalid, [aria-invalid='true'])) {
-  border-color: var(--cm-color-border-default);
-  background: var(--cm-color-background-surface-subtle);
-  color: var(--cm-color-text-secondary);
-  cursor: default;
-}
-
 .cm-textarea:read-only:not(:disabled, .cm-textarea--invalid, [aria-invalid='true'])::placeholder {
   color: var(--cm-color-text-secondary);
 }

@@ -4,13 +4,21 @@
  * measures, so the frame is correct with scripting disabled.
  */
 .cm-app-shell {
-  --cm-app-shell-frame-inset: max(var(--cm-space-4), calc((100% - var(--cm-breakpoint-xl)) / 2 + var(--cm-space-4)));
+  --cm-app-shell-frame-width: var(--cm-breakpoint-xl);
+  --cm-app-shell-frame-inset: max(
+    var(--cm-space-4),
+    calc((100% - var(--cm-app-shell-frame-width)) / 2 + var(--cm-space-4))
+  );
 
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: 100vh;
   background: var(--cm-color-background-canvas);
+}
+
+.cm-app-shell--sidebar-content {
+  --cm-app-shell-frame-width: 100rem;
 }
 
 .cm-app-shell__header,
@@ -57,7 +65,7 @@
   display: grid;
   flex: 1;
   inline-size: 100%;
-  max-inline-size: var(--cm-breakpoint-xl);
+  max-inline-size: var(--cm-app-shell-frame-width);
   margin-inline: auto;
   grid-template-columns: var(--cm-app-shell-sidebar-track) minmax(0, 1fr) var(--cm-app-shell-aside-track);
 }

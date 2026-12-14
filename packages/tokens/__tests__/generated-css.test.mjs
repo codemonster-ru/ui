@@ -51,10 +51,10 @@ test('resolves the system preference in CSS and lets an explicit choice override
   assert.ok(css.lastIndexOf("[data-cm-theme='dark'] {") > css.indexOf('@media (prefers-color-scheme: dark)'));
 });
 
-test('uses the larger medium control height at narrow widths or when any pointer is coarse', () => {
+test('keeps the medium control height at narrow widths or when any pointer is coarse', () => {
   const { light, explicit, system, responsive } = themeBlocks(css);
 
-  assert.equal(parseDeclarations(light)['--cm-control-height-md'], '2rem');
+  assert.equal(parseDeclarations(light)['--cm-control-height-md'], '2.25rem');
   assert.equal(parseDeclarations(system)['--cm-control-height-md'], undefined);
   assert.equal(parseDeclarations(explicit)['--cm-control-height-md'], undefined);
   assert.equal(responsive, "\n  :root,\n  [data-cm-theme='light'] {\n    --cm-control-height-md: 2.25rem;\n  }\n}\n");

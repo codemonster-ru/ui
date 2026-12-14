@@ -3,9 +3,10 @@
 
   box-sizing: border-box;
   inline-size: 100%;
-  border: var(--cm-border-width) solid var(--cm-color-border-interactive);
+  border: var(--cm-border-width) solid
+    color-mix(in srgb, var(--cm-color-border-interactive) 91%, var(--cm-color-background-canvas));
   border-radius: var(--cm-radius-control);
-  background: var(--cm-color-background-surface);
+  background: color-mix(in srgb, var(--cm-color-background-surface) 40%, var(--cm-color-background-canvas));
   color: var(--cm-color-text-primary);
   font-family: inherit;
   font-size: var(--cm-field-font-size);
@@ -64,6 +65,15 @@
   background: var(--cm-color-background-surface-disabled);
   color: var(--cm-color-text-disabled);
   cursor: not-allowed;
+}
+
+.cm-input:read-only:where(:not(:disabled)),
+.cm-textarea:read-only:where(:not(:disabled, .cm-textarea--invalid, [aria-invalid='true'])),
+.cm-date-picker[aria-readonly='true']:where(:not(:disabled)) {
+  border-color: var(--cm-color-border-interactive);
+  background: var(--cm-color-background-surface-subtle);
+  color: var(--cm-color-text-secondary);
+  cursor: default;
 }
 
 :is(.cm-input__action, .cm-select__clear, .cm-date-picker__clear) {

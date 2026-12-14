@@ -10,7 +10,7 @@ export type CmBorderOverrides = Partial<CmBorderTokens>;
 export const cmBorderTokenNames = Object.freeze(Object.keys(cmBorderTokens) as CmBorderTokenName[]);
 
 export const cmRadiusTokens = Object.freeze({
-  radius: '0.625rem',
+  radius: '0.6875rem',
   radiusControl: 'calc(var(--cm-radius) - 0.125rem)',
   radiusControlTight: 'calc(var(--cm-radius) - 0.25rem)',
   radiusSurface: 'var(--cm-radius)',

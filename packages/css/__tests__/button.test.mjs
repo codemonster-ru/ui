@@ -63,20 +63,20 @@ test('preserves the reference Button geometry and shared variant states', () => 
   assert.match(css, /\.cm-button--ghost[\s\S]*color: var\(--cm-color-text-primary\);/);
 });
 
-test('uses shared secondary and ghost action states with a transparent border', () => {
+test('uses a raised secondary surface and border while leaving ghost actions transparent', () => {
   const secondary = /\.cm-button--secondary\s*\{([^}]*)\}/u.exec(css)?.[1] ?? '';
 
-  assert.match(base, /--cm-secondary-action-background: color-mix\(/u);
+  assert.match(
+    base,
+    /--cm-secondary-action-background: var\(--cm-color-background-surface-elevated\);[^}]*border-color: var\(--cm-color-border-interactive\);/u,
+  );
   assert.match(secondary, /\bbackground: var\(--cm-secondary-action-background\);/u);
+  assert.match(base, /\.cm-button--secondary\s*\{\s*border-color: var\(--cm-color-border-default\);/u);
 
   for (const state of ['hover', 'active']) {
     assert.match(
       base,
-      new RegExp(String.raw`--cm-button-${state}-background: var\(--cm-secondary-action-${state}-background\);`, 'u'),
-    );
-    assert.match(
-      base,
-      new RegExp(String.raw`&:${state}[^{}]*\{[^}]*background: var\(--cm-button-${state}-background\);`, 'u'),
+      new RegExp(String.raw`&:${state}[^{}]*\{[^}]*background: var\(--cm-color-background-surface-${state}\);`, 'u'),
     );
   }
   assert.match(
@@ -85,7 +85,8 @@ test('uses shared secondary and ghost action states with a transparent border', 
   );
   assert.match(base, /&:hover:not\(:active\)[^{}]*\{[^}]*color: var\(--cm-color-text-link-hover\);/u);
 
-  assert.doesNotMatch(css, /\.cm-button--secondary[^{}]*\{[^}]*\bborder(?:-color)?:/u);
+  assert.match(css, /\.cm-button--ghost\s*\{[^}]*background: transparent;/u);
+  assert.doesNotMatch(css, /\.cm-button--ghost\s*\{[^}]*\bborder(?:-color)?:/u);
   assert.match(base, /:is\(\.cm-button,[^)]*\)\s*\{[^}]*border: var\(--cm-border-width\) solid transparent;/u);
   assert.match(
     base,

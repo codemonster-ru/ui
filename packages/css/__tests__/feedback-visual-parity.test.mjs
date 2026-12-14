@@ -26,11 +26,17 @@ test('preserves the reference Alert surface and content geometry', async () => {
   const alert = await readComponent('alert');
 
   assert.match(alert, /padding: var\(--cm-space-3\) var\(--cm-space-4\);/u);
-  assert.match(alert, /border: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/u);
+  assert.match(alert, /border: var\(--cm-border-width\) solid var\(--cm-color-border-default\);/u);
+  assert.doesNotMatch(alert, /border-inline-start-color:/u);
+  assert.match(
+    alert,
+    /background: color-mix\(in srgb, var\(--cm-color-background-surface-elevated\), var\(--cm-alert-tint\) 16%\);/u,
+  );
   assert.match(alert, /box-shadow: var\(--cm-shadow-surface\);/u);
   assert.match(alert, /margin-block-start: calc\(\(var\(--cm-line-height-normal\) - 1\) \* 0\.5em\);/u);
   assert.match(alert, /max-inline-size: 68ch;/u);
-  assert.match(alert, /\.cm-alert--warning \.cm-alert__icon/u);
+  assert.match(alert, /\.cm-alert--warning\s*\{[^}]*--cm-alert-icon-color: var\(--cm-color-status-warning-icon\);/u);
+  assert.match(alert, /\.cm-alert__icon\s*\{[^}]*color: var\(--cm-alert-icon-color\);/u);
 });
 
 test('preserves the reference progress indicator animation geometry', async () => {

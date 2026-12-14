@@ -79,7 +79,7 @@ test('preserves frozen switch and textarea dimensions', async () => {
   assert.match(textarea, /@import '\.\.\/primitives\/field-control\.css';/u);
   assert.match(
     field,
-    /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u,
+    /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*border: var\(--cm-border-width\) solid\s+color-mix\(in srgb, var\(--cm-color-border-interactive\) 91%, var\(--cm-color-background-canvas\)\);/u,
   );
   assert.match(textarea, /border-color: var\(--cm-color-interactive-primary-border\);/u);
 });

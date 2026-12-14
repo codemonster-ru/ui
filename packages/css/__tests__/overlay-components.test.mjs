@@ -159,6 +159,11 @@ test('uses the shared secondary action fill for standalone Dropdown and Popover 
     assert.equal(ruleValue(geometry, 'padding'), 'var(--cm-button-padding-md)');
     assert.equal(ruleValue(boundary, 'border'), 'var(--cm-border-width) solid transparent');
     assert.equal(ruleValue(trigger, 'background'), 'var(--cm-secondary-action-background)');
+    assert.equal(
+      ruleValue(secondary, '--cm-secondary-action-background'),
+      'var(--cm-color-background-surface-elevated)',
+    );
+    assert.equal(ruleValue(secondary, 'border-color'), 'var(--cm-color-border-interactive)');
     const states = rules.find(
       (rule) =>
         /\.cm-dropdown__trigger,\s*\.cm-popover__trigger/u.test(rule.selector ?? '') &&
@@ -168,14 +173,10 @@ test('uses the shared secondary action fill for standalone Dropdown and Popover 
       ['hover', '&:hover:not(:active)'],
       ['active', '&:active'],
     ]) {
-      assert.equal(
-        ruleValue(secondary, `--cm-button-${state}-background`),
-        `var(--cm-secondary-action-${state}-background)`,
-      );
       const declarations = states?.find((rule) => rule.selector === selector)?.nodes;
       assert.equal(
         declarations?.find((node) => node.prop === 'background')?.value,
-        `var(--cm-button-${state}-background)`,
+        `var(--cm-color-background-surface-${state})`,
       );
     }
   }

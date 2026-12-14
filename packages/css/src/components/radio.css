@@ -75,7 +75,7 @@
   inline-size: var(--cm-radio-dot-size);
   block-size: var(--cm-radio-dot-size);
   border-radius: var(--cm-radius-round);
-  background: var(--cm-color-interactive-primary-border);
+  background: var(--cm-color-interactive-primary-background);
   opacity: 0;
   transform: scale(0.35);
   transition:

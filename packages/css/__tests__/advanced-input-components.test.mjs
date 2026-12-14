@@ -13,14 +13,18 @@ for (const slug of ['command-palette', 'date-picker', 'select']) {
 }
 
 test('preserves native control and command interaction hooks', async () => {
-  const [select, datePicker, palette] = await Promise.all(
-    ['select', 'date-picker', 'command-palette'].map((slug) =>
-      readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8'),
+  const [select, datePicker, palette, field] = await Promise.all(
+    ['components/select', 'components/date-picker', 'components/command-palette', 'primitives/field-control'].map(
+      (path) => readFile(new URL(`../src/${path}.css`, import.meta.url), 'utf8'),
     ),
   );
   assert.match(select, /@import '\.\.\/primitives\/form-validation\.css';/u);
   assert.match(select, /\.cm-select__clear\[hidden\]/u);
-  assert.match(datePicker, /\.cm-date-picker\[aria-readonly='true'\]:where\(:not\(:disabled\)\)/u);
+  assert.match(datePicker, /@import '\.\.\/primitives\/field-control\.css';/u);
+  assert.match(
+    field,
+    /\.cm-date-picker\[aria-readonly='true'\]:where\(:not\(:disabled\)\)\s*\{[^}]*border-color: var\(--cm-color-border-interactive\);/u,
+  );
   assert.match(palette, /\.cm-command-palette::backdrop/u);
   assert.match(palette, /\.cm-command-palette__option\[hidden\]/u);
   assert.match(palette, /\.cm-command-palette__idle\[hidden\]/u);

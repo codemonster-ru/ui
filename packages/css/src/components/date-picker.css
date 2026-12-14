@@ -23,13 +23,6 @@
   --cm-date-picker-icon-size: var(--cm-field-icon-size-lg);
 }
 
-.cm-date-picker[aria-readonly='true']:where(:not(:disabled)) {
-  border-color: var(--cm-color-border-default);
-  background: var(--cm-color-background-surface-subtle);
-  color: var(--cm-color-text-secondary);
-  cursor: default;
-}
-
 .cm-date-picker:where(:not(:disabled, [aria-readonly='true'])) {
   &:hover {
     border-color: var(--cm-color-interactive-primary-border);
