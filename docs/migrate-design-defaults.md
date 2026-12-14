@@ -162,7 +162,8 @@ needs its own Tab stop. Keep the table caption for the table's name. [Keyboard s
 
 ## Use a matching package set
 
-The table describes the proposed 3.0 release. Published versions are still on the 2.x line.
+The table describes the proposed npm package set for CodeMonster UI 3.0.0. Published versions are
+still on the 2.x line.
 To evaluate this checkout now, [build and install its local archives together](./getting-started.md#install-a-local-20-build)
 in a test copy of your application. The archive versions come from that checkout's manifests.
 
@@ -175,7 +176,6 @@ in a test copy of your application. The archive versions come from that checkout
 | `@codemonster-ru/ui-vue`             | `2.0.2`       | `3.0.0`      | Tokens and Runtime `^3.0.0`, Floater `^1.0.11`. Peers CSS `^3.0.0`, Icons `^2.0.0`, Vue `^3.5.0` |
 | `@codemonster-ru/ui-layouts`         | `2.0.3`       | `3.0.0`      | Tokens and Runtime `^3.0.0`. Peers CSS and UI Vue `^3.0.0`, Vue `^3.5.0`                         |
 | `@codemonster-ru/ui-icons`           | `2.0.3`       | `2.0.3`      | —                                                                                                |
-| `codemonster-ru/ui-razor` (Composer) | `v2.0.0`      | `v3.0.0`     | PHP `>=8.2`, `codemonster-ru/razor` and `codemonster-ru/view` `^2.1`                             |
 
 ### Upgrade npm and copied assets
 
@@ -194,8 +194,11 @@ previous build and its complete asset directory together.
 
 ### Upgrade a Razor application
 
-After the matching Composer release is qualified and published, update `codemonster-ru/ui-razor` to
-its exact version. Publish its bundled resources with the [package asset publisher](https://github.com/codemonster-ru/ui-razor/blob/v2.0.0/README.md#assets)
+The Razor project schedules and qualifies its migration after CodeMonster UI 3.x is published. Its
+asset cohort pins the upstream contract revision, exact registry package versions, and package
+integrity digests. Once the Razor project qualifies and publishes its Composer release for that
+cohort, install the exact compatible `codemonster-ru/ui-razor` version. Publish its bundled resources
+with the [package asset publisher](https://github.com/codemonster-ru/ui-razor/blob/v2.0.0/README.md#assets)
 into a new immutable directory. Link `css/tokens/tokens.css` before `css/css/styles.css`, then link
 optional utilities and your theme overrides. Interactive pages use the runtime module from the same
 bundle. Verify the generated catalog and asset URLs before switching to the new directory. To roll

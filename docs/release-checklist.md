@@ -4,6 +4,11 @@ Run this checklist for CodeMonster UI npm releases from the repository root, on 
 that will receive the package tags. Complete publication steps after the owner authorizes
 publication. VueForge releases belong to the archived project.
 
+For CodeMonster UI 3.0.0, qualify the [proposed npm package set](./migrate-design-defaults.md#use-a-matching-package-set)
+and obtain the owner's visual acceptance of the Vue and Vanilla showcases. Razor Gallery
+acceptance, adapter qualification, and Composer publication follow the
+[independent Razor release cycle](./architecture/package-topology-and-releases.md#release-ownership).
+
 ## Internal CodeMonster UI 2.0 candidate
 
 The original internal handoff for the seven-package `2.0.0` cohort used the
@@ -42,10 +47,11 @@ The tag preparation script derives `next` whenever the version contains a prerel
 
 Record the hosted CI result and Vue and Vanilla parity check on the exact release commit. Run
 the showcase browser regressions against both production builds. Record results by
-browser engine, adapter, theme, and viewport. Record native Safari, VoiceOver and NVDA
-separately from automated checks. Retain the reviewed `.tgz` files with SHA-256 digests and
-the product commit SHA. Record any pending manual checks and residual defects in the release
-handoff, and keep applicable blockers open until their gates are satisfied.
+browser engine, adapter, theme, and viewport. Check
+[representative mobile browsers](./architecture/browser-and-css-support.md#verification). Record
+native Safari, VoiceOver and NVDA separately from automated checks. Retain the reviewed `.tgz` files
+with SHA-256 digests and the product commit SHA. Record any pending manual checks and residual
+defects in the release handoff, and keep applicable blockers open until their gates are satisfied.
 
 Run every requested command even where `verify` repeats an earlier or later gate:
 

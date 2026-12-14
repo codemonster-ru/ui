@@ -39,9 +39,18 @@ become a public runtime package until at least two concrete consumers need the s
 Both integrations implement the same significant DOM, shared classes, native attributes, ARIA
 state, and behavior contract. Use the platform's normal bindings to connect application state.
 
-Annabel Razor can author the same canonical HTML. The separate Razor project owns its PHP adapter
-and layouts. See the [layout line decision](./layout-line-ownership.md) and
+[CodeMonster UI Razor](https://github.com/codemonster-ru/ui-razor) is an independent Composer
+consumer. Its PHP adapter renders the public canonical HTML. Razor builds its asset bundle from
+pinned public CSS, Tokens, Runtime, Utilities, and Icons packages for shared styles, behavior,
+and icon data. The distribution cohort also pins `@codemonster-ru/floater.js` separately as a
+Runtime dependency. Vue and Layouts are verification references in the pinned cohort.
+The Razor project owns its PHP SSR, layouts, asset cohort, Gallery, verification, and Composer
+release. See the [layout line decision](./layout-line-ownership.md) and
 [current platform support](./platform-support.md).
+
+Fix defects in shared public contracts in the owning CodeMonster UI package, including defects
+first found by a Razor consumer. Resolve PHP adapter and Razor verification defects in the
+Razor project.
 
 ## Showcase and independent consumer
 
