@@ -24,8 +24,8 @@ test('defines complete immutable semantic color modes', () => {
 test('uses owned primitive references and keeps two shared mix operands concrete', () => {
   const primitiveNames = new Set(cmPrimitiveColorTokenNames);
   const concreteOperands = {
-    light: { colorBackgroundSurfaceActive: '#e4e6e1' },
-    dark: { colorBackgroundSurfaceHover: '#353a36' },
+    light: { colorBackgroundSurfaceActive: '#e5e5e5' },
+    dark: { colorBackgroundSurfaceHover: '#393939' },
   };
 
   for (const [mode, tokens] of [

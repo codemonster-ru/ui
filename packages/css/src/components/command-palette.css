@@ -143,6 +143,7 @@
 .cm-command-palette__option--active {
   background: var(--cm-color-background-surface-selected);
   color: var(--cm-color-selected-foreground);
+  font-weight: var(--cm-font-weight-semibold);
 }
 
 .cm-command-palette__option:focus-visible {

@@ -27,7 +27,7 @@ export const cmRadiusTokenNames = Object.freeze(Object.keys(cmRadiusTokens) as C
 export const cmShadowTokens = Object.freeze({
   shadowNone: 'none',
   shadowSurface: 'none',
-  shadowOverlay: '0 10px 28px rgb(24 29 23 / 16%), 0 2px 6px rgb(24 29 23 / 7%)',
+  shadowOverlay: '0 10px 28px rgb(28 28 28 / 16%), 0 2px 6px rgb(28 28 28 / 7%)',
 } as const);
 
 export type CmShadowTokenName = keyof typeof cmShadowTokens;

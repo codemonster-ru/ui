@@ -31,7 +31,7 @@ test('owns reusable surface and overlay shadows', () => {
   assert.deepEqual(cmShadowTokens, {
     shadowNone: 'none',
     shadowSurface: 'none',
-    shadowOverlay: '0 10px 28px rgb(24 29 23 / 16%), 0 2px 6px rgb(24 29 23 / 7%)',
+    shadowOverlay: '0 10px 28px rgb(28 28 28 / 16%), 0 2px 6px rgb(28 28 28 / 7%)',
   });
 
   for (const value of Object.values(cmShadowTokens)) assert.doesNotMatch(value, /--vf-/);

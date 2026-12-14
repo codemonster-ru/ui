@@ -5,7 +5,7 @@ const semanticLightColorTokenSource = {
   colorBackgroundSurfaceElevated: 'var(--cm-palette-neutral-0)',
   colorBackgroundSurfaceHover: 'color-mix(in srgb, var(--cm-palette-neutral-50) 40%, var(--cm-palette-neutral-100))',
   // Keep one operand concrete when secondary actions mix this with the derived text color in WebKit.
-  colorBackgroundSurfaceActive: '#e4e6e1',
+  colorBackgroundSurfaceActive: '#e5e5e5',
   colorBackgroundSurfaceSelected: 'var(--cm-palette-primary-100)',
   colorBackgroundSurfaceSelectedHover:
     'color-mix(in srgb, var(--cm-palette-primary-100) 95%, var(--cm-palette-primary-500))',
@@ -39,8 +39,8 @@ const semanticLightColorTokenSource = {
   colorBorderDivider: 'color-mix(in srgb, var(--cm-palette-neutral-100) 72%, var(--cm-palette-neutral-250))',
   colorBorderInverse: 'color-mix(in srgb, var(--cm-palette-neutral-200) 43%, var(--cm-palette-neutral-850))',
   colorInteractivePrimaryBackground: 'var(--cm-palette-neutral-750)',
-  colorInteractivePrimaryHoverBackground: 'var(--cm-palette-neutral-600)',
-  colorInteractivePrimaryActiveBackground: 'var(--cm-palette-neutral-500)',
+  colorInteractivePrimaryHoverBackground: 'var(--cm-palette-neutral-700)',
+  colorInteractivePrimaryActiveBackground: 'var(--cm-palette-neutral-600)',
   colorInteractivePrimarySubtleBackground: 'var(--cm-palette-neutral-100)',
   colorInteractivePrimaryForeground: 'var(--cm-palette-neutral-0)',
   colorInteractivePrimarySubtleForeground:
@@ -101,11 +101,11 @@ export const cmSemanticLightColorTokens: CmSemanticColorTokens = Object.freeze(s
 
 export const cmSemanticDarkColorTokens: CmSemanticColorTokens = Object.freeze({
   colorBackgroundCanvas: 'var(--cm-palette-neutral-900)',
-  colorBackgroundSurface: 'color-mix(in srgb, var(--cm-palette-neutral-800) 59%, var(--cm-palette-neutral-900))',
+  colorBackgroundSurface: 'color-mix(in srgb, var(--cm-palette-neutral-800) 88%, var(--cm-palette-neutral-900))',
   colorBackgroundSurfaceSubtle: 'var(--cm-palette-neutral-750)',
   colorBackgroundSurfaceElevated: 'var(--cm-palette-neutral-700)',
   // Keep one operand concrete when striped tables mix this with the derived surface color in WebKit.
-  colorBackgroundSurfaceHover: '#353a36',
+  colorBackgroundSurfaceHover: '#393939',
   colorBackgroundSurfaceActive: 'var(--cm-palette-neutral-600)',
   colorBackgroundSurfaceSelected: 'var(--cm-palette-primary-800)',
   colorBackgroundSurfaceSelectedHover:
