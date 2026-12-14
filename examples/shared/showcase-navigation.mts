@@ -1,9 +1,25 @@
-import { CmButton } from '@codemonster-ru/ui-vue';
+import { CmButton, CmLink } from '@codemonster-ru/ui-vue';
 import { h } from 'vue';
 import pages from './showcase-pages.json' with { type: 'json' };
 import groups from './showcase-groups.json' with { type: 'json' };
 
 export const coreShowcaseGroups = groups.filter(({ id }) => id !== 'layouts' && id !== 'icons');
+const otherSections = {
+  layouts: [
+    { id: 'layout-shells', title: 'Application shells' },
+    { id: 'layout-primitives', title: 'Layout primitives' },
+    { id: 'layout-components', title: 'Layout regions' },
+  ],
+  colors: [
+    { id: 'primitive-scales', title: 'Palette' },
+    { id: 'theme-pairings', title: 'Themes' },
+    { id: 'contrast-matrix', title: 'Contrast' },
+  ],
+  icons: [
+    { id: 'system-icons-heading', title: 'System' },
+    { id: 'brand-icons-heading', title: 'Brands' },
+  ],
+};
 
 export function renderShowcaseNavigation(current: string, path: string, base: string) {
   const route = path.startsWith('./') ? path.slice(1) : path;
@@ -29,6 +45,33 @@ export function renderShowcaseNavigation(current: string, path: string, base: st
           ),
         ]);
       }),
+    ),
+  ]);
+}
+
+export function renderShowcaseSectionNavigation(current: string, fragmentBase: string) {
+  const sections =
+    current === 'layouts' || current === 'colors' || current === 'icons'
+      ? otherSections[current]
+      : [coreShowcaseGroups[0], { id: 'typography', title: 'Typography' }, ...coreShowcaseGroups.slice(1)];
+  return h('nav', { class: 'showcase-sections', 'aria-labelledby': 'showcase-sections-label' }, [
+    h(
+      'p',
+      { id: 'showcase-sections-label', class: 'cm-m-0 cm-text-sm cm-font-semibold cm-text-muted' },
+      'On this page',
+    ),
+    h(
+      'ul',
+      { class: 'showcase-sections__list cm-m-0 cm-p-0' },
+      sections.map(({ id, title }) =>
+        h('li', { class: 'cm-min-w-0' }, [
+          h(
+            CmLink,
+            { class: 'showcase-sections__link', href: `${fragmentBase}#${id}`, underline: 'none' },
+            () => title,
+          ),
+        ]),
+      ),
     ),
   ]);
 }

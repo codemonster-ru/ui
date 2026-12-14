@@ -1,0 +1,101 @@
+.showcase-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cm-space-2) var(--cm-space-4);
+}
+
+.showcase-identity {
+  grid-column: 1 / -1;
+}
+
+.showcase-header__actions {
+  justify-self: end;
+}
+
+.showcase-navigation__link[aria-current] {
+  font-weight: var(--cm-font-weight-semibold);
+}
+
+.showcase-shell > .cm-app-shell__body > .cm-app-shell__sidebar {
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
+  border-inline-end: 0;
+}
+
+.showcase-sections {
+  display: grid;
+  gap: var(--cm-space-2);
+}
+
+.showcase-sections__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cm-space-1) var(--cm-space-2);
+  list-style: none;
+}
+
+.showcase-sections__link {
+  min-block-size: var(--cm-control-height-sm);
+  align-items: center;
+  padding-inline: var(--cm-space-2);
+  border-radius: var(--cm-radius-control-tight);
+  color: var(--cm-color-text-secondary);
+  font-size: var(--cm-font-size-md);
+}
+
+.showcase-sections__link:hover {
+  background: var(--cm-color-background-surface-hover);
+  color: var(--cm-color-text-primary);
+}
+
+.showcase-sections__link:active {
+  background: var(--cm-color-background-surface-active);
+  color: var(--cm-color-text-primary);
+}
+
+.showcase-catalog > .showcase-page-heading {
+  padding-block: var(--cm-space-3);
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
+}
+
+.showcase-typography-row > .showcase-api-label {
+  padding: var(--cm-space-1) var(--cm-space-2);
+  border-radius: var(--cm-radius-control-tight);
+  background: var(--cm-color-background-surface-subtle);
+}
+
+.showcase-layouts .layout-preview__viewport {
+  border: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-radius: var(--cm-radius-surface);
+  background: var(--cm-color-background-surface-subtle);
+}
+
+@media (width >= 48em) {
+  .showcase-header {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .showcase-identity {
+    grid-column: auto;
+  }
+}
+
+@media (width >= 64em) {
+  .showcase-shell > .cm-app-shell__body > .cm-app-shell__sidebar {
+    border-block-end: 0;
+    border-inline-end: var(--cm-border-width) solid var(--cm-color-border-divider);
+  }
+
+  .showcase-sections {
+    position: sticky;
+    inset-block-start: var(--cm-space-4);
+  }
+
+  .showcase-sections__list {
+    flex-direction: column;
+  }
+
+  .showcase-sections__link {
+    inline-size: 100%;
+  }
+}

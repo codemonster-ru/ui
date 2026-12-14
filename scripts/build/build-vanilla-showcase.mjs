@@ -24,7 +24,7 @@ import {
   layoutExamples,
   layoutPreviewChoices,
 } from '../../examples/shared/showcase-layout-data.mts';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { collectComponentCases } from '../contracts/component-cases.mjs';
 import { collectComponentManifests } from '../contracts/component-manifests.mjs';
@@ -33,7 +33,7 @@ function escapeHtml(text) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
-function page(title, content, script, { base = '', restoreScroll = true } = {}) {
+function page(title, content, script, { base = '', restoreScroll = true, showcase = false } = {}) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -44,6 +44,7 @@ function page(title, content, script, { base = '', restoreScroll = true } = {}) 
   <title>${escapeHtml(title)}</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./css/preview.css" />
+  ${showcase ? '<link rel="stylesheet" href="./showcase-shell.css" />' : ''}
   <script type="module" src="./${script}"></script>
 </head>
 <body>
@@ -374,10 +375,12 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
     return page(`${label} · CodeMonster UI Vanilla`, content, 'showcase.js', {
       base,
       restoreScroll: current !== 'layouts',
+      showcase: true,
     });
   }
 
   await Promise.all([
+    copyFile(new URL('../../examples/shared/showcase-shell.css', import.meta.url), join(output, 'showcase-shell.css')),
     renderPage('core', './', './').then((html) => writeFile(join(output, 'index.html'), html)),
     ...Object.keys(pages).map(async (id) => {
       const directory = join(output, id);

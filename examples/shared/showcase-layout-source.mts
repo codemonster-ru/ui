@@ -12,6 +12,7 @@ function sourceLink(adapter: Adapter, path: string, label = path.split('/').at(-
       id: labelledBy ? `recipe-source-${path}` : undefined,
       class: 'showcase-recipe-source-link',
       href: `${base}${path}.txt`,
+      underline: 'always',
       target: '_blank',
       rel: 'noopener',
       'aria-labelledby': labelledBy ? `recipe-source-${path} ${labelledBy}` : undefined,

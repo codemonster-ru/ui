@@ -1,7 +1,7 @@
 import { CmAppShell } from '@codemonster-ru/ui-layouts';
-import { CmBadge, CmContainer, CmInline, CmLink, CmPageHeader, CmStack } from '@codemonster-ru/ui-vue';
+import { CmBadge, CmContainer, CmLink, CmPageHeader, CmStack } from '@codemonster-ru/ui-vue';
 import { h, type FunctionalComponent } from 'vue';
-import { renderShowcaseNavigation } from './showcase-navigation.mts';
+import { renderShowcaseNavigation, renderShowcaseSectionNavigation } from './showcase-navigation.mts';
 
 export const ShowcaseShell: FunctionalComponent<{
   adapter: 'Vue' | 'Vanilla';
@@ -21,25 +21,27 @@ export const ShowcaseShell: FunctionalComponent<{
   ),
   h(
     CmAppShell,
-    { layout: 'content', stickyHeader: false, contentAppearance: 'plain', contentPadded: false },
+    {
+      class: 'showcase-shell',
+      layout: 'sidebar-content',
+      fillViewport: true,
+      stickyHeader: false,
+      contentAppearance: 'plain',
+      contentPadded: false,
+    },
     {
       header: () =>
-        h(
-          'div',
-          { class: 'showcase-topbar showcase-header cm-flex cm-flex-wrap cm-items-center cm-justify-between cm-gap-2' },
-          [
-            h(CmInline, { class: 'cm-min-w-0' }, () => [
-              h('div', { class: 'cm-flex cm-flex-wrap cm-min-w-0 cm-items-center cm-gap-1' }, [
-                h(CmLink, { class: 'showcase-brand', href: base ? './' : '/', underline: 'none' }, () =>
-                  h('span', { class: 'cm-font-semibold cm-text-primary' }, 'CodeMonster UI'),
-                ),
-                h(CmBadge, () => adapter),
-              ]),
-              renderShowcaseNavigation(current, path, base),
-            ]),
-            slots.theme?.(),
-          ],
-        ),
+        h('div', { class: 'showcase-topbar showcase-header' }, [
+          h('div', { class: 'showcase-identity cm-flex cm-flex-wrap cm-min-w-0 cm-items-center cm-gap-2' }, [
+            h(CmLink, { class: 'showcase-brand', href: base ? './' : '/', underline: 'none' }, () =>
+              h('span', { class: 'cm-font-semibold cm-text-primary' }, 'CodeMonster UI'),
+            ),
+            h(CmBadge, () => adapter),
+          ]),
+          renderShowcaseNavigation(current, path, base),
+          h('div', { class: 'showcase-header__actions' }, slots.theme?.()),
+        ]),
+      sidebar: () => renderShowcaseSectionNavigation(current, base ? path : ''),
       default: () =>
         h(
           CmContainer,
@@ -53,7 +55,7 @@ export const ShowcaseShell: FunctionalComponent<{
             tabindex: -1,
           },
           () =>
-            h(CmStack, { class: 'showcase-catalog' }, () => [
+            h(CmStack, { class: 'showcase-catalog cm-gap-4' }, () => [
               h(CmPageHeader, { class: 'showcase-page-heading', title: label }),
               slots.default?.(),
             ]),
