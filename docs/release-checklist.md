@@ -32,9 +32,15 @@ The tag preparation script derives `next` whenever the version contains a prerel
 - Use Node.js 24.15 or newer and npm 11.17.0, matching the release workflow and the root
   `packageManager` field.
 - Start from the protected default branch with a clean worktree.
-- Confirm the packages in scope use the target release versions and all other package versions remain
-  unchanged.
-- Confirm every package in scope has a non-empty matching section in its `CHANGELOG.md` file.
+- Confirm the packages selected for publication use the target release versions. Keep the package
+  versions outside the reviewed cohort unchanged.
+- For CodeMonster UI 3.0.0, verify all seven packages in the reviewed cohort and publish only the
+  six publication targets. In the exact release commit, synchronize the `ui-icons` workspace
+  manifest and lockfile to the already published `2.0.3`.
+  `npm run check:ui-registry-consumer` uses exact versions from all seven workspace manifests.
+  Reuse the published Icons artifact and limit release tags to the six publication targets.
+- Confirm every package selected for publication has a non-empty matching section in its
+  `CHANGELOG.md` file.
 - Confirm the root `overrides` entry still resolves `js-beautify` to `2.0.3`, replacing the
   vulnerable `1.x` formatter dependency that `@vue/test-utils` declares.
 - Confirm npm Trusted Publishing is configured for `.github/workflows/release-from-tag.yml`.
