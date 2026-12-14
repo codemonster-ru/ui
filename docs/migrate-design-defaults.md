@@ -5,10 +5,10 @@ description: 'Adapt custom themes, control geometry, and shared assets to the ne
 
 # Migrate to the new design defaults
 
-The default presets in this source checkout use neutral primary actions, separate accent colors for
-links, focus, and selection, and a more compact medium control size on desktop. Existing color,
-typography, and geometry roles keep their names. Update the custom properties your application relied
-on for the previous appearance.
+The Neutral Graphite presets in this source checkout use gray surfaces and accents, graphite primary
+actions in light mode, light primary actions in dark mode, and a more compact medium control size on
+desktop. Existing color, typography, and geometry roles keep their names. Success, Warning, Danger,
+Info, and Help retain their distinct semantic colors.
 
 ## Check layout and typography
 
@@ -43,10 +43,27 @@ where the same metrics should apply.
 }
 ```
 
+Set `--cm-radius: 0.75rem` and `--cm-radius-overlay: 0.875rem` together to restore the previous
+12 px surface, 10 px control, 8 px tight control, and 14 px overlay radii at a 16 px root. Review the
+surface and overlay shadow roles separately. [Geometry tokens](./tokens/getting-started.md#design-tokens)
+
+### Update TypeScript constraints
+
+The exported constants carry literal values. `typeof cmSizingTokens.controlHeightMd` changes from
+`'2.25rem'` to `'2rem'`, and `typeof cmControlTokens.focusRingWidth` changes from `'1px'` to `'2px'`.
+Check inferred constraints built from `controlFontSizeMd`, `textBodyFontSize`,
+`radius`, `radiusOverlay`, `shadowSurface`, and `shadowOverlay` as well. For application settings
+that accept CSS values, use a public type such as `CmSizingTokens['controlHeightMd']` or
+`CmControlTokens['focusRingWidth']`. Use `CmTypographyTokens`, `CmRadiusTokens`, `CmShadowTokens`, or
+`CmThemeTokens` for the corresponding maps. [TypeScript overrides](./tokens/getting-started.md#typescript-consumption)
+
 ## Keep your accent colors
 
-The `--cm-palette-primary-*` group feeds accent roles. A 2.x palette override could also change the
-filled primary action. Assign the action roles explicitly if the application depends on branded fills.
+The gray `--cm-palette-primary-*` defaults feed the link, focus, and selection roles. Applications can
+still supply a custom accent palette or override those semantic roles directly. A 2.x palette override
+could also change the filled primary action. Assign the action roles explicitly to retain branded
+fills. Use native underlined links or `underline="always"` on `CmLink` for links within prose so
+readers can recognize them independently of color.
 
 Add `brand-accent` to an explicit light or dark theme boundary to set links, focus, and selection.
 These semantic overrides keep the default primary action colors.
@@ -104,6 +121,14 @@ the normal, hover, and active fills. The subtle appearance has its own foregroun
 }
 ```
 
+### Keep custom neutral surfaces
+
+When replacing the `--cm-palette-neutral-*` scale, set `--cm-color-background-surface-active`
+explicitly in the light theme and `--cm-color-background-surface-hover` in the dark theme if those
+states should follow your custom surfaces. These two roles use fixed semantic values so nested color
+mixes render reliably in WebKit. Check secondary and ghost actions, field actions, and striped
+tables when changing either role.
+
 Load app overrides after the shared styles. Keep each foreground legible across all of its
 backgrounds, including hover and active. Check borders and keyboard focus against the adjacent
 surface. Check selected, checked, and disabled controls in both themes because components share
@@ -115,14 +140,55 @@ explicit dark selector for dark mode on a light system. Explicit nested light an
 can use the selectors shown above. Set the initial theme attribute in SSR so the correct styles
 apply on first paint, including with JavaScript disabled. [Theme selection and persistence](./recipes/theme-switch.md)
 
+## Review resizable tables
+
+Existing resizable DataTables gain a **Column widths** disclosure after enhancement. It adds a Tab
+stop and uses the existing width limits and resize events when a user applies a width. Upgrade Runtime
+and CSS together so the editor follows the table's loading and focus behavior. Localize the labels
+through `actionLabels.widthEditor` on `CmDataTable`, `labels.widthEditor` on `VfDataTable`, or the
+`data-cm-data-table-width-editor-*` attributes in Vanilla. [Resizing and labels](./components/data-tables.md#resizing-columns)
+
+`scrollRegionLabel` lets Vue Table and DataTable users focus a named horizontal scroll viewport. In
+Vanilla, add `role="region"`, `tabindex="0"`, and `aria-label` to the scroll wrapper when the viewport
+needs its own Tab stop. Keep the table caption for the table's name. [Keyboard scrolling](./components/data-tables.md#keyboard-scrolling)
+
 ## Use a matching package set
 
-Keep the Vue or Vanilla integration and load matching Tokens and CSS assets. Use the corresponding
-Runtime and Layouts versions when the application uses those packages. To evaluate the new defaults
-from source, [build and install the local archives together](./getting-started.md#install-a-local-20-build).
-When copying assets, preserve the [complete CSS directory structure](./css/getting-started.md#link-tags-and-copied-assets)
-so relative imports resolve.
+The table describes the proposed 3.0 release. Published versions are still on the 2.x line.
+To evaluate this checkout now, [build and install its local archives together](./getting-started.md#install-a-local-20-build)
+in a test copy of your application. The archive versions come from that checkout's manifests.
 
-CodeMonster UI Razor uses the assets bundled with its Composer distribution. Use that distribution's
-asset publisher and apply theme overrides after its stylesheets. Test local npm archives in an
-isolated Razor integration. Adoption through Composer follows the matching Razor release.
+| Package                              | Published 2.x | Proposed set | Proposed dependency and peer ranges                                                              |
+| ------------------------------------ | ------------- | ------------ | ------------------------------------------------------------------------------------------------ |
+| `@codemonster-ru/ui-tokens`          | `2.0.2`       | `3.0.0`      | —                                                                                                |
+| `@codemonster-ru/ui-css`             | `2.0.2`       | `3.0.0`      | Tokens `^3.0.0`                                                                                  |
+| `@codemonster-ru/ui-utilities`       | `2.0.2`       | `3.0.0`      | Tokens `^3.0.0`                                                                                  |
+| `@codemonster-ru/ui-runtime`         | `2.0.2`       | `3.0.0`      | Floater `^1.0.11`                                                                                |
+| `@codemonster-ru/ui-vue`             | `2.0.2`       | `3.0.0`      | Tokens and Runtime `^3.0.0`, Floater `^1.0.11`. Peers CSS `^3.0.0`, Icons `^2.0.0`, Vue `^3.5.0` |
+| `@codemonster-ru/ui-layouts`         | `2.0.3`       | `3.0.0`      | Tokens and Runtime `^3.0.0`. Peers CSS and UI Vue `^3.0.0`, Vue `^3.5.0`                         |
+| `@codemonster-ru/ui-icons`           | `2.0.3`       | `2.0.3`      | —                                                                                                |
+| `codemonster-ru/ui-razor` (Composer) | `v2.0.0`      | `v3.0.0`     | PHP `>=8.2`, `codemonster-ru/razor` and `codemonster-ru/view` `^2.1`                             |
+
+### Upgrade npm and copied assets
+
+Once the proposed versions are available, use `npm install --save-exact` with the matching package
+versions to update every UI dependency your application uses in one lockfile change. CSS-only
+applications use Tokens and CSS. Interactive Vanilla adds Runtime. Vue adds its adapter and the
+Icons peer, and installs Runtime through the adapter. Include Layouts and [Utilities](./css/utilities.md)
+when your application uses them. Keep `tokens.css` before the shared stylesheets, and preserve the
+[complete CSS directory structure](./css/getting-started.md#link-tags-and-copied-assets) when copying
+files. Utilities includes the optional `cm-skip-link` class for a [skip link with a focusable destination](../contracts/link/contract.md).
+
+Keep the current lockfile and deployed asset directory before updating. Build the application with
+the new lockfile, verify the styles, theme overrides, and interactive controls, then deploy the
+matching build and assets together. To roll back, reinstall from the saved lockfile and restore the
+previous build and its complete asset directory together.
+
+### Upgrade a Razor application
+
+After the matching Composer release is qualified and published, update `codemonster-ru/ui-razor` to
+its exact version. Publish its bundled resources with the [package asset publisher](https://github.com/codemonster-ru/ui-razor/blob/v2.0.0/README.md#assets)
+into a new immutable directory. Link `css/tokens/tokens.css` before `css/css/styles.css`, then link
+optional utilities and your theme overrides. Interactive pages use the runtime module from the same
+bundle. Verify the generated catalog and asset URLs before switching to the new directory. To roll
+back, restore the previous Composer lockfile, templates, and immutable asset directory together.
