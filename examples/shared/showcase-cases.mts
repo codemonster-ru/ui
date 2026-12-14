@@ -132,6 +132,7 @@ const supplemental: Record<string, Partial<ShowcaseCase>[]> = {
   'content-area': [{ id: 'content-area-unpadded', props: { as: 'section', padded: false } }],
   stack: [{ id: 'stack-article', props: { as: 'article' } }],
   checkbox: [{ id: 'checkbox-default--invalid-indeterminate', props: { invalid: true, indeterminate: true } }],
+  'column-chooser': [{ id: 'column-chooser-disabled', props: { disabled: true } }],
   dropdown: [{ id: 'dropdown-disabled', props: { disabled: true, open: false } }],
   fieldset: [{ id: 'fieldset-invalid', props: { invalid: true, error: 'Select at least one notification option.' } }],
   'group-box': [{ id: 'group-box-disabled', props: { disabled: true } }],
@@ -683,6 +684,7 @@ function stable(value: unknown): string {
 
 const caseLabels: Record<string, string> = {
   'column-chooser-default': 'Column visibility',
+  'column-chooser-disabled': 'Column visibility · Disabled',
   'theme-switch-default': '',
   'accordion-default': 'Single open',
   'accordion-disabled': 'Disabled panel',
@@ -797,6 +799,7 @@ const caseLabels: Record<string, string> = {
   'nav-menu-compact': 'Compact',
   'nav-menu-pills': 'Pills',
   'nav-menu-default--expandMode-single': 'Single branch',
+  'nav-menu-default--variant-inline': 'Inline',
   'page-header-default': 'Title and action',
   'page-header-slots': 'With breadcrumbs',
   'popover-default': 'Bottom start',
@@ -1102,9 +1105,8 @@ export function showcasePanelExamples(slug: string, examplesFor: (slug: string) 
   const examples = examplesFor(slug);
   if (slug !== 'data-table') return examples;
 
-  const columnVisibility = examplesFor('column-chooser').find(({ id }) => id === 'column-chooser-default');
-  if (!columnVisibility) return examples;
+  const columnVisibility = examplesFor('column-chooser');
   const resize = examples.findIndex(({ id }) => id === 'data-table-resizable');
   const index = resize < 0 ? examples.length : resize + 1;
-  return [...examples.slice(0, index), columnVisibility, ...examples.slice(index)];
+  return [...examples.slice(0, index), ...columnVisibility, ...examples.slice(index)];
 }

@@ -675,7 +675,14 @@ async function checkDisclosureNavigation(page, adapter) {
     await menu.getByRole('button', { name: 'Activity' }).click();
     assert.equal(await projects.getAttribute('aria-expanded'), expanded);
   }
-  for (const id of ['nav-menu-default', 'nav-menu-default--expandMode-single', 'nav-menu-compact', 'nav-menu-pills']) {
+  await exampleDemo(page, 'nav-menu-default--variant-inline').locator('.cm-nav-menu--inline').waitFor();
+  for (const id of [
+    'nav-menu-default',
+    'nav-menu-default--expandMode-single',
+    'nav-menu-compact',
+    'nav-menu-pills',
+    'nav-menu-default--variant-inline',
+  ]) {
     const menu = exampleDemo(page, id);
     await menu.getByRole('link', { name: 'Dashboard' }).press('Enter');
     assert.deepEqual(await menu.locator('[aria-current="page"]').allTextContents(), ['Dashboard']);
@@ -685,6 +692,26 @@ async function checkDisclosureNavigation(page, adapter) {
     await active.press('Enter');
     assert.deepEqual(await menu.locator('[aria-current="page"]').allTextContents(), ['Active']);
   }
+  const chooser = exampleDemo(page, 'column-chooser-default');
+  const chooserTrigger = chooser.getByRole('button', { name: 'Configure columns' });
+  await chooserTrigger.press('Enter');
+  assert(await chooser.getByRole('checkbox', { name: 'Name', exact: true }).isDisabled());
+  const owner = chooser.getByRole('checkbox', { name: 'Owner', exact: true });
+  const allColumns = chooser.getByRole('checkbox', { name: 'All columns' });
+  const ownerHeading = chooser.getByRole('columnheader', { name: 'Owner', exact: true });
+  await ownerHeading.waitFor();
+  await owner.press('Space');
+  await ownerHeading.waitFor({ state: 'hidden' });
+  assert(await allColumns.evaluate((input) => input.indeterminate));
+  await owner.press('Space');
+  await ownerHeading.waitFor();
+  await owner.press('Escape');
+  assert.equal(await chooserTrigger.getAttribute('aria-expanded'), 'false');
+  assert.equal(await chooserTrigger.evaluate((button) => button === button.ownerDocument.activeElement), true);
+  assert(
+    await exampleDemo(page, 'column-chooser-disabled').getByRole('button', { name: 'Configure columns' }).isDisabled(),
+  );
+
   const menu = exampleDemo(page, 'menu-states');
   await menu.getByRole('menuitem', { name: 'Open project' }).press('ArrowDown');
   await menu.getByRole('menuitem', { name: 'Details' }).and(page.locator(':focus')).waitFor();

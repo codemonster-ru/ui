@@ -26,7 +26,7 @@ const visualOptions: Record<string, Record<string, string[]>> = {
   'form-layout/default': { mode: ['stacked', 'horizontal'] },
   'sidebar-area/default': { appearance: ['plain'] },
   'aside-area/default': { appearance: ['plain'] },
-  'nav-menu/default': { expandMode: ['single'] },
+  'nav-menu/default': { expandMode: ['single'], variant: ['inline'] },
   'table-of-contents/default': { variant: ['pills'] },
   'group-box/default': { collapsible: ['false'] },
   'dialog/default': { size: sizes },
