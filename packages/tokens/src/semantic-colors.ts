@@ -101,11 +101,11 @@ export const cmSemanticLightColorTokens: CmSemanticColorTokens = Object.freeze(s
 
 export const cmSemanticDarkColorTokens: CmSemanticColorTokens = Object.freeze({
   colorBackgroundCanvas: 'var(--cm-palette-neutral-900)',
-  colorBackgroundSurface: 'color-mix(in srgb, var(--cm-palette-neutral-800) 88%, var(--cm-palette-neutral-900))',
-  colorBackgroundSurfaceSubtle: 'var(--cm-palette-neutral-750)',
+  colorBackgroundSurface: 'color-mix(in srgb, var(--cm-palette-neutral-700) 76%, var(--cm-palette-neutral-900))',
+  colorBackgroundSurfaceSubtle: 'var(--cm-palette-neutral-800)',
   colorBackgroundSurfaceElevated: 'var(--cm-palette-neutral-700)',
   // Keep one operand concrete when striped tables mix this with the derived surface color in WebKit.
-  colorBackgroundSurfaceHover: '#393939',
+  colorBackgroundSurfaceHover: '#363636',
   colorBackgroundSurfaceActive: 'var(--cm-palette-neutral-600)',
   colorBackgroundSurfaceSelected: 'var(--cm-palette-primary-800)',
   colorBackgroundSurfaceSelectedHover:
@@ -134,10 +134,10 @@ export const cmSemanticDarkColorTokens: CmSemanticColorTokens = Object.freeze({
   colorBorderSubtle: 'var(--cm-palette-neutral-600)',
   colorBorderDefault: 'color-mix(in srgb, var(--cm-palette-neutral-600) 30%, var(--cm-palette-neutral-500))',
   colorBorderStrong: 'color-mix(in srgb, var(--cm-palette-neutral-200) 59%, var(--cm-palette-neutral-850))',
-  colorBorderInteractive: 'color-mix(in srgb, var(--cm-palette-neutral-300) 47%, var(--cm-palette-neutral-400))',
+  colorBorderInteractive: 'color-mix(in srgb, var(--cm-palette-neutral-300) 29%, var(--cm-palette-neutral-400))',
   colorBorderDisabled: 'color-mix(in srgb, var(--cm-palette-neutral-200) 21%, var(--cm-palette-neutral-850))',
   colorBorderFocus: 'var(--cm-palette-primary-400)',
-  colorBorderDivider: 'color-mix(in srgb, var(--cm-palette-neutral-600) 79%, var(--cm-palette-neutral-500))',
+  colorBorderDivider: 'color-mix(in srgb, var(--cm-palette-neutral-700) 66%, var(--cm-palette-neutral-600))',
   colorBorderInverse: 'color-mix(in srgb, var(--cm-palette-neutral-200) 59%, var(--cm-palette-neutral-850))',
   colorInteractivePrimaryBackground: 'var(--cm-palette-neutral-100)',
   colorInteractivePrimaryHoverBackground:

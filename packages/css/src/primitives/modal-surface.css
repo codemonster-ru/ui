@@ -1,6 +1,6 @@
 :is(.cm-dialog, .cm-drawer) {
   padding: 0;
-  border: var(--cm-border-width) solid var(--cm-color-border-strong);
+  border: var(--cm-border-width) solid var(--cm-color-border-default);
   background: var(--cm-color-background-surface-elevated);
   color: var(--cm-color-text-primary);
   line-height: var(--cm-line-height-normal);
@@ -55,7 +55,7 @@
 }
 
 :is(.cm-dialog__description, .cm-dialog__body, .cm-drawer__description, .cm-drawer__body) {
-  font-size: var(--cm-font-size-xl);
+  font-size: var(--cm-text-body-font-size);
   font-weight: var(--cm-font-weight-regular);
   line-height: var(--cm-line-height-normal);
 }

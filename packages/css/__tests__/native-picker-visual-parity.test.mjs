@@ -14,14 +14,24 @@ test('preserves reference Select and DatePicker control geometry', async () => {
   }
   assert.match(field, /:is\(\.cm-input, \.cm-select, \.cm-date-picker\) \{[^}]*box-sizing: border-box;/u);
   assert.match(field, /padding: 0\.3125rem var\(--cm-space-3\);/u);
-  assert.match(field, /font-size: var\(--cm-font-size-xl\);/u);
+  assert.match(
+    field,
+    /:is\(\.cm-input, \.cm-select, \.cm-date-picker\)\s*\{[^}]*--cm-field-font-size: var\(--cm-control-font-size-md\);/u,
+  );
+  assert.match(field, /font-size: var\(--cm-field-font-size\);/u);
   assert.match(
     field,
     /\.cm-select--sm, \.cm-date-picker--sm\) \{[^}]*padding: var\(--cm-space-1\) var\(--cm-space-2\);/u,
   );
-  assert.match(field, /\.cm-select--sm, \.cm-date-picker--sm\) \{[^}]*font-size: var\(--cm-font-size-md\);/u);
+  assert.match(
+    field,
+    /\.cm-select--sm, \.cm-date-picker--sm\) \{[^}]*--cm-field-font-size: var\(--cm-control-font-size-sm\);/u,
+  );
   assert.match(field, /\.cm-select--lg, \.cm-date-picker--lg\) \{[^}]*padding: var\(--cm-space-2\) 0\.875rem;/u);
-  assert.match(field, /\.cm-select--lg, \.cm-date-picker--lg\) \{[^}]*font-size: var\(--cm-font-size-2xl\);/u);
+  assert.match(
+    field,
+    /\.cm-select--lg, \.cm-date-picker--lg\) \{[^}]*--cm-field-font-size: var\(--cm-control-font-size-lg\);/u,
+  );
 });
 
 test('preserves reference native-control interaction states', async () => {

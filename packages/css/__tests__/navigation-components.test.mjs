@@ -34,7 +34,7 @@ test('preserves the reference Breadcrumbs and Link geometry', async () => {
   );
 
   assert.match(breadcrumbs, /gap: calc\(var\(--cm-space-2\) \* 0\.75\);/u);
-  assert.match(breadcrumbs, /font-size: var\(--cm-font-size-xl\);/u);
+  assert.match(breadcrumbs, /font-size: var\(--cm-text-body-font-size\);/u);
   assert.match(breadcrumbs, /inline-size: var\(--cm-icon-size-sm\);/u);
   assert.match(breadcrumbs, /outline: var\(--cm-focus-ring-width\) solid var\(--cm-color-focus-ring\);/u);
   assert.match(breadcrumbs, /outline-offset: var\(--cm-border-width-thick\);/u);

@@ -51,7 +51,7 @@ test('maps frozen expanded, focus, icon, and panel visuals onto canonical region
     css,
     /\.cm-accordion__panel\s*\{[^}]*border-block-start: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/s,
   );
-  assert.match(css, /\.cm-accordion__panel\s*\{[^}]*font-size: var\(--cm-font-size-xl\);/s);
+  assert.match(css, /\.cm-accordion__panel\s*\{[^}]*font-size: var\(--cm-text-body-font-size\);/s);
   assert.match(
     css,
     /\.cm-accordion__item:last-child \.cm-accordion__panel[^}]*border-end-end-radius: var\(--cm-radius-surface\);/s,

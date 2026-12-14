@@ -195,7 +195,10 @@ test('preserves the fd793696 overlay geometry through CodeMonster tokens', async
   }
 
   assert.match(dialog, /max-block-size: min\(85vh, calc\(var\(--cm-space-16\) \* 12\)\)/u);
-  assert.match(dialog, /var\(--cm-color-border-strong\)/u);
+  assert.match(
+    dialog,
+    /:is\(\.cm-dialog, \.cm-drawer\)\s*\{[^}]*border: var\(--cm-border-width\) solid var\(--cm-color-border-default\);/u,
+  );
   assert.match(dialog, /\.cm-dialog--sm[\s\S]*var\(--cm-space-16\) \* 7/u);
   assert.match(dialog, /\.cm-dialog--lg[\s\S]*var\(--cm-space-16\) \* 12/u);
   assert.match(dialog, focusOutline);
@@ -224,5 +227,11 @@ test('preserves the fd793696 overlay geometry through CodeMonster tokens', async
   assert.match(tooltip, /padding-inline: var\(--cm-space-3\)/u);
   assert.match(tooltip, /border: var\(--cm-border-width\) solid var\(--cm-color-border-inverse\)/u);
   assert.match(tooltip, focusOutline);
-  assert.match(`${dialog}${drawer}${popover}${tooltip}`, /font-size: var\(--cm-font-size-xl\)/u);
+  for (const css of [dialog, drawer]) {
+    assert.match(
+      css,
+      /\.cm-dialog__description, \.cm-dialog__body, \.cm-drawer__description, \.cm-drawer__body\)\s*\{[^}]*font-size: var\(--cm-text-body-font-size\);/u,
+    );
+  }
+  assert.match(popover, /\.cm-popover__panel\s*\{[^}]*font-size: var\(--cm-text-body-font-size\);/u);
 });

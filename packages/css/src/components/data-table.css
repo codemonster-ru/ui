@@ -499,9 +499,9 @@
   padding: var(--cm-field-padding-md);
   border-block-start: var(--cm-border-width) solid var(--cm-color-border-divider);
   color: var(--cm-color-text-secondary);
-  font-size: var(--cm-font-size-xl);
+  font-size: var(--cm-text-body-font-size);
   font-variant-numeric: tabular-nums;
-  line-height: var(--cm-line-height-normal);
+  line-height: var(--cm-text-body-line-height);
 }
 
 .cm-data-table__page-summary,
@@ -520,7 +520,7 @@
 .cm-data-table__page-size select {
   min-block-size: var(--cm-control-height-sm);
   padding-inline: var(--cm-space-2);
-  border: var(--cm-border-width) solid var(--cm-color-border-default);
+  border: var(--cm-border-width) solid var(--cm-color-border-interactive);
   border-radius: var(--cm-radius-control-tight);
   background: var(--cm-color-background-surface);
   color: var(--cm-color-text-primary);

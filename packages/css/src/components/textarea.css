@@ -3,6 +3,8 @@
 /* stylelint-disable no-descending-specificity -- State rules mirror the frozen interaction matrix. */
 
 .cm-textarea {
+  --cm-field-font-size: var(--cm-control-font-size-md);
+
   display: block;
   box-sizing: border-box;
   inline-size: 100%;
@@ -12,7 +14,7 @@
   border-radius: var(--cm-radius-control);
   background: var(--cm-color-background-surface);
   color: var(--cm-color-text-primary);
-  font-size: var(--cm-control-font-size-md);
+  font-size: var(--cm-field-font-size);
   font-weight: var(--cm-font-weight-regular);
   line-height: var(--cm-line-height-normal);
   resize: vertical;
@@ -26,19 +28,26 @@
 .cm-textarea--md {
   min-block-size: 6rem;
   padding: var(--cm-field-padding-md);
-  font-size: var(--cm-control-font-size-md);
 }
 
 .cm-textarea--sm {
+  --cm-field-font-size: var(--cm-control-font-size-sm);
+
   min-block-size: 4.5rem;
   padding: var(--cm-field-padding-sm);
-  font-size: var(--cm-control-font-size-sm);
 }
 
 .cm-textarea--lg {
+  --cm-field-font-size: var(--cm-control-font-size-lg);
+
   min-block-size: 7rem;
   padding: var(--cm-field-padding-lg);
-  font-size: var(--cm-control-font-size-lg);
+}
+
+@media (width <= 680px), (any-pointer: coarse) {
+  .cm-textarea {
+    font-size: max(16px, var(--cm-field-font-size));
+  }
 }
 
 .cm-textarea::placeholder {

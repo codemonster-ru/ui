@@ -11,6 +11,7 @@
 .cm-nav-menu {
   container-type: inline-size;
   container-name: cm-nav-menu;
+  font-size: var(--cm-text-body-font-size);
 }
 
 .cm-nav-menu__list {
@@ -45,7 +46,7 @@
 }
 
 .cm-nav-menu__item:hover:where(:not(.cm-nav-menu__item--active, .cm-nav-menu__item--disabled)) {
-  background: var(--cm-color-background-surface-subtle);
+  background: var(--cm-color-background-surface-hover);
   color: var(--cm-color-text-primary);
 }
 
@@ -62,7 +63,7 @@
 
 .cm-nav-menu__group-label {
   color: var(--cm-color-text-muted);
-  font-size: var(--cm-font-size-sm);
+  font-size: var(--cm-text-caption-font-size);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }

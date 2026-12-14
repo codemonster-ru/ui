@@ -108,7 +108,7 @@
   border-end-end-radius: 0;
   background: var(--cm-color-background-surface);
   color: var(--cm-color-text-secondary);
-  font-size: var(--cm-font-size-xl);
+  font-size: var(--cm-text-body-font-size);
   font-weight: var(--cm-font-weight-regular);
   line-height: var(--cm-line-height-normal);
 }

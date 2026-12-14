@@ -25,7 +25,7 @@
 .cm-breadcrumbs__current {
   min-inline-size: 0;
   overflow-wrap: anywhere;
-  font-size: var(--cm-font-size-xl);
+  font-size: var(--cm-text-body-font-size);
   line-height: var(--cm-line-height-normal);
   text-decoration: none;
 }

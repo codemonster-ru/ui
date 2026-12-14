@@ -24,7 +24,7 @@
   border-collapse: separate;
   border-spacing: 0;
   color: var(--cm-color-text-primary);
-  font-size: var(--cm-font-size-xl);
+  font-size: var(--cm-text-body-font-size);
   font-variant-numeric: tabular-nums;
   font-weight: var(--cm-font-weight-regular);
   line-height: var(--cm-line-height-normal);

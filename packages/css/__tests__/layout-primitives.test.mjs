@@ -39,7 +39,7 @@ test('preserves the fd793696 layout geometry through CodeMonster tokens', async 
   assert.match(container, /padding-inline: var\(--cm-container-padding, var\(--cm-space-4\)\)/u);
   assert.match(grid, /minmax\(min\(100%, var\(--cm-grid-min-item-width, calc\(var\(--cm-space-16\) \* 4\)\)\), 1fr\)/u);
   assert.match(section, /padding: var\(--cm-section-padding, var\(--cm-space-4\)\)/u);
-  assert.match(section, /border: var\(--cm-border-width\) solid var\(--cm-color-border-default\)/u);
+  assert.match(section, /border: var\(--cm-border-width\) solid var\(--cm-color-border-divider\)/u);
   assert.match(section, /border-radius: var\(--cm-section-radius, var\(--cm-radius-surface\)\)/u);
   assert.match(section, /box-shadow: var\(--cm-section-shadow, var\(--cm-shadow-none\)\)/u);
   assert.doesNotMatch(section, /color: var\(--cm-color-text-primary\)/u);

@@ -43,7 +43,10 @@ test('uses the shared type and spacing roles and retains intrinsic table layout'
     assert.match(css, /var\(--cm-color-background-surface\) 65%/u);
   }
   assert.match(tableBase, /:is\(\.cm-table-wrap, \.cm-data-table\) \{[^}]*border-radius: var\(--cm-radius-surface\)/u);
-  assert.match(tableBase, /:is\(\.cm-table, \.cm-data-table__table\) \{[^}]*font-size: var\(--cm-font-size-xl\)/u);
+  assert.match(
+    tableBase,
+    /:is\(\.cm-table, \.cm-data-table__table\) \{[^}]*font-size: var\(--cm-text-body-font-size\)/u,
+  );
   assert.match(tableBase, /font-variant-numeric: tabular-nums/u);
   assert.match(tableBase, /font-weight: var\(--cm-font-weight-regular\)/u);
 

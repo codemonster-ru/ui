@@ -10,7 +10,7 @@
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: 100vh;
-  background: var(--cm-color-background-surface-subtle);
+  background: var(--cm-color-background-canvas);
 }
 
 .cm-app-shell__header,
@@ -18,8 +18,8 @@
   display: grid;
   align-content: center;
   padding-inline: var(--cm-app-shell-frame-inset);
-  border-block-end: var(--cm-border-width) solid var(--cm-color-border-default);
-  background: var(--cm-color-background-surface);
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
+  background: var(--cm-color-background-surface-subtle);
 }
 
 .cm-app-shell__header {
@@ -74,15 +74,15 @@
 .cm-app-shell__aside {
   min-inline-size: 0;
   padding: var(--cm-space-4);
-  background: var(--cm-color-background-surface);
+  background: var(--cm-color-background-surface-subtle);
 }
 
 .cm-app-shell__sidebar {
-  border-inline-end: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-inline-end: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-app-shell__aside {
-  border-inline-start: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-inline-start: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-app-shell__content {
@@ -114,7 +114,7 @@
   margin-block-end: var(--cm-app-shell-content-padding);
   margin-inline: calc(-1 * var(--cm-app-shell-content-padding));
   padding: calc(var(--cm-space-3) / 2) var(--cm-space-4);
-  border-block-end: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
   background: var(--cm-color-background-surface);
 }
 
@@ -133,14 +133,14 @@
   > .cm-app-shell__body
   > .cm-app-shell__content.cm-app-shell__region--plain
   > .cm-app-shell__content-subheader {
-  /* Match the shell surface and cover text scrolling underneath. */
-  background-color: var(--cm-color-background-surface-subtle);
+  /* Match the shell canvas and cover text scrolling underneath. */
+  background-color: var(--cm-color-background-canvas);
 }
 
 .cm-app-shell__footer {
   padding: var(--cm-space-4) var(--cm-app-shell-frame-inset);
-  border-block-start: var(--cm-border-width) solid var(--cm-color-border-default);
-  background: var(--cm-color-background-surface);
+  border-block-start: var(--cm-border-width) solid var(--cm-color-border-divider);
+  background: var(--cm-color-background-surface-subtle);
 }
 
 /*

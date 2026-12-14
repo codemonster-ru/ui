@@ -28,6 +28,9 @@ body {
   min-block-size: 100vh;
   background: inherit;
   color: inherit;
+  font-size: var(--cm-text-body-font-size);
+  font-weight: var(--cm-text-body-font-weight);
+  line-height: var(--cm-text-body-line-height);
 }
 
 a {

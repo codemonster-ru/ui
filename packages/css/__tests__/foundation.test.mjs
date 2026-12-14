@@ -19,7 +19,9 @@ test('uses semantic tokens for document colors and typography', () => {
   assert.match(documentCss, /background: var\(--cm-color-background-canvas\);/);
   assert.match(documentCss, /color: var\(--cm-color-text-primary\);/);
   assert.match(documentCss, /font-family: var\(--cm-font-family-base\);/);
-  assert.match(documentCss, /font-size: 100%;/);
+  assert.match(documentCss, /:root\s*\{[^}]*font-size: 100%;/u);
+  assert.match(documentCss, /body\s*\{[^}]*font-size: var\(--cm-text-body-font-size\);/u);
+  assert.match(documentCss, /body\s*\{[^}]*line-height: var\(--cm-text-body-line-height\);/u);
   assert.match(documentCss, /a:hover:where\(:not\(\.cm-button\)\)\s*\{[^}]*color: var\(--cm-color-text-link-hover\);/u);
   assert.match(
     documentCss,

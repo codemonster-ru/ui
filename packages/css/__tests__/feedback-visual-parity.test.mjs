@@ -10,9 +10,11 @@ test('preserves the reference Badge and Avatar geometry', async () => {
 
   assert.match(badge, /min-block-size: 1\.375rem;/u);
   assert.match(badge, /padding: 0\.0625rem 0\.25rem;/u);
-  assert.match(badge, /border: var\(--cm-border-width\) solid/u);
+  assert.match(badge, /border: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/u);
   assert.match(badge, /border-radius: var\(--cm-radius-control-tight\);/u);
-  assert.match(badge, /font-size: var\(--cm-font-size-md\);/u);
+  assert.match(badge, /font-size: var\(--cm-text-caption-font-size\);/u);
+  assert.match(badge, /\.cm-badge--danger\s*\{[^}]*--cm-badge-outline-color: var\(--cm-color-status-danger-border\);/u);
+  assert.match(badge, /\.cm-badge--outline\s*\{[^}]*border-color: var\(--cm-badge-outline-color\);/u);
   assert.match(badge, /font-weight: var\(--cm-font-weight-regular\);/u);
   assert.match(badge, /line-height: var\(--cm-line-height-tight\);/u);
   assert.match(avatar, /--cm-avatar-current-size: var\(--cm-control-height-md\);/u);
@@ -24,6 +26,7 @@ test('preserves the reference Alert surface and content geometry', async () => {
   const alert = await readComponent('alert');
 
   assert.match(alert, /padding: var\(--cm-space-3\) var\(--cm-space-4\);/u);
+  assert.match(alert, /border: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/u);
   assert.match(alert, /box-shadow: var\(--cm-shadow-surface\);/u);
   assert.match(alert, /margin-block-start: calc\(\(var\(--cm-line-height-normal\) - 1\) \* 0\.5em\);/u);
   assert.match(alert, /max-inline-size: 68ch;/u);

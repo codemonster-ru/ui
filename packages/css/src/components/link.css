@@ -6,7 +6,7 @@
   border: var(--cm-border-width) solid transparent;
   color: var(--cm-color-text-link);
   cursor: pointer;
-  font-size: var(--cm-font-size-xl);
+  font-size: var(--cm-text-body-font-size);
   font-weight: var(--cm-font-weight-semibold);
   line-height: var(--cm-line-height-normal);
   text-decoration: none;

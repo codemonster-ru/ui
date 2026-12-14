@@ -15,14 +15,14 @@ Info, and Help retain their distinct semantic colors.
 The pixel values below assume a 16 px root font. A control with long content can need more space than
 its minimum.
 
-| Role                                                | Previous default                         | New default                                                                              |
-| --------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Medium control minimum                              | 36 px                                    | 32 px by default, 36 px at widths up to 680 CSS px or when a coarse pointer is available |
-| Medium Button text                                  | 16 px                                    | 14 px. A regular medium Input uses 16 px                                                 |
-| Body text role                                      | 16 px                                    | 15 px                                                                                    |
-| Surface, control, tight control, and overlay radius | 12, 10, 8, and 14 px                     | 10, 8, 6, and 14 px                                                                      |
-| Shared keyboard outline                             | 1 px                                     | 2 px with a 2 px offset                                                                  |
-| Surface and overlay elevation                       | Subtle surface shadow and overlay shadow | Flat ordinary surfaces and a theme-specific overlay shadow                               |
+| Role                                                | Previous default                         | New default                                                                                                                       |
+| --------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Medium control minimum                              | 36 px                                    | 32 px by default, 36 px at widths up to 680 CSS px or when a coarse pointer is available                                          |
+| Medium Button and field text                        | 16 px                                    | 14 px on desktop. Editable Input and Textarea use at least 16 px at widths up to 680 CSS px or when a coarse pointer is available |
+| Body and supporting text roles                      | 16 px body                               | 14 px body and form labels, 12 px captions, field help, and status badges                                                         |
+| Surface, control, tight control, and overlay radius | 12, 10, 8, and 14 px                     | 10, 8, 6, and 14 px                                                                                                               |
+| Shared keyboard outline                             | 1 px                                     | 2 px with a 2 px offset                                                                                                           |
+| Surface and overlay elevation                       | Subtle surface shadow and overlay shadow | Flat ordinary surfaces and a theme-specific overlay shadow                                                                        |
 
 The larger target also applies to a touchscreen on a device whose primary pointer is a mouse or trackpad.
 
@@ -40,6 +40,7 @@ where the same metrics should apply.
   --cm-control-height-md: 2.25rem;
   --cm-control-font-size-md: 1rem;
   --cm-text-body-font-size: 1rem;
+  --cm-text-label-font-size: 1rem;
 }
 ```
 
@@ -122,6 +123,13 @@ the normal, hover, and active fills. The subtle appearance has its own foregroun
 ```
 
 ### Keep custom neutral surfaces
+
+AppShell now fills its frame and plain content with the canvas role. Its navigation regions,
+header, and footer use the subtle surface role. Card and standard content surfaces use the
+ordinary surface, while dialogs, menus, and popovers use the elevated surface. Review overrides
+for these roles and the decorative divider separately from interactive control borders. Filled
+alerts and badges use the decorative divider while their intent colors remain in their content
+and background. Outline badges keep their intent border.
 
 When replacing the `--cm-palette-neutral-*` scale, set `--cm-color-background-surface-active`
 explicitly in the light theme and `--cm-color-background-surface-hover` in the dark theme if those

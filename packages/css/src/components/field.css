@@ -9,9 +9,9 @@
 .cm-field__label {
   margin: 0;
   color: var(--cm-color-text-primary);
-  font-size: var(--cm-font-size-xl);
-  font-weight: var(--cm-font-weight-medium);
-  line-height: var(--cm-line-height-tight);
+  font-size: var(--cm-text-label-font-size);
+  font-weight: var(--cm-text-label-font-weight);
+  line-height: var(--cm-text-label-line-height);
 }
 
 .cm-field--invalid .cm-field__label {
@@ -32,9 +32,9 @@
 .cm-field__description,
 .cm-field__error {
   margin: 0;
-  font-size: var(--cm-font-size-sm);
-  font-weight: var(--cm-font-weight-medium);
-  line-height: var(--cm-line-height-normal);
+  font-size: var(--cm-text-caption-font-size);
+  font-weight: var(--cm-text-caption-font-weight);
+  line-height: var(--cm-text-caption-line-height);
 }
 
 .cm-field__description {
