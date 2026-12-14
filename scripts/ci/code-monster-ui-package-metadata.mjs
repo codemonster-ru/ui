@@ -50,6 +50,10 @@ export function validateCodeMonsterUiPackageCatalog() {
       errors.push(`${packageContract.name} must have an approved package size budget.`);
     } else {
       for (const field of ['cssGzip', 'cssRaw', 'jsGzip']) {
+        // The ui-css distribution's gzip is diagnostic. Its consumer gzip has a separate gate.
+        if (field === 'cssGzip' && packageContract.name === '@codemonster-ru/ui-css' && budget[field] === undefined) {
+          continue;
+        }
         if (!Number.isInteger(budget[field]) || budget[field] < 0) {
           errors.push(`${packageContract.name} size budget ${field} must be a non-negative integer.`);
         }

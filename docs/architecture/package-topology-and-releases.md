@@ -144,7 +144,7 @@ by archive compression.
 | `ui-tokens`      | 64 KiB  | 12 KiB   | 24 KiB          |
 | `ui-icons`       | 0       | 0        | 256 KiB         |
 | `ui-runtime`     | 0       | 0        | 64 KiB          |
-| `ui-css`         | 320 KiB | 48 KiB   | 8 KiB           |
+| `ui-css`         | 320 KiB | Measured | 8 KiB           |
 | `ui-utilities`   | 256 KiB | 32 KiB   | 8 KiB           |
 | `ui-layouts`     | 32 KiB  | 8 KiB    | 64 KiB          |
 | Platform adapter | 32 KiB  | 8 KiB    | 128 KiB         |
@@ -158,6 +158,50 @@ ceiling. The complete Vue namespace measured 35.45 KiB gzip with the theme provi
 composition, and localized calendar. It has a 38 KiB ceiling. The name-based icon and slot-menu
 entry is available separately through `@codemonster-ru/ui-vue/historical`. A single static icon
 with `CmIcon` measured 1.89 KiB gzip and carried only its selected geometry.
+
+### CSS performance budget
+
+The packed-consumers job measures three independent profiles on Ubuntu 24.04 x64 using the
+pinned Node 24.19.0 distribution, npm 11.17.0 and gzip level 6. The baseline pins the
+Node executable digest, bundled zlib version, the resolved esbuild and Vite toolchains
+and the fixture fingerprints. Build receipts also contain lockfile and output hashes.
+
+| Profile | CSS inputs |
+| --- | --- |
+| Full CSS bundle | Public tokens and the complete CSS entry point bundled with esbuild. |
+| Full Vite consumer | The existing npm packed browser fixture with tokens, CSS and utilities. |
+| Modular Vite consumer | The existing npm packed browser fixture using component and layout imports with automatic CSS. |
+
+The report includes minified raw and gzip sizes, output hashes, the delta to the exact pull
+request base and the delta to the accepted baseline. The distribution report includes the
+raw size and gzip size of each CSS file. The sum of those individually compressed files is a
+distribution diagnostic. The existing raw CSS package ceiling, other package budgets,
+consumer content assertions and tree-shaking checks apply independently.
+
+The initial blocking gzip limit for each profile is `baseline + floor(baseline / 10)`.
+The report shows the used and remaining allowance for each profile. An increase in any
+reported metric, including the distribution alone, needs a technical reason in the PR.
+Independent review checks the source of growth and the relevant artifact and import graph.
+The caps are independent. A saving in one profile gives no additional allowance to another.
+
+The accepted baseline is independent of the pull request base and release tags. After
+adoption, comparison uses the policy and evaluator at the exact target SHA. When a PR
+changes measurement controls, CI repeats measurement with the target's harness. Independent
+review verifies the head, target and tested tree, as well as changes to the evaluator, its CI
+invocation and the fixtures. CSS budget failures block engineering admission. GitHub merge
+requirements are controlled by the repository ruleset.
+
+For a justified increase beyond the approved allowance, submit a separate policy PR with
+the affected profiles, the retained baseline revision, comparable measurements and the
+proposed accumulated allowance. Record the owner's decision and obtain independent Code
+Review and QA. A change to the measurement method or fixture requires matched measurements
+of the approved artifacts under both methods and an explicit policy decision. Only the
+policy accepted on the target branch applies to subsequent product changes.
+
+Retain two matching canonical measurements when first accepting a baseline. A missing or
+invalid stylesheet fails the check. The exact target base and comparable toolchain are
+required to finish the comparison.
+
 
 After publication, the same representative consumers install registry artifacts before dependants
 or documentation are released.

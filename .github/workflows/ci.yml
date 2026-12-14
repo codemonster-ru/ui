@@ -150,17 +150,38 @@ jobs:
         run: npm run pack:all:dry-run
 
   packed-consumers:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      TZ: UTC
+      LC_ALL: C
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version: 24.19.0
+          architecture: x64
           cache: npm
+
+      - name: Resolve the exact CSS comparison target
+        id: css-target
+        env:
+          EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          css_base="$EVENT_BASE"
+          if [[ -z "$css_base" ]]; then
+            css_base="$(git rev-parse refs/remotes/origin/main)"
+          fi
+          [[ "$css_base" =~ ^[0-9a-f]{40}$ ]]
+          git cat-file -e "${css_base}^{commit}"
+          echo "sha=$css_base" >> "$GITHUB_OUTPUT"
+          mkdir "$RUNNER_TEMP/css-performance"
 
       - name: Install dependencies
         run: npm ci --no-audit
@@ -169,7 +190,62 @@ jobs:
         run: npm run build
 
       - name: Consume packed tarballs with npm, pnpm, and yarn
+        env:
+          CSS_PERFORMANCE_PACKED_REPORT: ${{ runner.temp }}/css-packed-consumer.json
         run: npm run check:packed-consumers
+
+      - name: Measure the candidate CSS
+        run: |
+          node scripts/ci/measure-css-performance.mjs \
+            --packed-report "$RUNNER_TEMP/css-packed-consumer.json" \
+            --output "$RUNNER_TEMP/css-performance/candidate.json"
+
+      - name: Measure the exact target CSS
+        env:
+          CSS_BASE: ${{ steps.css-target.outputs.sha }}
+        run: |
+          if [[ "$CSS_BASE" == "$GITHUB_SHA" ]]; then
+            cp "$RUNNER_TEMP/css-performance/candidate.json" "$RUNNER_TEMP/css-performance/target.json"
+          else
+            css_target="$RUNNER_TEMP/css-target-checkout"
+            git worktree add --detach "$css_target" "$CSS_BASE"
+            (cd "$css_target" && npm ci --no-audit && npm run build)
+            css_measure="scripts/ci/measure-css-performance.mjs"
+            if git cat-file -e "$CSS_BASE:scripts/ci/css-performance-baseline.json"; then
+              css_measure="$css_target/$css_measure"
+            fi
+            node "$css_measure" \
+              --repository "$css_target" \
+              --output "$RUNNER_TEMP/css-performance/target.json"
+          fi
+
+      - name: Check CSS limits and report byte deltas
+        env:
+          CSS_BASE: ${{ steps.css-target.outputs.sha }}
+          CSS_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node --test scripts/ci/css-performance-budget.test.mjs
+          css_head_args=()
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            css_head_args=(--head "${CSS_HEAD:?The pull request head SHA is required}")
+          fi
+          css_checker="scripts/ci/check-css-performance-budget.mjs"
+          if [[ "$CSS_BASE" != "$GITHUB_SHA" ]] && git cat-file -e "$CSS_BASE:scripts/ci/css-performance-baseline.json"; then
+            css_checker="$RUNNER_TEMP/css-target-checkout/$css_checker"
+          fi
+          node "$css_checker" --repository "$GITHUB_WORKSPACE" \
+            --base "$CSS_BASE" --commit "$GITHUB_SHA" "${css_head_args[@]}" \
+            --base-report "$RUNNER_TEMP/css-performance/target.json" \
+            --candidate-report "$RUNNER_TEMP/css-performance/candidate.json" \
+            --output "$RUNNER_TEMP/css-performance/comparison.json"
+
+      - name: Upload the CSS performance report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: css-performance
+          path: ${{ runner.temp }}/css-performance/
+          if-no-files-found: error
 
   hygiene:
     runs-on: ubuntu-latest
