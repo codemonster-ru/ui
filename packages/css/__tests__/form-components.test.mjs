@@ -61,8 +61,10 @@ test('preserves frozen selection-control geometry and typography', async () => {
 });
 
 test('preserves frozen switch and textarea dimensions', async () => {
-  const [switchCss, textarea] = await Promise.all(
-    ['switch', 'textarea'].map((slug) => readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8')),
+  const [switchCss, textarea, field] = await Promise.all(
+    ['components/switch', 'components/textarea', 'primitives/field-control'].map((slug) =>
+      readFile(new URL(`../src/${slug}.css`, import.meta.url), 'utf8'),
+    ),
   );
 
   assert.match(switchCss, /--cm-switch-track-inline-size: 2\.375rem;/u);
@@ -74,6 +76,10 @@ test('preserves frozen switch and textarea dimensions', async () => {
   assert.match(textarea, /\.cm-textarea--sm[\s\S]*min-block-size: 4\.5rem;/u);
   assert.match(textarea, /\.cm-textarea--lg[\s\S]*min-block-size: 7rem;/u);
   assert.match(textarea, /padding: var\(--cm-field-padding-md\);/u);
-  assert.match(textarea, /border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u);
+  assert.match(textarea, /@import '\.\.\/primitives\/field-control\.css';/u);
+  assert.match(
+    field,
+    /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u,
+  );
   assert.match(textarea, /border-color: var\(--cm-color-interactive-primary-border\);/u);
 });

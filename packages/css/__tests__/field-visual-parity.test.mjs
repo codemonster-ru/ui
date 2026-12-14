@@ -6,36 +6,42 @@ import { URL } from 'node:url';
 const readComponent = (slug) => readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8');
 const readFieldControl = () => readFile(new URL('../src/primitives/field-control.css', import.meta.url), 'utf8');
 
-test('preserves the reference Input size geometry and typography', async () => {
+test('preserves the Input and Textarea sizes through shared field typography', async () => {
   const [input, field, textarea] = await Promise.all([
     readComponent('input'),
     readFieldControl(),
     readComponent('textarea'),
   ]);
 
-  assert.match(input, /@import '\.\.\/primitives\/field-control\.css';/u);
+  for (const css of [input, textarea]) {
+    assert.match(css, /@import '\.\.\/primitives\/field-control\.css';/u);
+  }
   assert.match(field, /padding: 0\.3125rem var\(--cm-space-3\);/u);
   assert.match(
     field,
-    /:is\(\.cm-input, \.cm-select, \.cm-date-picker\)\s*\{[^}]*--cm-field-font-size: var\(--cm-control-font-size-md\);/u,
+    /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*--cm-field-font-size: var\(--cm-control-font-size-md\);/u,
   );
-  assert.match(field, /font-size: var\(--cm-field-font-size\);/u);
-  assert.match(field, /\.cm-input--sm[^}]*padding: var\(--cm-space-1\) var\(--cm-space-2\);/u);
-  assert.match(field, /\.cm-input--sm[^}]*--cm-field-font-size: var\(--cm-control-font-size-sm\);/u);
-  assert.match(field, /\.cm-input--lg[^}]*padding: var\(--cm-space-2\) 0\.875rem;/u);
-  assert.match(field, /\.cm-input--lg[^}]*--cm-field-font-size: var\(--cm-control-font-size-lg\);/u);
   assert.match(
     field,
-    /@media \(width <= 680px\), \(any-pointer: coarse\)\s*\{\s*\.cm-input\s*\{\s*font-size: max\(16px, var\(--cm-field-font-size\)\);/u,
+    /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*font-size: var\(--cm-field-font-size\);/u,
   );
-  assert.match(textarea, /\.cm-textarea\s*\{[^}]*--cm-field-font-size: var\(--cm-control-font-size-md\);/u);
-  assert.match(textarea, /\.cm-textarea\s*\{[^}]*font-size: var\(--cm-field-font-size\);/u);
-  assert.match(textarea, /\.cm-textarea--sm\s*\{[^}]*--cm-field-font-size: var\(--cm-control-font-size-sm\);/u);
-  assert.match(textarea, /\.cm-textarea--lg\s*\{[^}]*--cm-field-font-size: var\(--cm-control-font-size-lg\);/u);
+  assert.match(field, /\.cm-input--sm[^}]*padding: var\(--cm-space-1\) var\(--cm-space-2\);/u);
   assert.match(
-    textarea,
-    /@media \(width <= 680px\), \(any-pointer: coarse\)\s*\{\s*\.cm-textarea\s*\{\s*font-size: max\(16px, var\(--cm-field-font-size\)\);/u,
+    field,
+    /\.cm-input--sm, \.cm-select--sm, \.cm-date-picker--sm, \.cm-textarea--sm\)\s*\{\s*--cm-field-font-size: var\(--cm-control-font-size-sm\);/u,
   );
+  assert.match(field, /\.cm-input--lg[^}]*padding: var\(--cm-space-2\) 0\.875rem;/u);
+  assert.match(
+    field,
+    /\.cm-input--lg, \.cm-select--lg, \.cm-date-picker--lg, \.cm-textarea--lg\)\s*\{\s*--cm-field-font-size: var\(--cm-control-font-size-lg\);/u,
+  );
+  assert.match(
+    field,
+    /@media \(width <= 680px\), \(any-pointer: coarse\)\s*\{\s*:is\(\.cm-input, \.cm-textarea\)\s*\{\s*font-size: max\(16px, var\(--cm-field-font-size\)\);/u,
+  );
+  assert.match(textarea, /\.cm-textarea\s*\{[^}]*min-block-size: 6rem;[^}]*resize: vertical;/u);
+  assert.match(textarea, /\.cm-textarea--sm\s*\{[^}]*min-block-size: 4\.5rem;/u);
+  assert.match(textarea, /\.cm-textarea--lg\s*\{[^}]*min-block-size: 7rem;/u);
 });
 
 test('preserves the reference Input state matrix and adornment geometry', async () => {

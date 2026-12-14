@@ -11,7 +11,7 @@ test('styles canonical Input sizes and native states from shared tokens', () => 
   for (const modifier of ['sm', 'md', 'lg']) {
     assert.match(field, new RegExp(`\\.cm-input--${modifier}(?:[\\s,{])`));
   }
-  assert.match(field, /:is\(\.cm-input, \.cm-select, \.cm-date-picker\):disabled/u);
+  assert.match(field, /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\):disabled/u);
   assert.match(css, /\.cm-input:read-only/);
   assert.match(css, /@import '\.\.\/primitives\/field-control\.css';/u);
   assert.match(css, /@import '\.\.\/primitives\/form-validation\.css';/u);

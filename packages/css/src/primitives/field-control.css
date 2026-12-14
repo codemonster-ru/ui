@@ -1,10 +1,8 @@
-:is(.cm-input, .cm-select, .cm-date-picker) {
+:is(.cm-input, .cm-select, .cm-date-picker, .cm-textarea) {
   --cm-field-font-size: var(--cm-control-font-size-md);
 
   box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: var(--cm-control-height-md);
-  padding: 0.3125rem var(--cm-space-3);
   border: var(--cm-border-width) solid var(--cm-color-border-interactive);
   border-radius: var(--cm-radius-control);
   background: var(--cm-color-background-surface);
@@ -12,11 +10,16 @@
   font-family: inherit;
   font-size: var(--cm-field-font-size);
   font-weight: var(--cm-font-weight-regular);
-  line-height: var(--cm-line-height-tight);
   transition:
     background-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
     border-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
     color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard);
+}
+
+:is(.cm-input, .cm-select, .cm-date-picker) {
+  min-block-size: var(--cm-control-height-md);
+  padding: 0.3125rem var(--cm-space-3);
+  line-height: var(--cm-line-height-tight);
 }
 
 :is(.cm-select, .cm-date-picker) {
@@ -27,9 +30,11 @@
   text-align: start;
 }
 
-:is(.cm-input--sm, .cm-select--sm, .cm-date-picker--sm) {
+:is(.cm-input--sm, .cm-select--sm, .cm-date-picker--sm, .cm-textarea--sm) {
   --cm-field-font-size: var(--cm-control-font-size-sm);
+}
 
+:is(.cm-input--sm, .cm-select--sm, .cm-date-picker--sm) {
   min-block-size: var(--cm-control-height-sm);
   padding: var(--cm-space-1) var(--cm-space-2);
 }
@@ -38,21 +43,23 @@
   min-block-size: var(--cm-control-height-md);
 }
 
-:is(.cm-input--lg, .cm-select--lg, .cm-date-picker--lg) {
+:is(.cm-input--lg, .cm-select--lg, .cm-date-picker--lg, .cm-textarea--lg) {
   --cm-field-font-size: var(--cm-control-font-size-lg);
+}
 
+:is(.cm-input--lg, .cm-select--lg, .cm-date-picker--lg) {
   min-block-size: var(--cm-control-height-lg);
   padding: var(--cm-space-2) 0.875rem;
 }
 
-/* Keep the editable native control readable without focus zoom on touch browsers. */
+/* Keep editable native controls readable without focus zoom on touch browsers. */
 @media (width <= 680px), (any-pointer: coarse) {
-  .cm-input {
+  :is(.cm-input, .cm-textarea) {
     font-size: max(16px, var(--cm-field-font-size));
   }
 }
 
-:is(.cm-input, .cm-select, .cm-date-picker):disabled {
+:is(.cm-input, .cm-select, .cm-date-picker, .cm-textarea):disabled {
   border-color: var(--cm-color-border-disabled);
   background: var(--cm-color-background-surface-disabled);
   color: var(--cm-color-text-disabled);
