@@ -28,6 +28,15 @@ function resolvePackage(from, name) {
   }
 }
 
+export function assertCssBuildPostcss(repository, verifiedManifest) {
+  const fromCssBuild = createRequire(join(repository, 'packages/css/scripts/build.mjs'));
+  assert.equal(
+    resolvePackage(fromCssBuild, 'postcss'),
+    verifiedManifest,
+    'The ui-css build must use the same lockfile-verified PostCSS installation as Vite.',
+  );
+}
+
 export function readToolchain(repository, { packed = false } = {}) {
   const directory = realpathSync(repository);
   const lockfile = readJson(join(repository, 'package-lock.json'));
@@ -43,7 +52,7 @@ export function readToolchain(repository, { packed = false } = {}) {
     assert.equal(receipt?.version, manifest.version, key + ' lockfile version differs.');
     assert.match(receipt?.integrity ?? '', /^sha512-[A-Za-z0-9+/]+={0,2}$/u, key + ' needs npm integrity.');
     receipts[key] = { path, version: manifest.version, integrity: receipt.integrity };
-    return { manifest, require: createRequire(manifestPath) };
+    return { manifest, manifestPath, require: createRequire(manifestPath) };
   }
 
   function checkEsbuild(from, key, version) {
@@ -61,6 +70,9 @@ export function readToolchain(repository, { packed = false } = {}) {
   const postcss = check(vite.require, 'postcss', 'vite/postcss', packed ? packedViteOverrides.postcss['.'] : undefined);
   for (const name of ['nanoid', 'picocolors', 'source-map-js']) {
     check(postcss.require, name, 'vite/postcss/' + name, packed ? packedViteOverrides.postcss[name] : undefined);
+  }
+  if (!packed) {
+    assertCssBuildPostcss(repository, postcss.manifestPath);
   }
   const rollup = check(vite.require, 'rollup', 'vite/rollup', packed ? packedViteOverrides.rollup['.'] : undefined);
   check(

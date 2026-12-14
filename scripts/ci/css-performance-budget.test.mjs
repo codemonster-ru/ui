@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -23,6 +23,7 @@ import {
   repositoryIdentity,
   sha256,
 } from './css-performance-measurement.mjs';
+import { assertCssBuildPostcss } from './css-performance-toolchain.mjs';
 
 const digest = 'a'.repeat(64);
 const rootLock = '{}\n';
@@ -146,6 +147,23 @@ test('requires comparable tool and fixture receipts and tolerates unrelated lock
   assert.throws(() => compareCssPerformance(baseline, base, candidate), /candidate CSS measurement method or inputs/u);
   candidate.method = 'another method';
   assert.throws(() => compareCssPerformance(baseline, base, candidate), /Unexpected CSS measurement method/u);
+});
+
+test('rejects a workspace-local PostCSS installation even when its manifest version matches', (context) => {
+  const directory = mkdtempSync(join(tmpdir(), 'codemonster-ui-css-toolchain-'));
+  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  const rootManifest = join(directory, 'node_modules/postcss/package.json');
+  const workspaceManifest = join(directory, 'packages/css/node_modules/postcss/package.json');
+  for (const manifest of [rootManifest, workspaceManifest]) {
+    mkdirSync(dirname(manifest), { recursive: true });
+    writeFileSync(manifest, JSON.stringify({ name: 'postcss', version: '8.5.32' }));
+  }
+  const verified = realpathSync(rootManifest);
+  assert.throws(() => assertCssBuildPostcss(directory, verified), {
+    actual: realpathSync(workspaceManifest),
+    expected: verified,
+    message: /same lockfile-verified PostCSS installation/u,
+  });
 });
 
 test('reports file changes and independent raw and gzip distribution deltas', () => {
