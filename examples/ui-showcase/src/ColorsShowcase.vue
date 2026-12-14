@@ -61,7 +61,7 @@ onMounted(() => {
               :aria-label="`${variable} · ${value}`"
               :title="`${variable} · ${value}`"
             >
-              <span class="cm-inline-flex cm-border cm-border-subtle">
+              <span class="cm-surface cm-inline-flex">
                 <CmIcon :icon="swatch(value)" variant="solid" :size="24" class="color-system__primitive-color" />
               </span>
               <figcaption class="cm-text-xs cm-text-secondary">{{ step }}</figcaption>
