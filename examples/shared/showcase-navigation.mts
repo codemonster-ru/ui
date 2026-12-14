@@ -35,7 +35,7 @@ export function renderShowcaseNavigation(current: string, path: string, base: st
           h(
             CmButton,
             {
-              class: 'showcase-navigation__link',
+              class: ['showcase-navigation__link', id === current && 'cm-font-semibold'],
               href: `${base}${href}`,
               size: 'md',
               variant: id === current ? 'secondary' : 'ghost',
@@ -54,24 +54,32 @@ export function renderShowcaseSectionNavigation(current: string, fragmentBase: s
     current === 'layouts' || current === 'colors' || current === 'icons'
       ? otherSections[current]
       : [coreShowcaseGroups[0], { id: 'typography', title: 'Typography' }, ...coreShowcaseGroups.slice(1)];
-  return h('nav', { class: 'showcase-sections', 'aria-labelledby': 'showcase-sections-label' }, [
-    h(
-      'p',
-      { id: 'showcase-sections-label', class: 'cm-m-0 cm-text-sm cm-font-semibold cm-text-muted' },
-      'On this page',
-    ),
-    h(
-      'ul',
-      { class: 'showcase-sections__list cm-m-0 cm-p-0' },
-      sections.map(({ id, title }) =>
-        h('li', { class: 'cm-min-w-0' }, [
-          h(
-            CmLink,
-            { class: 'showcase-sections__link', href: `${fragmentBase}#${id}`, underline: 'none' },
-            () => title,
-          ),
-        ]),
+  return h(
+    'nav',
+    { class: 'showcase-sections cm-grid cm-grid-cols-1 cm-gap-2', 'aria-labelledby': 'showcase-sections-label' },
+    [
+      h(
+        'p',
+        { id: 'showcase-sections-label', class: 'cm-m-0 cm-text-sm cm-font-semibold cm-text-muted' },
+        'On this page',
       ),
-    ),
-  ]);
+      h(
+        'ul',
+        { class: 'showcase-sections__list cm-flex cm-flex-wrap cm-lg-flex-col cm-gap-1 cm-m-0 cm-p-0' },
+        sections.map(({ id, title }) =>
+          h('li', { class: 'cm-block cm-min-w-0' }, [
+            h(
+              CmLink,
+              {
+                class: 'showcase-sections__link cm-text-md cm-px-2 cm-py-1',
+                href: `${fragmentBase}#${id}`,
+                underline: 'always',
+              },
+              () => title,
+            ),
+          ]),
+        ),
+      ),
+    ],
+  );
 }

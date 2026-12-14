@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import * as icons from '@codemonster-ru/ui-icons';
 import { iconCatalog, iconNames, type IconName } from '@codemonster-ru/ui-icons/catalog';
 import { CmButton, CmField, CmIcon, CmInput, CmSection, CmStack, CmTable } from '@codemonster-ru/ui-vue';
@@ -43,6 +43,11 @@ const filteredGroups = computed(() =>
   })),
 );
 const resultCount = computed(() => filteredGroups.value.reduce((total, group) => total + group.names.length, 0));
+
+onMounted(() => {
+  const section = iconGroups.find(({ id }) => location.hash === `#${id}`);
+  if (section) document.getElementById(section.id)?.scrollIntoView();
+});
 
 async function copyIconName(name: IconName) {
   try {

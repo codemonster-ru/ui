@@ -26,7 +26,14 @@ function section(title: string, samples: VNode[]) {
 
 function sample(label: string, className: string, content: VNodeChild = text, heading?: string) {
   return h('div', { class: 'showcase-typography-row cm-min-w-0' }, [
-    h('code', { class: 'showcase-api-label cm-text-sm cm-text-muted' }, label),
+    h(
+      'code',
+      {
+        class:
+          'showcase-api-label cm-bg-surface-subtle cm-rounded-control-tight cm-px-2 cm-py-1 cm-text-sm cm-text-muted',
+      },
+      label,
+    ),
     h(heading ?? 'p', { class: className, 'aria-hidden': heading ? true : undefined }, [content]),
   ]);
 }
