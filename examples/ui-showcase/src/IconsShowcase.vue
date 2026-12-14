@@ -4,6 +4,7 @@ import * as icons from '@codemonster-ru/ui-icons';
 import { iconCatalog, iconNames, type IconName } from '@codemonster-ru/ui-icons/catalog';
 import { CmButton, CmField, CmIcon, CmInput, CmSection, CmStack, CmTable } from '@codemonster-ru/ui-vue';
 import { iconCountLabel } from '../../shared/showcase-icon-catalog.js';
+import { showcaseGroupTitleClass } from '../../shared/showcase-shell.mts';
 
 const systemFamilies = [
   { family: 'classic', label: 'Classic', variants: icons.cmIconVariants },
@@ -60,13 +61,13 @@ async function copyIconName(name: IconName) {
 </script>
 
 <template>
-  <CmStack id="icon-catalog" element="section" class="icon-catalog" aria-label="Icons">
-    <CmStack class="catalog-toolbar">
+  <CmStack id="icon-catalog" element="section" class="icon-catalog cm-gap-6" aria-label="Icons">
+    <CmStack class="catalog-toolbar cm-gap-2">
       <CmField v-slot="{ controlId }" class="catalog-search" control-id="icon-catalog-search" label="Search icons">
         <CmInput :id="controlId" v-model="query" type="search" clearable />
       </CmField>
-      <p>Click an icon name to copy it.</p>
-      <p class="catalog-results" aria-live="polite">
+      <p class="cm-text-xs cm-text-muted">Select an icon name to copy it.</p>
+      <p class="catalog-results cm-text-xs cm-text-muted" aria-live="polite">
         <span data-icon-count :data-total="iconNames.length">{{ iconCountLabel(resultCount, iconNames.length) }}</span>
         <span data-icon-copy-status>{{ copyStatus ? ` · ${copyStatus}` : '' }}</span>
       </p>
@@ -75,12 +76,11 @@ async function copyIconName(name: IconName) {
     <CmSection
       v-for="{ id, label, empty, names, families } in filteredGroups"
       :key="id"
-      surface
-      class="showcase-group"
+      class="showcase-group cm-p-0"
       :aria-labelledby="id"
       data-icon-group
     >
-      <h2 :id="id" class="showcase-component-title cm-mb-4">{{ label }}</h2>
+      <h2 :id="id" :class="showcaseGroupTitleClass" tabindex="-1">{{ label }}</h2>
       <CmTable
         :scroll-region-label="`${label} icon comparison`"
         class="catalog-table"

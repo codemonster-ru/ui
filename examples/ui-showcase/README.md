@@ -21,9 +21,9 @@ Both showcases open on **Core** and use the same navigation.
 - **Core** (`/` and `/core/`) groups related component variants together. Scroll down for interactive examples of
   sizes, colors, and states.
 - **Layouts** (`/layouts/`), **Colors** (`/colors/`), and **Icons** (`/icons/`) are direct header
-  links. The links scroll horizontally when they need more room.
+  links. The header links wrap on smaller screens.
 
-Each page keeps its examples visible as you scroll. See the [developer guides](../../docs/index.md)
+Use **On this page** to jump to a section on the current page. See the [developer guides](../../docs/index.md)
 for API details and integration instructions.
 The header switches between light and dark. Use **Theme** in Core to return to the system
 preference. Choose a preview width on **Layouts** to inspect narrow, tablet, and desktop compositions.

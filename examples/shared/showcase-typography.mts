@@ -1,6 +1,7 @@
 import { cmTypographyTokens } from '@codemonster-ru/ui-tokens';
-import { CmDivider, CmGrid, CmLink, CmSection, CmStack } from '@codemonster-ru/ui-vue';
+import { CmGrid, CmLink, CmSection, CmStack } from '@codemonster-ru/ui-vue';
 import { h, type VNode, type VNodeChild } from 'vue';
+import { showcaseGroupTitleClass } from './showcase-shell.mts';
 
 const text = 'Aa Zz 012345';
 const sizeScale = ['3xl', '2xl', 'xl', 'lg', 'md', 'sm', 'xs'];
@@ -30,7 +31,7 @@ function sample(label: string, className: string, content: VNodeChild = text, he
       'code',
       {
         class:
-          'showcase-api-label cm-bg-surface-subtle cm-rounded-control-tight cm-px-2 cm-py-1 cm-text-sm cm-text-muted',
+          'showcase-api-label cm-bg-surface-subtle cm-rounded-control-tight cm-px-2 cm-py-1 cm-text-xs cm-text-muted',
       },
       label,
     ),
@@ -67,9 +68,9 @@ function renderSamples(path: string) {
       ),
     ),
     section('Text roles', [
-      sample('body', 'cm-text-xl cm-font-regular cm-leading-normal'),
+      sample('body', 'cm-text-md cm-font-regular cm-leading-normal'),
       sample('label', 'cm-text-md cm-font-medium cm-leading-tight'),
-      sample('caption', 'cm-text-sm cm-font-medium cm-leading-normal'),
+      sample('caption', 'cm-text-xs cm-font-medium cm-leading-normal'),
     ]),
     section('Native HTML', [
       h('p', [
@@ -94,20 +95,13 @@ export function renderShowcaseTypography(path = '') {
     CmSection,
     {
       id: 'typography',
-      surface: true,
-      class: 'showcase-group cm-mb-4',
+      class: 'showcase-group cm-p-0',
       'aria-labelledby': 'showcase-typography-title',
       tabindex: -1,
     },
-    () =>
-      h(CmStack, () => [
-        h(
-          'h2',
-          { id: 'showcase-typography-title', class: 'showcase-component-title cm-text-xl cm-font-semibold' },
-          'Typography',
-        ),
-        h(CmDivider, { 'aria-hidden': 'true' }),
-        renderSamples(path),
-      ]),
+    () => [
+      h('h2', { id: 'showcase-typography-title', class: showcaseGroupTitleClass }, 'Typography'),
+      renderSamples(path),
+    ],
   );
 }

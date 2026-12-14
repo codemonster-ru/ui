@@ -54,7 +54,7 @@ import {
 
 const registry = { ...components, ...layouts } as Record<string, unknown>;
 const componentTitleClass = 'showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight';
-const variantTitleClass = 'showcase-variant-title cm-text-sm cm-font-medium cm-text-muted';
+const variantTitleClass = 'showcase-variant-title cm-text-xs cm-font-medium cm-text-muted';
 const fullWidthVariants = new Set([
   'container',
   'data-table',
@@ -663,7 +663,7 @@ export function renderShowcasePanel(
     components.CmStack,
     {
       as: 'section',
-      class: 'showcase-contracts cm-min-w-0',
+      class: 'showcase-contracts cm-min-w-0 cm-gap-3',
       id: `demo-${slug}`,
       'aria-labelledby': label,
       'data-showcase-component': slug,
@@ -672,14 +672,11 @@ export function renderShowcasePanel(
     },
     () => [
       h('header', [h(heading, { id: label, class: componentTitleClass }, showcaseComponentTitle(slug))]),
-      h(components.CmDivider, { 'aria-hidden': 'true' }),
       before?.(),
       modalExamples.has(slug)
         ? renderModalExamples(slug, examples, options)
         : examples.length
-          ? buttonMatrix || linkMatrix
-            ? h('div', { class: variantClass }, renderVariants())
-            : h(variantContainer, { class: variantClass }, renderVariants)
+          ? h(variantContainer, { class: variantClass }, renderVariants)
           : null,
       canonical?.(),
     ],

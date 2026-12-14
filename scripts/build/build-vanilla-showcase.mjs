@@ -1,6 +1,6 @@
 import showcasePages from '../../examples/shared/showcase-pages.json' with { type: 'json' };
 import { coreShowcaseGroups } from '../../examples/shared/showcase-navigation.mts';
-import { ShowcaseShell } from '../../examples/shared/showcase-shell.mts';
+import { ShowcaseGroup, ShowcaseShell } from '../../examples/shared/showcase-shell.mts';
 import { scopeShowcaseAttribute, showcaseExamplePrefix } from '../../examples/shared/showcase-inline.mjs';
 import { showcaseComponentCases, showcasePanelExamples } from '../../examples/shared/showcase-cases.mts';
 import {
@@ -12,7 +12,7 @@ import {
 } from '../../examples/shared/showcase-render.mts';
 import { renderToString } from 'vue/server-renderer';
 import { createSSRApp, createStaticVNode, h } from 'vue';
-import { CmFieldset, CmIcon, CmIconButton, CmInline, CmRadio, CmSection, CmStack } from '@codemonster-ru/ui-vue';
+import { CmFieldset, CmIcon, CmIconButton, CmInline, CmRadio, CmStack } from '@codemonster-ru/ui-vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
@@ -228,18 +228,9 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
     }
     return serialize(fragment);
   };
-  const renderGroup = (id, title, children) =>
+  const renderGroup = (id, title, children, grid = false) =>
     renderMarkup(() =>
-      h(
-        CmSection,
-        { id, surface: true, class: 'showcase-group', 'aria-labelledby': `group-${id}`, tabindex: -1 },
-        () => [
-          h('h2', { id: `group-${id}`, class: 'showcase-group-label cm-text-xl cm-leading-tight cm-mb-4' }, title),
-          h(CmStack, { class: 'showcase-component-list' }, () =>
-            createStaticVNode(children.join('\n'), children.length),
-          ),
-        ],
-      ),
+      h(ShowcaseGroup, { id, title, grid }, () => createStaticVNode(children.join('\n'), children.length)),
     );
   const sections = new Map(
     await Promise.all(
@@ -308,14 +299,14 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
               renderGroup('layout-primitives', 'Layout primitives', items),
             ),
             Promise.all(regions.map((slug) => renderExamples(slug))).then((items) =>
-              renderGroup('layout-components', 'Layout regions', items),
+              renderGroup('layout-components', 'Layout regions', items, true),
             ),
             includeContractFixtures ? renderMarkup(() => h(LayoutRecipeSources, { adapter: 'vanilla' })) : '',
           ]);
           return [
             id,
             await renderMarkup(() =>
-              h(CmStack, { class: 'layout-guide' }, () =>
+              h(CmStack, { class: 'layout-guide cm-gap-6' }, () =>
                 createStaticVNode(`${shellGroup}${primitiveGroup}${regionGroup}${recipeSources}`, 4),
               ),
             ),

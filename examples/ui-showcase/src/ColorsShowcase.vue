@@ -15,6 +15,7 @@ import {
 } from '@codemonster-ru/ui-vue';
 import { fillContrastTable } from '../../shared/showcase-reference.js';
 import { contrastRows, families, selectedSamples, surfaceSamples } from '../../shared/showcase-colors.mts';
+import { showcaseGroupTitleClass } from '../../shared/showcase-shell.mts';
 
 const { path = '' } = defineProps<{ path?: string }>();
 
@@ -50,14 +51,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <CmStack element="section" class="color-system" aria-label="Colors">
-    <CmSection surface class="showcase-group" aria-labelledby="primitive-scales">
-      <h2 id="primitive-scales" class="showcase-component-title cm-mb-4">Palette</h2>
+  <CmStack element="section" class="color-system cm-gap-6" aria-label="Colors">
+    <CmSection class="showcase-group cm-p-0" aria-labelledby="primitive-scales">
+      <h2 id="primitive-scales" :class="showcaseGroupTitleClass" tabindex="-1">Palette</h2>
 
-      <CmStack class="color-system__families">
-        <CmStack v-for="[family, steps] in families" :key="family" class="color-system__family">
-          <h3 class="showcase-variant-title">{{ family }}</h3>
-          <div class="color-system__scale cm-flex cm-flex-wrap cm-gap-2">
+      <CmGrid class="color-system__families cm-grid-cols-1 cm-md-grid-cols-2">
+        <CmStack v-for="[family, steps] in families" :key="family" class="color-system__family cm-min-w-0 cm-gap-2">
+          <h3 class="showcase-variant-title cm-text-md cm-font-medium">{{ family }}</h3>
+          <CmInline class="color-system__scale cm-gap-2">
             <figure
               v-for="{ variable, step, value } in steps"
               :key="step"
@@ -67,32 +68,32 @@ onMounted(() => {
               :aria-label="`${variable} · ${value}`"
               :title="`${variable} · ${value}`"
             >
-              <span class="cm-surface cm-inline-flex cm-p-1">
+              <span class="cm-inline-flex cm-border cm-border-subtle">
                 <CmIcon :icon="swatch(value)" variant="solid" :size="24" class="color-system__primitive-color" />
               </span>
               <figcaption class="cm-text-xs cm-text-secondary">{{ step }}</figcaption>
             </figure>
-          </div>
+          </CmInline>
         </CmStack>
-      </CmStack>
+      </CmGrid>
     </CmSection>
 
-    <CmSection surface class="showcase-group" aria-labelledby="theme-pairings">
-      <h2 id="theme-pairings" class="showcase-component-title cm-mb-4">Themes</h2>
-      <div class="color-system__theme-grid cm-grid cm-grid-cols-1 cm-lg-grid-cols-2 cm-gap-4">
+    <CmSection class="showcase-group cm-p-0" aria-labelledby="theme-pairings">
+      <h2 id="theme-pairings" :class="showcaseGroupTitleClass" tabindex="-1">Themes</h2>
+      <CmGrid class="color-system__theme-grid cm-grid-cols-1 cm-lg-grid-cols-2">
         <CmStack
           v-for="mode in modes"
           :key="mode"
           class="color-system__theme cm-min-w-0 cm-p-4 cm-bg-canvas cm-text-primary cm-border cm-border-subtle cm-rounded-surface"
           :data-cm-theme="mode"
         >
-          <h3 class="showcase-variant-title">{{ mode }}</h3>
+          <h3 class="showcase-variant-title cm-text-xl cm-font-semibold">{{ mode === 'light' ? 'Light' : 'Dark' }}</h3>
 
           <CmInline class="color-system__samples">
             <div
               v-for="{ label, classes } in surfaceSamples"
               :key="label"
-              class="color-system__sample cm-p-2 cm-border cm-border-subtle cm-rounded-surface"
+              class="color-system__sample cm-p-2 cm-rounded-control"
               :class="classes"
             >
               {{ label }}
@@ -116,7 +117,7 @@ onMounted(() => {
             <CmLink :href="`${path}#contrast-matrix`" underline="always">View ratios</CmLink>
           </CmInline>
 
-          <CmGrid class="color-system__samples">
+          <CmGrid class="color-system__samples cm-grid-cols-1 cm-md-grid-cols-3 cm-gap-2">
             <CmInput model-value="Default" :aria-label="`${mode} default field`" />
             <CmInput model-value="Invalid" invalid :aria-label="`${mode} invalid field`" />
             <CmInput model-value="Disabled" disabled :aria-label="`${mode} disabled field`" />
@@ -151,11 +152,11 @@ onMounted(() => {
             </span>
           </CmInline>
         </CmStack>
-      </div>
+      </CmGrid>
     </CmSection>
 
-    <CmSection ref="table" surface class="showcase-group" aria-labelledby="contrast-matrix">
-      <h2 id="contrast-matrix" class="showcase-component-title cm-mb-4" tabindex="-1">Contrast</h2>
+    <CmSection ref="table" class="showcase-group cm-p-0" aria-labelledby="contrast-matrix">
+      <h2 id="contrast-matrix" :class="showcaseGroupTitleClass" tabindex="-1">Contrast</h2>
 
       <CmTable scroll-region-label="Contrast ratios" density="compact">
         <template #header>

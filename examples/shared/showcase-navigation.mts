@@ -1,4 +1,4 @@
-import { CmButton, CmLink } from '@codemonster-ru/ui-vue';
+import { CmButton } from '@codemonster-ru/ui-vue';
 import { h } from 'vue';
 import pages from './showcase-pages.json' with { type: 'json' };
 import groups from './showcase-groups.json' with { type: 'json' };
@@ -60,7 +60,7 @@ export function renderShowcaseSectionNavigation(current: string, fragmentBase: s
     [
       h(
         'p',
-        { id: 'showcase-sections-label', class: 'cm-m-0 cm-text-sm cm-font-semibold cm-text-muted' },
+        { id: 'showcase-sections-label', class: 'cm-m-0 cm-text-xs cm-font-semibold cm-text-muted' },
         'On this page',
       ),
       h(
@@ -69,11 +69,13 @@ export function renderShowcaseSectionNavigation(current: string, fragmentBase: s
         sections.map(({ id, title }) =>
           h('li', { class: 'cm-block cm-min-w-0' }, [
             h(
-              CmLink,
+              CmButton,
               {
-                class: 'showcase-sections__link cm-text-md cm-px-2 cm-py-1',
+                class: 'showcase-sections__link cm-justify-start',
                 href: `${fragmentBase}#${id}`,
-                underline: 'always',
+                size: 'md',
+                variant: 'ghost',
+                block: true,
               },
               () => title,
             ),

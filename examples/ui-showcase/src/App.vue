@@ -7,9 +7,9 @@ import { renderShowcaseTypography } from '../../shared/showcase-typography.mts';
 import { defineAsyncComponent, type Component } from 'vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import LayoutShowcase from './LayoutShowcase.vue';
-import { CmIcon, CmIconButton, CmSection, CmStack, useCmTheme } from '@codemonster-ru/ui-vue';
+import { CmIcon, CmIconButton, useCmTheme } from '@codemonster-ru/ui-vue';
 import { coreShowcaseGroups } from '../../shared/showcase-navigation.mts';
-import { ShowcaseShell } from '../../shared/showcase-shell.mts';
+import { ShowcaseGroup, ShowcaseShell } from '../../shared/showcase-shell.mts';
 
 const IconsShowcase = defineAsyncComponent(async () => (await import('./IconsShowcase.vue')) as { default: Component });
 const path = location.pathname;
@@ -40,19 +40,14 @@ const { resolvedTheme, toggleTheme } = useCmTheme();
     <template v-if="currentPage === 'core'">
       <template v-for="{ id, title, components } in coreShowcaseGroups" :key="id">
         <Typography v-if="id === 'actions'" />
-        <CmSection :id="id" surface class="showcase-group" :aria-labelledby="`group-${id}`" tabindex="-1">
-          <h2 :id="`group-${id}`" class="showcase-group-label cm-text-xl cm-leading-tight cm-mb-4">{{ title }}</h2>
-          <CmStack class="showcase-component-list">
-            <ContractExamples v-for="slug in components" :key="slug" :slug="slug" />
-            <ConfirmDialogExamples v-if="id === 'modals'" />
-          </CmStack>
-        </CmSection>
+        <ShowcaseGroup :id="id" :title="title">
+          <ContractExamples v-for="slug in components" :key="slug" :slug="slug" />
+          <ConfirmDialogExamples v-if="id === 'modals'" />
+        </ShowcaseGroup>
       </template>
     </template>
     <ColorsShowcase v-else-if="currentPage === 'colors'" />
-    <div v-else-if="currentPage === 'layouts'" class="layout-guide">
-      <LayoutShowcase />
-    </div>
+    <LayoutShowcase v-else-if="currentPage === 'layouts'" />
     <template v-else>
       <IconsShowcase />
       <IconFixture />

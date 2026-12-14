@@ -1,7 +1,18 @@
 import { CmAppShell } from '@codemonster-ru/ui-layouts';
-import { CmBadge, CmContainer, CmDivider, CmLink, CmPageHeader, CmStack } from '@codemonster-ru/ui-vue';
+import { CmBadge, CmContainer, CmGrid, CmLink, CmPageHeader, CmSection, CmStack } from '@codemonster-ru/ui-vue';
 import { h, type FunctionalComponent } from 'vue';
 import { renderShowcaseNavigation, renderShowcaseSectionNavigation } from './showcase-navigation.mts';
+
+export const showcaseGroupTitleClass = 'showcase-group-label cm-mb-3 cm-text-2xl cm-font-semibold cm-leading-tight';
+
+export const ShowcaseGroup: FunctionalComponent<{ id: string; title: string; grid?: boolean }> = (
+  { id, title, grid },
+  { slots },
+) =>
+  h(CmSection, { id, class: 'showcase-group cm-p-0', 'aria-labelledby': `group-${id}`, tabindex: -1 }, () => [
+    h('h2', { id: `group-${id}`, class: showcaseGroupTitleClass }, title),
+    h(grid ? CmGrid : CmStack, { class: 'showcase-component-list cm-gap-6' }, () => slots.default?.()),
+  ]);
 
 export const ShowcaseShell: FunctionalComponent<{
   adapter: 'Vue' | 'Vanilla';
@@ -60,9 +71,8 @@ export const ShowcaseShell: FunctionalComponent<{
             tabindex: -1,
           },
           () =>
-            h(CmStack, { class: 'showcase-catalog cm-gap-4' }, () => [
+            h(CmStack, { class: 'showcase-catalog cm-gap-6' }, () => [
               h(CmPageHeader, { class: 'showcase-page-heading', title: label }),
-              h(CmDivider, { 'aria-hidden': 'true' }),
               slots.default?.(),
             ]),
         ),
