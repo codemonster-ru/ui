@@ -241,7 +241,7 @@ function moveStep(offset: number) {
           <CmIconButton
             id="warehouse-navigation-toggle"
             :data-warehouse-navigation-toggle="cmBreakpoints.lg"
-            variant="ghost"
+            variant="contrast"
             label="Open navigation"
             aria-haspopup="dialog"
             aria-controls="warehouse-drawer"
