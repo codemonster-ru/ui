@@ -278,7 +278,8 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
                   h(
                     'div',
                     {
-                      class: 'layout-preview__viewport cm-table__scroll cm-surface cm-surface--subtle cm-focus-within-ring',
+                      class:
+                        'layout-preview__viewport cm-table__scroll cm-surface cm-surface--subtle cm-focus-within-ring',
                       role: 'region',
                       'aria-label': `${title} preview viewport`,
                       tabindex: 0,
