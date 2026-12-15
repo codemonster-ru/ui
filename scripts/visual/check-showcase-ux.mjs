@@ -1435,7 +1435,17 @@ async function checkAppShellRegions(preview, example, adapter) {
     shell.evaluate((element) => {
       const region = (name) => element.querySelector(`.cm-app-shell__${name}:not([hidden])`);
       const box = (name) => region(name)?.getBoundingClientRect().toJSON();
-      const background = (name) => getComputedStyle(region(name)).backgroundColor;
+      const background = (name, token) => {
+        const element = region(name);
+        if (!token) return getComputedStyle(element).backgroundColor;
+        const sample = document.createElement('span');
+        sample.hidden = true;
+        sample.style.backgroundColor = `var(${token})`;
+        element.append(sample);
+        const color = getComputedStyle(sample).backgroundColor;
+        sample.remove();
+        return color;
+      };
       const root = element.getBoundingClientRect();
       const body = box('body');
       const contentSubheader = region('content-subheader');
@@ -1452,9 +1462,11 @@ async function checkAppShellRegions(preview, example, adapter) {
         centering: Math.abs(body.left - root.left - (root.right - body.right)),
         shellBackground: getComputedStyle(element).backgroundColor,
         contentBackground: background('content'),
+        contentSurface: background('content', '--cm-color-background-surface'),
         contentSubheaderBackground: subheaderStyle?.backgroundColor,
         contentSubheaderBorder: subheaderStyle?.borderBlockEndWidth,
         headerBackground: background('header'),
+        headerSurface: background('header', '--cm-color-background-surface-subtle'),
       };
     });
   const align = (actual, expected, label) =>
@@ -1468,12 +1480,18 @@ async function checkAppShellRegions(preview, example, adapter) {
   align(normal.content.left, normal.sidebar.right, 'App Shell sidebar abuts content');
   align(normal.aside.left, normal.content.right, 'App Shell aside abuts content');
   align(normal.content.bottom, normal.aside.bottom, 'App Shell surfaces extend through the row');
-  assert.equal(normal.contentBackground, normal.headerBackground, `${adapter}: App Shell content has a surface`);
+  assert.equal(normal.contentBackground, normal.contentSurface, `${adapter}: App Shell content uses the surface token`);
+  assert.equal(
+    normal.headerBackground,
+    normal.headerSurface,
+    `${adapter}: App Shell header uses the subtle surface token`,
+  );
   const plainContent = shell.locator('.cm-app-shell__content.cm-app-shell__region--plain');
   await toggle('Content subheader');
   await toggle('Plain columns');
   await plainContent.waitFor();
   const plain = await dimensions();
+  assert.equal(plain.contentBackground, 'rgba(0, 0, 0, 0)', `${adapter}: plain App Shell content is transparent`);
   assert.equal(
     plain.contentSubheaderBackground,
     'rgba(0, 0, 0, 0)',
