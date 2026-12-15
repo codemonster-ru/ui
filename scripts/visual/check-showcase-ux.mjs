@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import showcaseGroups from '../../examples/shared/showcase-groups.json' with { type: 'json' };
 import { showcaseComponentCases, showcasePanelExamples } from '../../examples/shared/showcase-cases.mts';
+import { families } from '../../examples/shared/showcase-colors.mts';
 import { showcaseExamplePrefix } from '../../examples/shared/showcase-inline.mjs';
 import { layoutExamples } from '../../examples/shared/showcase-layout-data.mts';
 import { normalizeSignificantDom } from '../contracts/significant-dom.mjs';
@@ -599,7 +600,28 @@ async function checkFeedbackExamples(page, adapter) {
   const filled = await labelAppearance(exampleDemo(page, 'badge-default--primary').locator('.cm-badge'));
   assert.equal(outline.background, 'rgba(0, 0, 0, 0)', `${adapter}: outlined Badge has a transparent background`);
   assert.notEqual(outline.background, filled.background, `${adapter}: filled Badge has a distinct background`);
-  assert.equal(outline.border, filled.border, `${adapter}: the Badge tone controls both borders`);
+  const borderToken = (locator, token) =>
+    locator.evaluate((badge, variable) => {
+      const probe = document.createElement('span');
+      probe.style.borderColor = `var(${variable})`;
+      badge.append(probe);
+      const expected = getComputedStyle(probe).borderColor;
+      probe.remove();
+      return expected;
+    }, token);
+  assert.equal(
+    outline.border,
+    await borderToken(
+      exampleDemo(page, 'badge-outline').locator('.cm-badge--outline'),
+      '--cm-color-interactive-primary-border',
+    ),
+    `${adapter}: outlined Badge uses its primary tone border`,
+  );
+  assert.equal(
+    filled.border,
+    await borderToken(exampleDemo(page, 'badge-default--primary').locator('.cm-badge'), '--cm-color-border-divider'),
+    `${adapter}: filled Badge uses the divider border`,
+  );
   assert.equal(outline.color, filled.color, `${adapter}: the Badge tone controls both text colors`);
   assert(outline.padding > filled.padding, `${adapter}: outlined Badge has wider inline padding`);
   const progress = page.locator('#demo-progress-bar .showcase-variant-title');
@@ -2652,10 +2674,29 @@ async function checkConfirmDialogExamples(page, base, adapter) {
 }
 
 async function checkColors(page, adapter) {
-  const palette = await page
-    .locator('.color-system__primitive-color rect')
-    .evaluateAll((swatches) => swatches.map((swatch) => getComputedStyle(swatch).fill));
-  assert(palette.length > 0 && new Set(palette).size === palette.length, `${adapter}: distinct palette shades`);
+  const palette = await page.locator('[data-palette-token]').evaluateAll((swatches) =>
+    swatches.map((swatch) => {
+      const token = swatch.dataset.paletteToken;
+      const actual = swatch.querySelector('.color-system__primitive-color rect');
+      if (!actual) return [token, null, null];
+      const probe = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      probe.style.fill = `var(${token})`;
+      actual.parentElement.append(probe);
+      const row = [token, getComputedStyle(actual).fill, getComputedStyle(probe).fill];
+      probe.remove();
+      return row;
+    }),
+  );
+  const names = [...families.values()].flat().map(({ variable }) => variable);
+  assert.deepEqual(
+    palette.map(([token]) => token),
+    names,
+    `${adapter}: public token inventory`,
+  );
+  for (const [token, actual, expected] of palette) {
+    assert(actual, `${adapter}: ${token} contains a painted swatch`);
+    assert.equal(actual, expected, `${adapter}: ${token} painted fill`);
+  }
 
   const themes = page.locator('.color-system__theme');
   const canvases = await themes.evaluateAll((samples) =>
