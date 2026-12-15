@@ -194,18 +194,21 @@ export function followShellPreview(slug, update) {
 }
 
 /** @param {HTMLIFrameElement} frame
- * @param {(position: 'left' | 'right') => void} update
+ * @param {(width: string) => void} selectWidth
+ * @param {(position: 'left' | 'right') => void} selectAside
  */
-export function restoreSetupPreviewAside(frame, update) {
+export function restoreLayoutPreviewControls(frame, selectWidth, selectAside) {
   const section = frame.closest('[data-showcase-recipe]');
   let pending;
 
   function restore() {
     window.clearTimeout(pending);
-    // Browsers can restore the native radio after pageshow without dispatching change.
+    // Browsers can restore native radios after pageshow without dispatching change.
     pending = window.setTimeout(() => {
-      const checked = section?.querySelector('input[name="setup-preview-aside"]:checked');
-      if (checked?.value === 'left' || checked?.value === 'right') update(checked.value);
+      const width = section?.querySelector('.layout-preview__sizes input:checked')?.value;
+      if (width) selectWidth(width);
+      const aside = section?.querySelector('input[name="setup-preview-aside"]:checked')?.value;
+      if (aside === 'left' || aside === 'right') selectAside(aside);
     }, 0);
   }
 

@@ -252,19 +252,22 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
                   : null;
               return renderExamples(slug, 'h3', () =>
                 h(LayoutRecipe, { slug, showRenderedHtml: includeContractFixtures }, () => [
-                  h(CmFieldset, { id: `${slug}-preview-width`, label: 'Width', class: 'layout-preview__sizes' }, () =>
-                    h(CmInline, { class: 'layout-preview__width-options' }, () =>
-                      layoutPreviewChoices.map(({ value, label }) =>
-                        h(CmRadio, {
-                          name: `${slug}-width`,
-                          value,
-                          label,
-                          size: 'sm',
-                          modelValue: 'fit',
-                          'data-preview-width': value,
-                        }),
+                  h(
+                    CmFieldset,
+                    { id: `${slug}-preview-width`, label: 'Width', class: 'layout-preview__sizes', hidden: true },
+                    () =>
+                      h(CmInline, { class: 'layout-preview__width-options' }, () =>
+                        layoutPreviewChoices.map(({ value, label }) =>
+                          h(CmRadio, {
+                            name: `${slug}-width`,
+                            value,
+                            label,
+                            size: 'sm',
+                            modelValue: 'fit',
+                            'data-preview-width': value,
+                          }),
+                        ),
                       ),
-                    ),
                   ),
                   slug === 'setup-layout'
                     ? h(CmFieldset, { id: 'setup-preview-aside', label: 'Aside position', hidden: true }, () =>

@@ -1836,20 +1836,31 @@ async function checkLayoutReload(page, base) {
     assert.equal(await preview.evaluate((frame) => frame === document.activeElement), false);
   }
 
-  const position = page.locator('#demo-setup-layout').getByRole('group', { name: 'Aside position', exact: true });
+  const demo = page.locator('#demo-setup-layout');
+  const position = demo.getByRole('group', { name: 'Aside position', exact: true });
   await position.getByRole('radio', { name: 'Right', exact: true }).press('Space');
   await preview.contentFrame().locator('.cm-setup-layout:not(.cm-setup-layout--aside-left)').waitFor();
+  await demo.getByRole('radio', { name: 'md · 768 px', exact: true }).press('Space');
+  await expectPreviewWidth(preview, 768);
   await page.goto(url(base, 'icons/'));
   await page.goBack({ waitUntil: 'commit' });
   await preview.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => {
     const demo = document.getElementById('demo-setup-layout');
-    const checked = demo?.querySelector('input[name="setup-preview-aside"]:checked');
+    const aside = demo?.querySelector('input[name="setup-preview-aside"]:checked');
+    const width = demo?.querySelector('.layout-preview__sizes input:checked');
     const frame = demo?.querySelector('iframe.layout-preview__frame');
     const setup = frame?.contentDocument?.querySelector('.cm-setup-layout');
-    if (!checked || !setup) return false;
+    if (!aside || !width || !setup) return false;
     const side = setup.classList.contains('cm-setup-layout--aside-left') ? 'left' : 'right';
-    return checked.value === side && frame.dataset.setupPreviewAside === side;
+    const fit = width.value === 'fit';
+    return (
+      aside.value === side &&
+      frame.dataset.setupPreviewAside === side &&
+      frame.hasAttribute('data-fit') === fit &&
+      frame.getAttribute('width') === (fit ? null : width.value) &&
+      frame.contentWindow.innerWidth === (fit ? frame.parentElement.clientWidth : Number(width.value))
+    );
   });
 }
 

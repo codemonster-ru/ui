@@ -10,9 +10,10 @@ export function followShellPreview(
   slug: 'app-shell' | 'document-layout',
   update: (layout: string, options: string[]) => void,
 ): void;
-export function restoreSetupPreviewAside(
+export function restoreLayoutPreviewControls(
   frame: HTMLIFrameElement,
-  update: (position: 'left' | 'right') => void,
+  selectWidth: (width: string) => void,
+  selectAside: (position: 'left' | 'right') => void,
 ): () => void;
 export function followSetupPreview(update: (position: 'left' | 'right') => void): void;
 export function scrollWarehouseWithArrows(event: KeyboardEvent): void;

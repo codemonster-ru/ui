@@ -10,7 +10,7 @@ import {
   type LayoutExampleSlug,
   type ShellLayout,
 } from '../../shared/showcase-layout-data.mts';
-import { fitShellPreviewForLayout, restoreSetupPreviewAside } from '../../shared/showcase-layout-recipes.js';
+import { fitShellPreviewForLayout, restoreLayoutPreviewControls } from '../../shared/showcase-layout-recipes.js';
 import LayoutRegionControls from './LayoutRegionControls.vue';
 import { LayoutRecipe } from '../../shared/showcase-layout-source.mts';
 
@@ -24,13 +24,17 @@ const setupAside = ref('left');
 const layout = ref<ShellLayout>(initialShellLayout);
 const options = ref<string[]>([]);
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
-let stopSetupRestore: (() => void) | undefined;
+let stopRestore: (() => void) | undefined;
 
 onMounted(() => {
-  if (slug === 'setup-layout' && frame.value)
-    stopSetupRestore = restoreSetupPreviewAside(frame.value, (position) => (setupAside.value = position));
+  if (!frame.value) return;
+  stopRestore = restoreLayoutPreviewControls(
+    frame.value,
+    (width) => (selection.value = width),
+    (position) => (setupAside.value = position),
+  );
 });
-onBeforeUnmount(() => stopSetupRestore?.());
+onBeforeUnmount(() => stopRestore?.());
 
 function setLayout(value: ShellLayout) {
   layout.value = value;
