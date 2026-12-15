@@ -203,36 +203,57 @@ function applyPlacement(target, layout) {
   }, layout);
 }
 
-// Capture the measured viewport rectangle after alignment, without a second element scroll.
+// Align in layout coordinates. Transforming an already rasterized control leaves its
+// text and border snapped to the original fractional layout origin in some engines.
 async function captureComponent(locator) {
-  await locator.scrollIntoViewIfNeeded();
-  const translate = await locator.evaluate((element) => {
-    const previous = element.style.translate;
-    const { x, y } = element.getBoundingClientRect();
-    element.style.translate = `${Math.round(x) - x}px ${Math.round(y) - y}px`;
-    return previous;
-  });
+  const page = locator.page();
+  const viewport = page.viewportSize();
+  assert(viewport, 'The component screenshot requires a fixed viewport');
+  const style = await locator.getAttribute('style');
   try {
-    await locator.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    const clip = await locator.boundingBox();
-    const page = locator.page();
-    const viewport = page.viewportSize();
+    await locator.evaluate(async (element) => {
+      if (!['static', 'relative'].includes(getComputedStyle(element).position)) {
+        throw new Error('The component screenshot requires a static or relative layout box');
+      }
+      element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      element.style.position = 'relative';
+      element.style.inset = 'auto';
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    const box = await locator.boundingBox();
+    assert(box && box.width > 0 && box.height > 0, 'The component screenshot requires a visible layout box');
+    const x = Math.max(0, Math.min(Math.round(box.x), Math.floor(viewport.width - box.width)));
+    const y = Math.max(0, Math.min(Math.round(box.y), Math.floor(viewport.height - box.height)));
+    await locator.evaluate(
+      async (element, { left, top }) => {
+        element.style.left = `${left}px`;
+        element.style.top = `${top}px`;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      },
+      { left: x - box.x, top: y - box.y },
+    );
+    const aligned = await locator.boundingBox();
     assert(
-      clip &&
-        viewport &&
-        clip.width > 0 &&
-        clip.height > 0 &&
-        clip.x >= 0 &&
-        clip.y >= 0 &&
-        clip.x + clip.width <= viewport.width &&
-        clip.y + clip.height <= viewport.height,
+      aligned && Math.abs(aligned.x - x) < 1 / 16 && Math.abs(aligned.y - y) < 1 / 16,
+      `The component did not settle at ${x},${y}: ${JSON.stringify({ initial: box, aligned })}`,
+    );
+    const scale = await page.evaluate(() => window.devicePixelRatio);
+    const clip = {
+      x,
+      y,
+      width: Math.ceil(aligned.width * scale) / scale,
+      height: Math.ceil(aligned.height * scale) / scale,
+    };
+    assert(
+      clip.x + clip.width <= viewport.width && clip.y + clip.height <= viewport.height,
       'The aligned component must fit within the screenshot viewport',
     );
     return await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
   } finally {
     await locator.evaluate((element, previous) => {
-      element.style.translate = previous;
-    }, translate);
+      if (previous === null) element.removeAttribute('style');
+      else element.setAttribute('style', previous);
+    }, style);
   }
 }
 
@@ -1195,10 +1216,11 @@ try {
     process.env.SHOWCASE_CHROME ||
     (selectedEngines.includes('chromium') ? chromium.executablePath() : '');
   if (packedChrome) {
-    const chromeResults = await timed('canonicalPackedChrome', () =>
-      Promise.allSettled(
-        [false, true].map(async (behavior) => {
-          const file = join(artifactDirectory, `packed-${behavior ? 'behavior' : 'visual'}.json`);
+    reports.canonicalPackedChrome = await timed('canonicalPackedChrome', async () => {
+      const results = [];
+      for (const behavior of [false, true]) {
+        const file = join(artifactDirectory, `packed-${behavior ? 'behavior' : 'visual'}.json`);
+        try {
           const { stdout } = await run(process.execPath, [join(import.meta.dirname, 'check-vanilla-parity.mjs')], {
             cwd: repository,
             env: {
@@ -1210,14 +1232,14 @@ try {
             },
             maxBuffer: 8 * 1024 * 1024,
           });
-          return { file, summary: stdout.trim().split('\n').at(-1) };
-        }),
-      ),
-    );
-    reports.canonicalPackedChrome = chromeResults.map((run) =>
-      run.status === 'fulfilled' ? run.value : { failure: run.reason.message.split('\n')[0] },
-    );
-    if (chromeResults.some(({ status }) => status === 'rejected')) reports.findings.push('canonicalPackedChrome');
+          results.push({ file, summary: stdout.trim().split('\n').at(-1) });
+        } catch (error) {
+          results.push({ failure: error.message.split('\n')[0] });
+        }
+      }
+      return results;
+    });
+    if (reports.canonicalPackedChrome.some(({ failure }) => failure)) reports.findings.push('canonicalPackedChrome');
   }
   const vueOutput = join(temporary, 'showcase-vue');
   const vanillaOutput = join(temporary, 'showcase-vanilla');
