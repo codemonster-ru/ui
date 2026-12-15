@@ -23,6 +23,7 @@ import {
   initialShellLayout,
   layoutExamples,
   layoutPreviewChoices,
+  setupAsideChoices,
 } from '../../examples/shared/showcase-layout-data.mts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -265,6 +266,22 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
                       ),
                     ),
                   ),
+                  slug === 'setup-layout'
+                    ? h(CmFieldset, { id: 'setup-preview-aside', label: 'Aside position' }, () =>
+                        h(CmInline, () =>
+                          setupAsideChoices.map(({ value, label }) =>
+                            h(CmRadio, {
+                              name: 'setup-preview-aside',
+                              value,
+                              label,
+                              size: 'sm',
+                              modelValue: 'left',
+                              'data-setup-aside-control': '',
+                            }),
+                          ),
+                        ),
+                      )
+                    : null,
                   controls && createStaticVNode(serialize(controls), controls.childNodes.length),
                   h(
                     'div',
@@ -283,6 +300,7 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
                         'data-preview-max-height': 'maxPreviewHeight' in limits ? limits.maxPreviewHeight : undefined,
                         loading: slug === 'admin-shell' ? 'eager' : 'lazy',
                         'data-fit': '',
+                        'data-setup-preview-aside': slug === 'setup-layout' ? 'left' : undefined,
                         'data-shell-preview-layout': controls ? initialShellLayout : undefined,
                         'data-shell-preview-options': controls ? '' : undefined,
                         srcdoc: frame,

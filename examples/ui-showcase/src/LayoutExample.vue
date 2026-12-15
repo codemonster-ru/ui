@@ -18,7 +18,11 @@ import {
   warehouseTableCaption,
   initialSetupStep,
 } from '../../shared/showcase-layout-data.mts';
-import { followShellPreview, scrollWarehouseWithArrows } from '../../shared/showcase-layout-recipes.js';
+import {
+  followSetupPreview,
+  followShellPreview,
+  scrollWarehouseWithArrows,
+} from '../../shared/showcase-layout-recipes.js';
 import {
   CmAdminLayout,
   CmAdminShell,
@@ -27,6 +31,7 @@ import {
   CmDocumentLayout,
   CmErrorLayout,
   CmSetupLayout,
+  type CmSetupLayoutAsidePosition,
 } from '@codemonster-ru/ui-layouts';
 import {
   CmAvatar,
@@ -58,6 +63,7 @@ const submitted = ref(false);
 
 const mode = ref<ShellLayout>(initialShellLayout);
 const options = ref<string[]>([]);
+const setupAside = ref<CmSetupLayoutAsidePosition>('left');
 const appearance = computed(() => (options.value.includes('plain') ? 'plain' : 'default'));
 
 function regionItemText(region: keyof typeof shellRegionSamples, number: number) {
@@ -109,6 +115,7 @@ onMounted(() => {
       options.value = enabled;
     });
   }
+  if (slug === 'setup-layout') followSetupPreview((position) => (setupAside.value = position));
   if (slug !== 'admin-shell') return;
   warehouseMobileQuery = window.matchMedia(`(width < ${cmBreakpoints.lg}px)`);
   syncWarehouseNavigation(warehouseMobileQuery);
@@ -306,7 +313,7 @@ function moveStep(offset: number) {
     class="layout-example__setup"
     :title="steps.find(({ value }) => value === step)?.label"
     description="Configure the CMS environment before the first administrator account is created."
-    aside-position="left"
+    :aside-position="setupAside"
     :fill-viewport="false"
     @next="advanceSetup"
     @back="moveStep(-1)"

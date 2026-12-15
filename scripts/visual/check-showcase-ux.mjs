@@ -1797,10 +1797,31 @@ async function checkSetupLayout(page, base) {
     await progress.waitFor({ state: display === 'grid' ? 'hidden' : 'visible' });
     await expectPreviewHeight();
   }
-  await example.getByRole('radio', { name: 'min · 320 px' }).press('Space');
-  await expectPreviewWidth(preview, 320);
   const database = frame.getByRole('textbox', { name: 'Database name' });
   await database.fill('demo_database');
+  const position = example.getByRole('group', { name: 'Aside position', exact: true });
+  const left = position.getByRole('radio', { name: 'Left', exact: true });
+  assert(await left.isChecked(), 'The Setup Layout aside starts on the left');
+  await position.getByRole('radio', { name: 'Right', exact: true }).press('Space');
+  await frame.locator('.cm-setup-layout:not(.cm-setup-layout--aside-left)').waitFor();
+  assert(
+    await panel.evaluate((element) => {
+      const aside = element.querySelector('.cm-setup-layout__aside').getBoundingClientRect();
+      const main = element.querySelector('.cm-setup-layout__main').getBoundingClientRect();
+      return aside.width === 256 && aside.left >= main.right;
+    }),
+    'The Setup Layout aside moves to the right of the form',
+  );
+  assert.equal(await database.inputValue(), 'demo_database');
+  await expectPreviewHeight();
+  await example.getByRole('radio', { name: 'min · 320 px' }).press('Space');
+  await expectPreviewWidth(preview, 320);
+  await steps.waitFor({ state: 'hidden' });
+  await progress.waitFor();
+  assert.equal(await panel.evaluate((element) => getComputedStyle(element).display), 'flex');
+  await left.press('Space');
+  await frame.locator('.cm-setup-layout--aside-left').waitFor();
+  assert.equal(await database.inputValue(), 'demo_database');
   await database.press('Enter');
   await frame.getByRole('textbox', { name: 'Email' }).waitFor();
   await expectPreviewHeight();

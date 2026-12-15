@@ -10,6 +10,8 @@ export function mountLayoutPreviews(catalog) {
         frame.classList.toggle('cm-w-full', width === 'fit');
         if (width === 'fit') frame.removeAttribute('width');
         else frame.width = width;
+      } else if (target.hasAttribute('data-setup-aside-control')) {
+        frame.dataset.setupPreviewAside = target.value;
       } else if (target.hasAttribute('data-region-control')) {
         frame.dataset.shellPreviewOptions = [...section.querySelectorAll('[data-region-control]:checked')]
           .map((input) => input.dataset.regionControl)

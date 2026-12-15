@@ -10,5 +10,6 @@ export function followShellPreview(
   slug: 'app-shell' | 'document-layout',
   update: (layout: string, options: string[]) => void,
 ): void;
+export function followSetupPreview(update: (position: 'left' | 'right') => void): void;
 export function scrollWarehouseWithArrows(event: KeyboardEvent): void;
 export function mountWarehousePagination(root: HTMLElement): void;

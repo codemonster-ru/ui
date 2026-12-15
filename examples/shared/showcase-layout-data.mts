@@ -53,6 +53,11 @@ export const layoutPreviewChoices = [
   ...Object.entries(cmBreakpoints).map(([name, width]) => ({ value: String(width), label: `${name} · ${width} px` })),
 ];
 
+export const setupAsideChoices = [
+  { value: 'left', label: 'Left' },
+  { value: 'right', label: 'Right' },
+] as const;
+
 export const dashboardStats = [
   { label: 'Published', value: '24' },
   { label: 'Drafts', value: '8' },

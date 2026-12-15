@@ -193,6 +193,25 @@ export function followShellPreview(slug, update) {
   });
 }
 
+/** @param {(position: 'left' | 'right') => void} update */
+export function followSetupPreview(update) {
+  const frame = window.frameElement;
+  const attribute = 'data-setup-preview-aside';
+  if (!frame?.hasAttribute(attribute)) return;
+
+  const sync = () => update(frame.getAttribute(attribute) === 'right' ? 'right' : 'left');
+  const observer = new MutationObserver(sync);
+  const observe = () => {
+    sync();
+    observer.observe(frame, { attributeFilter: [attribute] });
+  };
+  observe();
+  window.addEventListener('pagehide', () => observer.disconnect());
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) observe();
+  });
+}
+
 /** @param {KeyboardEvent} event */
 export function scrollWarehouseWithArrows(event) {
   const { key, target } = event;

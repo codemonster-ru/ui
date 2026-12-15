@@ -6,6 +6,7 @@ import {
   initialShellLayout,
   layoutExamples,
   layoutPreviewChoices,
+  setupAsideChoices,
   type LayoutExampleSlug,
   type ShellLayout,
 } from '../../shared/showcase-layout-data.mts';
@@ -19,6 +20,7 @@ const eager = slug === 'admin-shell';
 const deferInDev = import.meta.env.DEV && !eager;
 const source = '/layout-example.html?layout=' + slug;
 const selection = ref('fit');
+const setupAside = ref('left');
 const layout = ref<ShellLayout>(initialShellLayout);
 const options = ref<string[]>([]);
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
@@ -46,6 +48,19 @@ function setLayout(value: ShellLayout) {
         />
       </CmInline>
     </CmFieldset>
+    <CmFieldset v-if="slug === 'setup-layout'" id="setup-preview-aside" label="Aside position">
+      <CmInline>
+        <CmRadio
+          v-for="{ value, label } in setupAsideChoices"
+          :key="value"
+          v-model="setupAside"
+          name="setup-preview-aside"
+          :value="value"
+          :label="label"
+          size="sm"
+        />
+      </CmInline>
+    </CmFieldset>
     <LayoutRegionControls
       v-if="slug === 'app-shell' || slug === 'document-layout'"
       v-model:options="options"
@@ -67,6 +82,7 @@ function setLayout(value: ShellLayout) {
         :src="deferInDev ? undefined : source"
         :title="title + ' preview'"
         :data-fit="selection === 'fit' ? '' : undefined"
+        :data-setup-preview-aside="slug === 'setup-layout' ? setupAside : undefined"
         :data-shell-preview-layout="slug === 'app-shell' || slug === 'document-layout' ? layout : undefined"
         :data-shell-preview-options="slug === 'app-shell' || slug === 'document-layout' ? options.join(' ') : undefined"
         :width="selection === 'fit' ? undefined : selection"

@@ -2,6 +2,7 @@ import { followShowcaseFrameTheme } from './showcase-theme.js';
 import { createRuntime } from './runtime.js';
 import {
   enableAuthPreview,
+  followSetupPreview,
   followShellPreview,
   mountWarehousePagination,
   revealLayoutPreview,
@@ -117,6 +118,9 @@ if (shell) {
 }
 
 if (setup) {
+  followSetupPreview((position) => {
+    setup.classList.toggle('cm-setup-layout--aside-left', position === 'left');
+  });
   const setupPanels = [...setup.querySelectorAll('[data-preview-step]')];
   let step = setupPanels.findIndex((panel) => !panel.hidden);
   function advanceSetup() {
