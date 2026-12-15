@@ -18,9 +18,35 @@ const leading = [
   ['relaxed', cmTypographyTokens.lineHeightRelaxed],
 ];
 
-function section(title: string, samples: VNode[]) {
+const titles = {
+  sizes: 'Headings and sizes',
+  families: 'Font families',
+  weights: 'Font weights',
+  leading: 'Line heights',
+  roles: 'Text roles',
+  native: 'Native HTML',
+};
+
+function typographyHeadingId(title: string) {
+  return `typography-${title.toLowerCase().replaceAll(' ', '-')}`;
+}
+
+export const typographyShowcaseSections = [
+  { id: 'typography', label: 'Typography samples' },
+  ...Object.values(titles).map((label) => ({ id: typographyHeadingId(label), label, level: 2 })),
+];
+
+function renderSection(title: string, samples: VNode[], dedicated: boolean) {
   return h(CmStack, { class: 'showcase-variant' }, () => [
-    h('h3', { class: 'showcase-variant-title cm-text-md cm-font-semibold' }, title),
+    h(
+      'h3',
+      {
+        class: 'showcase-variant-title cm-text-md cm-font-semibold',
+        id: dedicated ? typographyHeadingId(title) : undefined,
+        tabindex: dedicated ? -1 : undefined,
+      },
+      title,
+    ),
     ...samples,
   ]);
 }
@@ -39,10 +65,11 @@ function sample(label: string, className: string, content: VNodeChild = text, he
   ]);
 }
 
-function renderSamples(path: string) {
+function renderSamples(path: string, dedicated: boolean) {
+  const section = (title: string, samples: VNode[]) => renderSection(title, samples, dedicated);
   return h(CmGrid, { class: 'showcase-typography' }, () => [
     section(
-      'Headings and sizes',
+      titles.sizes,
       sizeScale.map((size, index) => {
         const heading = index < 6 ? `h${index + 1}` : undefined;
         return sample(
@@ -54,25 +81,25 @@ function renderSamples(path: string) {
       }),
     ),
     section(
-      'Font families',
+      titles.families,
       families.map((family) => sample(family, `cm-font-${family}`)),
     ),
     section(
-      'Font weights',
+      titles.weights,
       weights.map(([weight, value]) => sample(`${weight} · ${value}`, `cm-font-${weight}`)),
     ),
     section(
-      'Line heights',
+      titles.leading,
       leading.map(([height, value]) =>
         sample(`${height} · ${value}`, `cm-leading-${height}`, ['Publish updates.', h('br'), 'Review changes.']),
       ),
     ),
-    section('Text roles', [
+    section(titles.roles, [
       sample('body', 'cm-text-md cm-font-regular cm-leading-normal'),
       sample('label', 'cm-text-md cm-font-medium cm-leading-tight'),
       sample('caption', 'cm-text-xs cm-font-medium cm-leading-normal'),
     ]),
-    section('Native HTML', [
+    section(titles.native, [
       h('p', [
         'A paragraph with a ',
         h(CmLink, { href: `${path}#typography`, underline: 'always' }, () => 'link'),
@@ -90,6 +117,8 @@ function renderSamples(path: string) {
   ]);
 }
 
-export function renderShowcaseTypography(path = '') {
-  return h(ShowcaseGroup, { id: 'typography', title: 'Typography' }, () => renderSamples(path));
+export function renderShowcaseTypography(path = '', dedicated = false) {
+  return h(ShowcaseGroup, { id: 'typography', title: dedicated ? 'Typography samples' : 'Typography' }, () =>
+    renderSamples(path, dedicated),
+  );
 }

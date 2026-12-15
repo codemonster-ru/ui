@@ -6,10 +6,9 @@
     <title>Vanilla playground</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./css/preview.css" />
-    <script type="module" src="./playground-example.mjs"></script>
   </head>
   <body>
-    <main class="cm-container cm-stack cm-py-4">
+    <main class="cm-container cm-stack cm-py-4" data-playground-editor>
       <h1>Vanilla playground</h1>
       <noscript
         ><p>Run and Reset require JavaScript. The example source and starting preview are still available.</p></noscript
@@ -55,7 +54,7 @@ review.addEventListener('click', () =&gt; {
           </div>
         </form>
         <section class="cm-stack cm-min-w-0" aria-labelledby="playground-preview-title">
-          <h2 id="playground-preview-title">Preview</h2>
+          <h2 id="playground-preview-title" tabindex="-1">Preview</h2>
           <iframe
             id="playground-preview"
             class="cm-w-full cm-border cm-border-default cm-rounded-control"
@@ -68,5 +67,10 @@ review.addEventListener('click', () =&gt; {
         </section>
       </div>
     </main>
+    <script type="module">
+      import { connectPlayground } from './playground-example.mjs';
+
+      connectPlayground(document.querySelector('[data-playground-editor]'));
+    </script>
   </body>
 </html>

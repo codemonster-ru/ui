@@ -72,7 +72,9 @@ async function checkViewport(page, label) {
   const layout = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
   assert.equal(layout.scroll, layout.width, `${label}: document reflows horizontally`);
   const clipped = await page
-    .locator('.showcase-brand:visible, .showcase-header button:visible, #showcase-navigation:visible')
+    .locator(
+      '.showcase-brand:visible, .showcase-header button:visible, .showcase-disclosure-toggle:visible, #showcase-navigation:visible',
+    )
     .evaluateAll((items) =>
       items.some((item) => {
         const box = item.getBoundingClientRect();
@@ -87,23 +89,35 @@ async function checkShowcaseSidebar(page, label) {
     const body = shell.querySelector('.cm-app-shell__body');
     const sidebar = body.querySelector('.cm-app-shell__sidebar');
     const content = body.querySelector('.cm-app-shell__content');
+    const aside = body.querySelector('.cm-app-shell__aside');
     const bounds = sidebar.getBoundingClientRect();
     const contentBounds = content.getBoundingClientRect();
     return {
       columns: matchMedia('(width >= 64em)').matches,
       position: getComputedStyle(sidebar).position,
       fillsVisibleBody: bounds.bottom >= Math.min(innerHeight, body.getBoundingClientRect().bottom) - 1,
+      overflow: getComputedStyle(sidebar).overflowY,
       sideContentFits: sidebar.scrollHeight <= sidebar.clientHeight + 1,
       stacked: bounds.bottom <= contentBounds.top + 1,
+      threeColumns: matchMedia('(width >= 80em)').matches,
+      asidePosition: getComputedStyle(aside).position,
+      asideOnRight: aside.getBoundingClientRect().left >= contentBounds.right - 1,
+      asideAbove: aside.getBoundingClientRect().bottom <= contentBounds.top + 1,
     };
   });
   if (layout.columns) {
     assert.equal(layout.position, 'sticky', `${label}: desktop sidebar keeps sticky placement`);
     assert(layout.fillsVisibleBody, `${label}: desktop sidebar reaches the bottom of the visible body`);
-    assert(layout.sideContentFits, `${label}: sidebar links do not require a secondary scrollbar`);
+    assert(layout.sideContentFits || layout.overflow === 'auto', `${label}: long catalog scrolls independently`);
   } else {
     assert.equal(layout.position, 'static', `${label}: compact sidebar scrolls with the page`);
     assert(layout.stacked, `${label}: compact sidebar sits above the main content`);
+  }
+  if (layout.threeColumns) {
+    assert.equal(layout.asidePosition, 'sticky', `${label}: desktop section navigation stays available on scroll`);
+    assert(layout.asideOnRight, `${label}: desktop section navigation sits to the right of main content`);
+  } else {
+    assert(layout.asideAbove, `${label}: compact section navigation sits above the main content`);
   }
 }
 
@@ -2161,7 +2175,7 @@ async function checkNavigation(page, base, adapter, width) {
   await header.locator('.showcase-theme').waitFor();
   const headerLayout = await banner.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
-    const parts = [...element.querySelectorAll('.showcase-brand, #showcase-navigation, .showcase-theme')].map((item) =>
+    const parts = [...element.querySelectorAll('.showcase-brand, .showcase-theme')].map((item) =>
       item.getBoundingClientRect(),
     );
     const centers = parts.map(({ top, height }) => top + height / 2);
@@ -2177,7 +2191,9 @@ async function checkNavigation(page, base, adapter, width) {
       centerDelta: Math.max(...centers) - Math.min(...centers),
     };
   });
-  assert.equal(headerLayout.count, 3, `${adapter}: brand, navigation and theme are inside the header`);
+  assert.equal(headerLayout.count, 2, `${adapter}: brand and theme are inside the header`);
+  assert.equal(await banner.locator('#showcase-navigation').count(), 0);
+  assert.equal(await banner.evaluate((element) => getComputedStyle(element).position), 'sticky');
   assert(headerLayout.fit, `${adapter} ${width}: header controls fit`);
   if (width >= 768) {
     assert(headerLayout.centerDelta <= 1, `${adapter} ${width}: header controls share one row`);
@@ -2198,17 +2214,67 @@ async function checkNavigation(page, base, adapter, width) {
   await page.keyboard.press('Enter');
   assert.equal(await page.locator(':focus').getAttribute('id'), 'showcase-main');
 
-  const navigation = banner.locator('#showcase-navigation');
-  const links = navigation.getByRole('link');
-  assert(await navigation.isVisible());
-  assert.equal(await navigation.locator('details, summary').count(), 0);
-  assert.deepEqual(await links.allTextContents(), ['Core', 'Layouts', 'Colors', 'Icons']);
-  assert.equal(await navigation.locator('a.showcase-navigation__link').count(), await links.count());
-  assert.equal(
-    await navigation.locator('a.cm-button').count(),
-    await links.count(),
-    `${adapter}: navigation uses public buttons as links`,
+  const sidebar = page.locator('.showcase-shell > .cm-app-shell__body > .cm-app-shell__sidebar');
+  const navigation = sidebar.locator('#showcase-navigation');
+  const disclosure = sidebar.locator('summary').filter({ hasText: 'Browse catalog' });
+  async function openCatalog() {
+    if ((await disclosure.isVisible()) && !(await navigation.isVisible())) await disclosure.click();
+    await navigation.waitFor();
+  }
+  const sectionDisclosure = page.locator('.showcase-sections-disclosure > summary');
+  const sections = page.getByRole('navigation', { name: 'On this page' });
+  if (await sectionDisclosure.isVisible()) {
+    assert(
+      await sectionDisclosure.evaluate((summary) =>
+        Boolean(
+          summary.compareDocumentPosition(document.getElementById('showcase-main')) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ),
+      `${adapter}: the compact section disclosure precedes main in keyboard order`,
+    );
+    await sectionDisclosure.focus();
+    await page.keyboard.press('Enter');
+    await sections.waitFor();
+    await page.keyboard.press(tabKey);
+    assert(
+      await sections
+        .getByRole('link')
+        .first()
+        .evaluate((link) => link === document.activeElement),
+    );
+  }
+  const priorFragment = new URL(page.url()).hash;
+  const actions = sections.getByRole('link', { name: 'Actions and Links', exact: true });
+  await actions.click();
+  await actions.and(page.locator('[aria-current="location"]')).waitFor();
+  assert.equal(new URL(page.url()).hash, '#actions');
+  assert(
+    await page
+      .locator('#actions')
+      .evaluate(
+        (section) =>
+          section.getBoundingClientRect().top >=
+          document.querySelector('.showcase-header').getBoundingClientRect().bottom,
+      ),
+    `${adapter}: fragment is revealed below the sticky header`,
   );
+  await page.goBack();
+  assert.equal(new URL(page.url()).hash, priorFragment);
+  await page.goForward();
+  await actions.and(page.locator('[aria-current="location"]')).waitFor();
+  assert.equal(new URL(page.url()).hash, '#actions');
+  await page.evaluate(() => scrollTo(0, 0));
+
+  await openCatalog();
+  const links = navigation.getByRole('link');
+  assert.equal(await navigation.count(), 1, `${adapter}: one catalog navigation landmark`);
+  assert.equal(await navigation.locator('a.cm-nav-menu__item:visible').count(), await links.count());
+  for (const group of ['Foundations', 'Components', 'Layouts', 'Recipes']) {
+    assert(
+      await navigation.getByText(group, { exact: true }).and(navigation.locator('.cm-nav-menu__group-label')).count(),
+    );
+  }
+
   await checkViewport(page, `${adapter} navigation ${width}`);
 
   const lastLinkClipped = await links.last().evaluate((link) => {
@@ -2217,10 +2283,11 @@ async function checkNavigation(page, base, adapter, width) {
   assert.equal(lastLinkClipped, false, `${adapter} ${width}: all routes fit at default text size`);
   const scale = await doubleTextSize(page, `${adapter} navigation`);
   await checkViewport(page, `${adapter} navigation at 200% text size`);
-  await links.first().focus();
-  for (const link of (await links.all()).slice(1)) {
+  const focusableItems = navigation.locator('.cm-nav-menu__item:visible');
+  await focusableItems.first().focus();
+  for (const item of (await focusableItems.all()).slice(1)) {
     await page.keyboard.press(tabKey);
-    assert(await link.evaluate((anchor) => anchor === document.activeElement));
+    assert(await item.evaluate((target) => target === document.activeElement));
   }
   const lastLinkIsVisible = await links.last().evaluate((link) => {
     const linkBounds = link.getBoundingClientRect();
@@ -2238,10 +2305,11 @@ async function checkNavigation(page, base, adapter, width) {
     await colors.focus();
     await page.keyboard.press('Enter');
   }
-  await colors.and(page.locator('[aria-current="page"]')).waitFor();
+  await colors.and(page.locator('[aria-current="page"]')).waitFor({ state: 'attached' });
   assert.equal(page.url(), url(base, 'colors/'));
 
-  await navigation.getByRole('link', { name: 'Core', exact: true }).click();
+  await openCatalog();
+  await navigation.locator('a[href$="/core/"]').click();
   await page.getByRole('heading', { level: 2, name: 'Theme', exact: true }).waitFor();
   assert.equal(page.url(), url(base, 'core/'));
 }

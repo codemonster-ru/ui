@@ -1,86 +1,79 @@
-import { CmButton } from '@codemonster-ru/ui-vue';
+import { CmNavMenu, CmTableOfContents, type CmNavMenuItem, type CmTableOfContentsItem } from '@codemonster-ru/ui-vue';
 import { h } from 'vue';
-import pages from './showcase-pages.json' with { type: 'json' };
+import { showcaseCatalogGroups } from './showcase-catalog.mts';
 import groups from './showcase-groups.json' with { type: 'json' };
 
 export const coreShowcaseGroups = groups.filter(({ id }) => id !== 'layouts' && id !== 'icons');
-const otherSections = {
+
+const pageSections: Record<string, readonly CmTableOfContentsItem[]> = {
+  core: [coreShowcaseGroups[0], { id: 'typography', title: 'Typography' }, ...coreShowcaseGroups.slice(1)].map(
+    ({ id, title }) => ({ id, label: title }),
+  ),
   layouts: [
-    { id: 'layout-shells', title: 'Application shells' },
-    { id: 'layout-primitives', title: 'Layout primitives' },
-    { id: 'layout-components', title: 'Layout regions' },
+    { id: 'layout-shells', label: 'Application shells' },
+    { id: 'layout-primitives', label: 'Layout primitives' },
+    { id: 'layout-components', label: 'Layout regions' },
   ],
   colors: [
-    { id: 'primitive-scales', title: 'Palette' },
-    { id: 'theme-pairings', title: 'Themes' },
-    { id: 'contrast-matrix', title: 'Contrast' },
+    { id: 'primitive-scales', label: 'Palette' },
+    { id: 'theme-pairings', label: 'Themes' },
+    { id: 'contrast-matrix', label: 'Contrast' },
   ],
   icons: [
-    { id: 'system-icons-heading', title: 'System' },
-    { id: 'brand-icons-heading', title: 'Brands' },
+    { id: 'system-icons-heading', label: 'System' },
+    { id: 'brand-icons-heading', label: 'Brands' },
   ],
 };
 
-export function renderShowcaseNavigation(current: string, path: string, base: string) {
-  const route = path.startsWith('./') ? path.slice(1) : path;
-  return h('nav', { class: 'showcase-navigation', id: 'showcase-navigation', 'aria-label': 'Site navigation' }, [
-    h(
-      'ul',
-      { class: 'showcase-navigation__primary cm-flex cm-flex-wrap cm-gap-1 cm-m-0 cm-p-0' },
-      pages.map(({ id, label }) => {
-        const href = `/${id}/`;
-        const state =
-          route === href || route === href.slice(0, -1) || (id === 'core' && route === '/') ? 'page' : 'location';
-        return h('li', { class: 'cm-block' }, [
-          h(
-            CmButton,
-            {
-              class: ['showcase-navigation__link', id === current && 'cm-font-semibold'],
-              href: `${base}${href}`,
-              size: 'md',
-              variant: id === current ? 'secondary' : 'ghost',
-              'aria-current': id === current ? state : undefined,
-            },
-            () => label,
-          ),
-        ]);
-      }),
-    ),
-  ]);
+export function renderShowcaseNavigation(path: string, base: string) {
+  const route = path
+    .replace(/^\./, '')
+    .replace(/\/index\.html$/, '')
+    .replace(/\/$/, '');
+  const active = route ? `${route}/` : '/core/';
+  const items = showcaseCatalogGroups.map(({ id, title, items }): CmNavMenuItem => {
+    const children: CmNavMenuItem[] = [];
+    const subgroups = new Map<string, CmNavMenuItem[]>();
+    for (const { href, label, group } of items) {
+      const link = { label, value: href, href: `${base}${href}` };
+      if (!group) {
+        children.push(link);
+        continue;
+      }
+      let subgroup = subgroups.get(group);
+      if (!subgroup) {
+        subgroup = [];
+        subgroups.set(group, subgroup);
+        children.push({ label: group, value: `${id}-${group.toLowerCase().replaceAll(' ', '-')}`, children: subgroup });
+      }
+      subgroup.push(link);
+    }
+    return { kind: 'group', value: id, label: title, children };
+  });
+
+  return h(CmNavMenu, {
+    id: 'showcase-navigation',
+    class: 'showcase-navigation',
+    ariaLabel: 'Catalog',
+    variant: 'sidebar',
+    compact: false,
+    items,
+    value: active,
+  });
 }
 
-export function renderShowcaseSectionNavigation(current: string, fragmentBase: string) {
-  const sections =
-    current === 'layouts' || current === 'colors' || current === 'icons'
-      ? otherSections[current]
-      : [coreShowcaseGroups[0], { id: 'typography', title: 'Typography' }, ...coreShowcaseGroups.slice(1)];
-  return h(
-    'nav',
-    { class: 'showcase-sections cm-flex cm-flex-col cm-gap-2', 'aria-labelledby': 'showcase-sections-label' },
-    [
-      h(
-        'p',
-        { id: 'showcase-sections-label', class: 'cm-m-0 cm-text-xs cm-font-semibold cm-text-muted' },
-        'On this page',
-      ),
-      h(
-        'ul',
-        { class: 'showcase-sections__list cm-flex cm-flex-wrap cm-lg-flex-col cm-gap-1 cm-m-0 cm-p-0' },
-        sections.map(({ id, title }) =>
-          h('li', { class: 'cm-block cm-min-w-0' }, [
-            h(
-              CmButton,
-              {
-                class: 'showcase-sections__link',
-                href: `${fragmentBase}#${id}`,
-                size: 'md',
-                variant: 'ghost',
-              },
-              () => title,
-            ),
-          ]),
-        ),
-      ),
-    ],
-  );
+export function renderShowcaseSectionNavigation(
+  current: string,
+  fragmentBase: string,
+  sections?: readonly CmTableOfContentsItem[],
+) {
+  return h(CmTableOfContents, {
+    class: 'showcase-sections',
+    ariaLabel: 'On this page',
+    variant: 'pills',
+    items: (sections ?? pageSections[current] ?? []).map((section) => ({
+      ...section,
+      href: `${fragmentBase}#${encodeURIComponent(section.id)}`,
+    })),
+  });
 }

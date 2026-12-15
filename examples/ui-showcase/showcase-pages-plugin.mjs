@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { URL } from 'node:url';
 import sources from '../shared/showcase-layout-source.json' with { type: 'json' };
-import pages from '../shared/showcase-pages.json' with { type: 'json' };
+import { showcasePagePaths } from '../shared/showcase-catalog.mts';
 
 const sourceFiles = new Map(
   [...sources.shared, ...sources.vue].map((path) => [
@@ -32,8 +32,8 @@ export function showcasePagesPlugin() {
         const entry = bundle['index.html'];
         if (entry?.type !== 'asset') throw new Error('Missing Vue showcase HTML entry.');
 
-        for (const { id } of pages) {
-          this.emitFile({ type: 'asset', fileName: `${id}/index.html`, source: entry.source });
+        for (const path of showcasePagePaths) {
+          this.emitFile({ type: 'asset', fileName: `${path}/index.html`, source: entry.source });
         }
         for (const [fileName, file] of sourceFiles) {
           this.emitFile({ type: 'asset', fileName, source: await readFile(file) });

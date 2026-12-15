@@ -321,9 +321,10 @@ function renderVariant(
   content: () => VNodeChild,
   attrs: Record<string, unknown> = {},
   heading: 'h3' | 'h4' = 'h4',
+  headingId?: string,
 ) {
   return h(components.CmStack, { ...attrs, class: ['showcase-variant cm-min-w-0', attrs.class] }, () => [
-    title ? h(heading, { class: variantTitleClass }, title) : null,
+    title ? h(heading, { class: variantTitleClass, id: headingId, tabindex: headingId ? -1 : undefined }, title) : null,
     content(),
   ]);
 }
@@ -545,11 +546,20 @@ const Example = defineComponent({
           renderExample(),
         ],
       );
-    return () => (example.buttonStyle || modal ? demo() : renderVariant(example.label, demo, { id }, heading));
+    return () =>
+      example.buttonStyle || modal
+        ? demo()
+        : renderVariant(
+            example.label,
+            demo,
+            { id },
+            heading,
+            heading === 'h3' ? variantHeadingId(example.id) : undefined,
+          );
   },
 });
 
-function renderButtonStyles(examples: ShowcaseExample[], options: ShowcaseRenderOptions) {
+function buttonStyleGroups(examples: ShowcaseExample[]) {
   const groups = new Map<string, { title: string; samples: { label: string; example: ShowcaseExample }[] }>();
   for (const example of examples) {
     const style = example.buttonStyle;
@@ -565,7 +575,20 @@ function renderButtonStyles(examples: ShowcaseExample[], options: ShowcaseRender
     groups.set(style.axis, group);
   }
 
-  return [...groups].map(([axis, { title, samples }]) =>
+  return [...groups];
+}
+
+function variantHeadingId(id: string) {
+  return `example-heading-${id}`;
+}
+
+function renderButtonStyles(
+  slug: string,
+  examples: ShowcaseExample[],
+  options: ShowcaseRenderOptions,
+  heading: 'h3' | 'h4',
+) {
+  return buttonStyleGroups(examples).map(([axis, { title, samples }]) =>
     renderVariant(
       title,
       () =>
@@ -584,11 +607,18 @@ function renderButtonStyles(examples: ShowcaseExample[], options: ShowcaseRender
           ),
         ),
       { key: axis, class: 'showcase-button-variant', 'data-button-axis': axis },
+      heading,
+      heading === 'h3' ? variantHeadingId(`${slug}-${axis}`) : undefined,
     ),
   );
 }
 
-function renderModalExamples(slug: string, examples: ShowcaseExample[], options: ShowcaseRenderOptions) {
+function renderModalExamples(
+  slug: string,
+  examples: ShowcaseExample[],
+  options: ShowcaseRenderOptions,
+  heading: 'h3' | 'h4',
+) {
   const row = (buttons: VNodeChild[]) => h(components.CmInline, { class: 'showcase-modal-launchers' }, () => buttons);
   const launcher = (example: ShowcaseExample) => h(Example, { example, options, key: example.id });
   if (slug !== 'drawer') return row(examples.map(launcher));
@@ -627,11 +657,39 @@ function renderModalExamples(slug: string, examples: ShowcaseExample[], options:
         );
       }
       return h(components.CmStack, { key: label, role: 'group', 'aria-label': label }, () => [
-        h('h4', { class: variantTitleClass }, label),
+        h(
+          heading,
+          {
+            class: variantTitleClass,
+            id: heading === 'h3' ? variantHeadingId(`${ids[0]}-group`) : undefined,
+            tabindex: heading === 'h3' ? -1 : undefined,
+          },
+          label,
+        ),
         row(buttons),
       ]);
     }),
     row(examples.filter(({ id }) => !groupedIds.has(id)).map(launcher)),
+  ];
+}
+
+export function showcaseExampleSections(slug: string, examples: ShowcaseExample[], livePreview = false) {
+  const sections = [{ id: `component-${slug}`, label: 'Examples' }];
+  const subsection = (id: string, label: string) => ({ id, label, level: 2 });
+  if (livePreview) sections.push(subsection(`${slug}-live-preview`, 'Live preview'));
+  if (slug === 'drawer') {
+    return [
+      ...sections,
+      ...drawerExampleGroups.map(({ label, ids }) => subsection(variantHeadingId(`${ids[0]}-group`), label)),
+    ];
+  }
+  if (modalExamples.has(slug)) return sections;
+  return [
+    ...sections,
+    ...buttonStyleGroups(examples).map(([axis, { title }]) => subsection(variantHeadingId(`${slug}-${axis}`), title)),
+    ...examples
+      .filter(({ buttonStyle, label }) => !buttonStyle && label)
+      .map(({ id, label }) => subsection(variantHeadingId(id), label)),
   ];
 }
 
@@ -656,7 +714,7 @@ export function renderShowcasePanel(
     linkMatrix && 'cm-flex cm-flex-col cm-md-grid cm-md-grid-cols-3 cm-lg-grid-cols-6 cm-gap-4',
   ];
   const renderVariants = () => [
-    ...renderButtonStyles(examples, options),
+    ...renderButtonStyles(slug, examples, options, variantHeading),
     ...extraExamples.map((example) => h(Example, { example, options, heading: variantHeading, key: example.id })),
   ];
   return h(
@@ -671,10 +729,19 @@ export function renderShowcasePanel(
       tabindex: -1,
     },
     () => [
-      h('header', [h(heading, { id: label, class: componentTitleClass }, showcaseComponentTitle(slug))]),
+      h('header', [
+        h(
+          heading,
+          { id: label, class: componentTitleClass, tabindex: heading === 'h2' ? -1 : undefined },
+          heading === 'h2' ? 'Examples' : showcaseComponentTitle(slug),
+        ),
+      ]),
+      before && heading === 'h2'
+        ? h('h3', { id: `${slug}-live-preview`, class: variantTitleClass, tabindex: -1 }, 'Live preview')
+        : null,
       before?.(),
       modalExamples.has(slug)
-        ? renderModalExamples(slug, examples, options)
+        ? renderModalExamples(slug, examples, options, variantHeading)
         : examples.length
           ? buttonMatrix || linkMatrix
             ? h('div', { class: variantClass }, renderVariants())

@@ -8,10 +8,10 @@ import {
   staticShowcaseContent,
 } from '../../shared/showcase-render.mts';
 
-const manifests = import.meta.glob<Parameters<typeof showcaseComponentCases>[2]>('../../../contracts/*/manifest.json', {
-  eager: true,
-  import: 'default',
-});
+const manifests = import.meta.glob<Parameters<typeof showcaseComponentCases>[2] & { description?: string }>(
+  '../../../contracts/*/manifest.json',
+  { eager: true, import: 'default' },
+);
 const fixtures = import.meta.glob<ShowcaseCase>('../../../contracts/*/cases/*.case.json', {
   eager: true,
   import: 'default',
@@ -39,6 +39,20 @@ export function renderContractFixture(slug: string) {
   return includeContractFixtures ? renderCanonicalVueSample(slug) : null;
 }
 
+export function componentShowcaseDescription(slug: string) {
+  return manifests[`../../../contracts/${slug}/manifest.json`]?.description;
+}
+
+export function componentShowcaseExamples(slug: string) {
+  return showcasePanelExamples(slug, (component) =>
+    showcaseComponentCases(
+      component,
+      byComponent.get(component) ?? [],
+      manifests[`../../../contracts/${component}/manifest.json`],
+    ),
+  );
+}
+
 export default defineComponent({
   name: 'ContractExamples',
   props: {
@@ -46,13 +60,7 @@ export default defineComponent({
     heading: { type: String as PropType<'h2' | 'h3'>, default: 'h3' },
   },
   setup({ slug, heading }, { slots }) {
-    const examples = showcasePanelExamples(slug, (component) =>
-      showcaseComponentCases(
-        component,
-        byComponent.get(component) ?? [],
-        manifests[`../../../contracts/${component}/manifest.json`],
-      ),
-    );
+    const examples = componentShowcaseExamples(slug);
     return () =>
       renderShowcasePanel(
         slug,

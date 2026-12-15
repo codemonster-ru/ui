@@ -6,6 +6,7 @@ import '@codemonster-ru/ui-tokens/breakpoints.css';
 import '@codemonster-ru/ui-css/fonts.css';
 import '@codemonster-ru/ui-css/styles.css';
 import '@codemonster-ru/ui-utilities/utilities.css';
+import '../../shared/showcase-documentation.css';
 import App from './App.vue';
 
 createApp({

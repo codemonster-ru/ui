@@ -3,7 +3,7 @@ import { mountLayoutPreviews } from './showcase-layouts.js';
 import { createRuntime } from './runtime.js';
 import { fillContrastTable } from './showcase-reference.js';
 import { copyIcon, filterIcons } from './showcase-icon-catalog.js';
-import { revealShowcaseLink } from './showcase-navigation.js';
+import { mountShowcaseNavigation } from './showcase-navigation.js';
 import {
   handleShowcaseDemoClick,
   isShowcaseValueValid,
@@ -11,7 +11,7 @@ import {
   selectShowcaseNavItem,
 } from './showcase-inline.mjs';
 
-document.getElementById('showcase-navigation')?.addEventListener('focusin', revealShowcaseLink);
+const shell = document.querySelector('.showcase-shell');
 
 const catalog = document.querySelector('.showcase-catalog');
 catalog.addEventListener('click', (event) => {
@@ -41,7 +41,8 @@ catalog.addEventListener('click', (event) => {
 
 fillContrastTable(catalog);
 mountLayoutPreviews(catalog);
-createRuntime().start(catalog);
+createRuntime().start(shell);
+mountShowcaseNavigation(shell);
 
 const columnChooserExample = catalog.querySelector('[data-showcase-example="column-chooser-default"]');
 if (columnChooserExample) {

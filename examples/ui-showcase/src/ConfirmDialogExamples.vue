@@ -11,7 +11,7 @@ interface Scenario {
   footer?: boolean;
 }
 
-defineProps<{ staticPreview?: boolean }>();
+const { heading = 'h3' } = defineProps<{ staticPreview?: boolean; heading?: 'h2' | 'h3' }>();
 
 const samples: Scenario[] = [
   { id: 'default', label: 'sm' },
@@ -62,9 +62,14 @@ async function finishLoading(id: string, event: MouseEvent) {
     aria-labelledby="component-confirm-dialog"
   >
     <header>
-      <h3 id="component-confirm-dialog" class="showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight">
-        Confirm Dialog
-      </h3>
+      <component
+        :is="heading"
+        id="component-confirm-dialog"
+        :tabindex="heading === 'h2' ? -1 : undefined"
+        class="showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight"
+      >
+        {{ heading === 'h2' ? 'Examples' : 'Confirm Dialog' }}
+      </component>
     </header>
     <CmInline class="showcase-modal-launchers">
       <div
