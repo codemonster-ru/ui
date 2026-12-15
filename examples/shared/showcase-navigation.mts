@@ -25,12 +25,13 @@ const pageSections: Record<string, readonly CmTableOfContentsItem[]> = {
   ],
 };
 
-export function renderShowcaseNavigation(path: string, base: string) {
+export function renderShowcaseNavigation(path: string, base: string, staticCatalog: boolean) {
   const route = path
     .replace(/^\./, '')
     .replace(/\/index\.html$/, '')
     .replace(/\/$/, '');
   const active = route ? `${route}/` : '/core/';
+  const allBranches: string[] = [];
   const items = showcaseCatalogGroups.map(({ id, title, items }): CmNavMenuItem => {
     const children: CmNavMenuItem[] = [];
     const subgroups = new Map<string, CmNavMenuItem[]>();
@@ -44,7 +45,9 @@ export function renderShowcaseNavigation(path: string, base: string) {
       if (!subgroup) {
         subgroup = [];
         subgroups.set(group, subgroup);
-        children.push({ label: group, value: `${id}-${group.toLowerCase().replaceAll(' ', '-')}`, children: subgroup });
+        const value = `${id}-${group.toLowerCase().replaceAll(' ', '-')}`;
+        allBranches.push(value);
+        children.push({ label: group, value, children: subgroup });
       }
       subgroup.push(link);
     }
@@ -59,6 +62,8 @@ export function renderShowcaseNavigation(path: string, base: string) {
     compact: false,
     items,
     value: active,
+    expandedValues: staticCatalog ? allBranches : undefined,
+    'data-showcase-static-catalog': staticCatalog ? '' : undefined,
   });
 }
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -144,25 +144,43 @@ async function checkAccessibility(page, label) {
 }
 
 async function checkPublicShowcaseStyles(page, label) {
-  const styles = await page.evaluate(() => {
-    const matched = { packageButton: false, privateSelectors: [] };
-    function visit(rules) {
+  const documentationCss = await readFile(
+    new URL('../../examples/shared/showcase-documentation.css', import.meta.url),
+    'utf8',
+  );
+  const styles = await page.evaluate((composition) => {
+    function visit(rules, check) {
       for (const rule of rules) {
-        if (rule.selectorText?.includes('.cm-button')) matched.packageButton = true;
-        if (/\.(?:showcase-|layout-example__|color-system__|catalog-)/u.test(rule.selectorText ?? '')) {
-          matched.privateSelectors.push(rule.selectorText);
-        }
-        if (rule.styleSheet) visit(rule.styleSheet.cssRules);
-        if (rule.cssRules) visit(rule.cssRules);
+        if (rule.selectorText) check(rule);
+        if (rule.styleSheet) visit(rule.styleSheet.cssRules, check);
+        if (rule.cssRules) visit(rule.cssRules, check);
       }
     }
-    for (const sheet of document.styleSheets) visit(sheet.cssRules);
+    const documentation = new CSSStyleSheet();
+    documentation.replaceSync(composition);
+    const documentationRules = new Set();
+    visit(documentation.cssRules, (rule) => documentationRules.add(rule.cssText));
+
+    const matched = { packageButton: false, documentationShell: false, privateSelectors: [] };
+    for (const sheet of document.styleSheets) {
+      visit(sheet.cssRules, (rule) => {
+        if (rule.selectorText.includes('.cm-button')) matched.packageButton = true;
+        if (!/\.(?:showcase-|layout-example__|color-system__|catalog-)/u.test(rule.selectorText)) return;
+        const affectsDemo = [...document.querySelectorAll(rule.selectorText)].some((element) =>
+          element.closest('.showcase-demo'),
+        );
+        const changesDemoStyle =
+          affectsDemo && Array.from(rule.style).some((property) => property !== 'scroll-margin-block-start');
+        if (!documentationRules.has(rule.cssText) || changesDemoStyle) matched.privateSelectors.push(rule.selectorText);
+        else if (rule.selectorText === '.showcase-shell') matched.documentationShell = true;
+      });
+    }
     return { ...matched, inlineSheets: document.querySelectorAll('style').length };
-  });
+  }, documentationCss);
   assert.deepEqual(
     styles,
-    { packageButton: true, privateSelectors: [], inlineSheets: 0 },
-    `${label}: published CSS only`,
+    { packageButton: true, documentationShell: true, privateSelectors: [], inlineSheets: 0 },
+    `${label}: published component CSS and scoped documentation composition`,
   );
 }
 

@@ -88,7 +88,7 @@ export const ShowcaseShell = defineComponent({
           sidebar: () =>
             h('details', { class: 'showcase-navigation-disclosure', open: true }, [
               h('summary', { class: 'showcase-disclosure-toggle' }, 'Browse catalog'),
-              renderShowcaseNavigation(props.path, props.base),
+              renderShowcaseNavigation(props.path, props.base, props.adapter === 'Vanilla'),
             ]),
           aside: () =>
             h('details', { class: 'showcase-sections-disclosure', open: true }, [

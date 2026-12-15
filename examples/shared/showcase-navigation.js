@@ -15,6 +15,14 @@ export function mountShowcaseNavigation(shell) {
   const header = shell.querySelector('.cm-app-shell__header');
   const sidebar = shell.querySelector('.cm-app-shell__sidebar');
   const nav = shell.querySelector('#showcase-navigation');
+  const selected = nav.querySelector('[aria-current="page"]');
+  if (nav.hasAttribute('data-showcase-static-catalog')) {
+    // Server markup exposes every destination if the enhancement fails to start. Once connected,
+    // let NavMenu close each inactive branch so its own classes and ARIA stay in sync.
+    for (const branch of nav.querySelectorAll('[data-cm-nav-menu-branch][aria-expanded="true"]')) {
+      if (!branch.parentElement.contains(selected)) branch.click();
+    }
+  }
   const sections = shell.querySelector('.showcase-sections');
   const links = [...sections.querySelectorAll('.cm-table-of-contents__link')];
   const content = main.closest('.cm-app-shell__content');
@@ -45,7 +53,6 @@ export function mountShowcaseNavigation(shell) {
   });
 
   if (view.matchMedia('(width >= 64em)').matches) {
-    const selected = nav.querySelector('[aria-current="page"]');
     if (selected && selected.getBoundingClientRect().bottom > sidebar.getBoundingClientRect().bottom) {
       sidebar.scrollTop +=
         selected.getBoundingClientRect().top - sidebar.getBoundingClientRect().top - sidebar.clientHeight / 2;
@@ -58,6 +65,19 @@ export function mountShowcaseNavigation(shell) {
       return target ? [{ link, target }] : [];
     });
 
+  let pendingHash;
+  let explicitSection;
+
+  function atFragmentLanding({ target, scrollY }, scrollHeight) {
+    if (!target) return false;
+    if (Math.abs(view.scrollY - scrollY) <= 1) return true;
+    // The document end can shift as fonts and content settle after the native fragment scroll.
+    const margin = Number.parseFloat(view.getComputedStyle(target).scrollMarginBlockStart) || 0;
+    const destination = view.scrollY + target.getBoundingClientRect().top - margin;
+    const clamped = Math.max(0, Math.min(scrollHeight - view.innerHeight, destination));
+    return Math.abs(view.scrollY - clamped) <= 1;
+  }
+
   function updateCurrentSection() {
     const entries = targets();
     if (!entries.length) return;
@@ -69,11 +89,15 @@ export function mountShowcaseNavigation(shell) {
       current = entry;
     }
     const root = document.documentElement;
-    const atDocumentEnd = view.scrollY > 0 && Math.ceil(view.scrollY + view.innerHeight) >= root.scrollHeight;
+    const atDocumentEnd = view.scrollY > 0 && Math.ceil(view.scrollY + view.innerHeight) >= root.scrollHeight - 1;
     if (atDocumentEnd) current = entries.at(-1);
-    if (view.scrollY === 0 && view.location.hash) {
-      current = entries.find(({ target }) => target === sectionTarget(main, view.location.hash)) ?? current;
+    if (pendingHash !== undefined) {
+      explicitSection = { target: sectionTarget(main, pendingHash), scrollY: view.scrollY };
+      pendingHash = undefined;
+    } else if (explicitSection && !atFragmentLanding(explicitSection, root.scrollHeight)) {
+      explicitSection = undefined;
     }
+    if (explicitSection) current = entries.find(({ target }) => target === explicitSection.target) ?? current;
     for (const link of links) {
       link.classList.toggle('cm-table-of-contents__link--active', link === current.link);
       if (link === current.link) link.setAttribute('aria-current', 'location');
@@ -90,6 +114,29 @@ export function mountShowcaseNavigation(shell) {
     });
   }
 
+  function captureHash() {
+    pendingHash = view.location.hash;
+    schedule();
+  }
+
+  function captureSectionLink(event) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+    const link = event.target.closest('.cm-table-of-contents__link');
+    if (!link || !sections.contains(link)) return;
+    // Following the same fragment can scroll the page without dispatching a new hashchange.
+    pendingHash = link.hash;
+    schedule();
+  }
+
   // Vue renders its page after the browser resolves an initial fragment. Only replay that first
   // visit; clicks and history traversal retain their native fragment and focus behavior.
   const initialHash = view.location.hash;
@@ -98,7 +145,7 @@ export function mountShowcaseNavigation(shell) {
     const target = sectionTarget(main, initialHash);
     if (!target) return false;
     target.scrollIntoView();
-    schedule();
+    captureHash();
     return true;
   }
   if (initialHash && !revealInitialFragment()) {
@@ -109,7 +156,8 @@ export function mountShowcaseNavigation(shell) {
   }
   view.addEventListener('scroll', schedule, { passive: true });
   view.addEventListener('resize', schedule);
-  view.addEventListener('hashchange', schedule);
+  view.addEventListener('hashchange', captureHash);
+  sections.addEventListener('click', captureSectionLink);
   schedule();
   return () => {
     states.forEach((disconnect) => disconnect());
@@ -117,6 +165,7 @@ export function mountShowcaseNavigation(shell) {
     view.cancelAnimationFrame(updateFrame);
     view.removeEventListener('scroll', schedule);
     view.removeEventListener('resize', schedule);
-    view.removeEventListener('hashchange', schedule);
+    view.removeEventListener('hashchange', captureHash);
+    sections.removeEventListener('click', captureSectionLink);
   };
 }
