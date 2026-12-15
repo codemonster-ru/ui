@@ -32,6 +32,11 @@ interface ComponentManifest {
 export interface ShowcaseExample extends ShowcaseCase {
   slug: string;
   label: string;
+  sizeGroup?: {
+    id: string;
+    label: string;
+    size: string;
+  };
   buttonStyle?: {
     axis: 'size' | 'variant' | 'state';
     size: string;
@@ -72,13 +77,19 @@ const feedbackFirstExamples: Record<string, string[]> = {
 };
 const sizedFormExamples: Record<string, string> = {
   'input-enhanced': 'Password',
-  'textarea-default': '',
+  'textarea-default': 'Sizes',
   'select-clearable': 'Clearable',
   'date-picker-clearable': 'Clearable',
   'checkbox-checked': 'Checked',
   'checkbox-indeterminate': 'Mixed',
   'radio-checked': 'Checked',
   'switch-custom-thumb': 'Thumb icon',
+};
+const sizeGroupLabels: Record<string, string> = {
+  ...sizedFormExamples,
+  'avatar-label': 'Initials',
+  'progress-spinner-default': 'Sizes',
+  'container-default': 'Sizes',
 };
 const formSizes = ['sm', 'md', 'lg'];
 const firstFormSizeGroups = new Set(['input-enhanced', 'select-clearable', 'date-picker-clearable', 'radio-checked']);
@@ -709,7 +720,7 @@ function stable(value: unknown): string {
 
 const caseLabels: Record<string, string> = {
   'column-chooser-default': 'Column visibility',
-  'column-chooser-disabled': 'Column visibility · Disabled',
+  'column-chooser-disabled': 'Disabled column chooser',
   'theme-switch-default': '',
   'accordion-default': 'Single open',
   'accordion-disabled': 'Disabled panel',
@@ -717,9 +728,6 @@ const caseLabels: Record<string, string> = {
   'accordion-rich-content': 'Rich content',
   'avatar-image': 'Photo',
   'avatar-image--shape-circle': 'Circle',
-  'avatar-label': 'sm',
-  'avatar-label--md': 'md',
-  'avatar-label--lg': 'lg',
   'avatar-slot': 'Icon',
   'badge-outline': 'Outline',
   'breadcrumbs-default': 'Default',
@@ -730,7 +738,7 @@ const caseLabels: Record<string, string> = {
   'checkbox-default': 'Unchecked',
   'checkbox-default--disabled': 'Disabled',
   'checkbox-default--invalid': 'Invalid',
-  'checkbox-default--invalid-indeterminate': 'Invalid · mixed',
+  'checkbox-default--invalid-indeterminate': 'Invalid mixed state',
   'command-palette-default': 'Search commands',
   'command-palette-idle': 'Idle',
   'command-palette-loading': 'Loading',
@@ -739,10 +747,6 @@ const caseLabels: Record<string, string> = {
   'aside-area-default': 'Default',
   'aside-area-default--appearance-plain': 'Plain',
   'container-default': 'Default',
-  'container-default--size-md': 'md',
-  'container-default--size-lg': 'lg',
-  'container-default--size-xl': 'xl',
-  'container-default--size-2xl': '2xl',
   'container-fluid': 'Fluid',
   'content-area-default': 'Padded',
   'content-area-unpadded': 'Unpadded',
@@ -757,20 +761,28 @@ const caseLabels: Record<string, string> = {
   'sidebar-area-default--appearance-plain': 'Plain',
   'stack-default': 'Vertical',
   'stack-article': 'Article',
-  'data-table-empty': 'emptyText',
-  'data-table-default--loadingVariant-mask': 'Mask · loading',
-  'data-table-default--loadingVariant-skeleton': 'Skeleton · loading',
+  'data-table-empty': 'Empty results',
+  'data-table-empty--loading': 'Loading before results',
+  'data-table-empty--error': 'Error',
+  'data-table-default--density-compact': 'Compact rows',
+  'data-table-default--striped': 'Striped rows',
+  'data-table-default--column-dividers': 'Column dividers',
+  'data-table-default--loadingVariant-mask': 'Loading overlay',
+  'data-table-default--loadingVariant-skeleton': 'Loading placeholders',
   'data-table-expansion': 'Row details',
   'data-table-interactive': 'Row selection',
   'data-table-pagination': 'Pagination',
   'data-table-pinned': 'Pinned columns',
-  'data-table-raw-rows': 'sortingMode=client',
+  'data-table-raw-rows': 'Client-side sorting',
   'data-table-resizable': 'Column resize',
+  'data-table-scroll-region': 'Scrollable table',
   'dialog-default': 'md',
   'dialog-default--size-sm': 'sm',
   'dialog-default--size-lg': 'lg',
   'dialog-composed': 'Custom sections',
   'dialog-escape-disabled': 'Close button only',
+  'divider-horizontal': 'Horizontal',
+  'divider-vertical': 'Vertical',
   'drawer-default': 'End',
   'drawer-open': 'Start',
   'drawer-top': 'Top',
@@ -800,9 +812,9 @@ const caseLabels: Record<string, string> = {
   'field-default': 'Default',
   'field-help-error': 'Help and error',
   'field-floating-date-picker': 'Floating date',
-  'field-floating-in': 'Floating · in',
-  'field-floating-on': 'Floating · on',
-  'field-floating-over': 'Floating · over',
+  'field-floating-in': 'Label inside the field',
+  'field-floating-on': 'Label on the border',
+  'field-floating-over': 'Label above the field',
   'fieldset-invalid': 'Invalid',
   'fieldset-help-error': 'Help and error',
   'form-layout-default': 'Responsive',
@@ -811,6 +823,7 @@ const caseLabels: Record<string, string> = {
   'group-box-default': 'Collapsible',
   'group-box-default--not-collapsible': 'Static',
   'group-box-disabled': 'Toggle disabled',
+  'icon-labelled-solid': 'Solid icon with a label',
   'input-default': 'Default',
   'input-disabled': 'Disabled',
   'input-invalid': 'Invalid',
@@ -821,6 +834,9 @@ const caseLabels: Record<string, string> = {
   'input-number': 'Number',
   'input-readonly': 'Read-only',
   'link-external': 'External link',
+  'link-default--tone-muted': 'Muted',
+  'link-default--underline-hover': 'Underline on hover',
+  'link-default--underline-always': 'Always underlined',
   'menu-default': 'Default',
   'menu-states': 'Item states',
   'menu-bar-default': 'Nested',
@@ -844,9 +860,6 @@ const caseLabels: Record<string, string> = {
   'progress-bar-indeterminate': 'Indeterminate',
   'progress-bar-striped': 'Moving stripes',
   'progress-bar-striped--not-animated': 'Static stripes',
-  'progress-spinner-default': 'md',
-  'progress-spinner-default--sm': 'sm',
-  'progress-spinner-default--lg': 'lg',
   'progress-spinner-custom-stroke': 'Thick stroke',
   'radio-default': 'Unchecked',
   'radio-default--invalid': 'Invalid',
@@ -870,6 +883,11 @@ const caseLabels: Record<string, string> = {
   'switch-checked': 'On',
   'switch-default--invalid': 'Invalid',
   'switch-disabled': 'Disabled',
+  'table-presentation': 'Caption, header, and footer',
+  'table-scroll-region': 'Scrollable table',
+  'table-default--density-compact': 'Compact rows',
+  'table-default--striped': 'Striped rows',
+  'table-default--column-dividers': 'Column dividers',
   'table-of-contents-default': 'Default',
   'table-of-contents-default--variant-pills': 'Pills',
   'tabs-default': 'Default',
@@ -894,12 +912,6 @@ function describeVariant(
   origin?: ShowcaseCase,
 ) {
   if (Object.hasOwn(caseLabels, fixture.id)) return caseLabels[fixture.id];
-  const [caseId, variant] = fixture.id.split('--');
-  if (Object.hasOwn(sizedFormExamples, caseId) && (!variant || formSizes.includes(variant))) {
-    const group = sizedFormExamples[caseId];
-    const size = String(fixture.props.size ?? defaults.size);
-    return group ? `${group} · ${size}` : size;
-  }
 
   const properties = Object.entries(fixture.props).filter(([name]) => !['id', 'name', 'controlId'].includes(name));
   const propertyLabel = ([name, value]: [string, unknown]) =>
@@ -921,7 +933,7 @@ function describeVariant(
     ...slots.filter((slot) => slot !== '#default'),
     ...differences.map(propertyLabel),
   ];
-  return [...new Set(labels)].slice(0, 3).join(' · ') || slots[0] || 'default';
+  return [...new Set(labels)].slice(0, 3).join(' · ') || slots[0] || 'Default';
 }
 
 function showcasePropValue(slug: string, prop: string, value: unknown) {
@@ -1011,6 +1023,13 @@ export function showcaseComponentCases(
       effectiveProps.contentPosition = showcasePropValue(slug, 'contentPosition', effectiveProps.contentPosition);
     }
     const { size, variant, loading, disabled } = effectiveProps;
+    const [caseId, variantId] = fixture.id.split('--');
+    const sizeGroup =
+      Object.hasOwn(sizeGroupLabels, caseId) &&
+      typeof size === 'string' &&
+      (!variantId || variantId === size || variantId === `size-${size}`)
+        ? { id: caseId, label: sizeGroupLabels[caseId], size }
+        : undefined;
     const buttonStyle =
       isButton &&
       typeof size === 'string' &&
@@ -1054,15 +1073,12 @@ export function showcaseComponentCases(
         slug,
         slots,
         buttonStyle,
+        sizeGroup,
         label:
-          typeof tone === 'string' && !Object.hasOwn(caseLabels, fixture.id)
+          sizeGroup?.size ??
+          (typeof tone === 'string' && !Object.hasOwn(caseLabels, fixture.id)
             ? tone[0].toUpperCase() + tone.slice(1)
-            : describeVariant(
-                fixture,
-                base,
-                defaults,
-                fixture.id.includes('--') ? sources.get(fixture.id.split('--')[0]) : undefined,
-              ),
+            : describeVariant(fixture, base, defaults, variantId ? sources.get(caseId) : undefined)),
       },
     ];
   });

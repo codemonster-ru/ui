@@ -56,6 +56,7 @@ const registry = { ...components, ...layouts } as Record<string, unknown>;
 const componentTitleClass = 'showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight';
 const variantTitleClass = 'showcase-variant-title cm-text-xs cm-font-medium cm-text-muted';
 const exampleSectionTitleClass = 'showcase-variant-title cm-text-lg cm-font-semibold cm-leading-tight';
+const exampleSampleLabelClass = 'showcase-api-label cm-font-mono cm-text-sm cm-text-muted';
 const fullWidthVariants = new Set([
   'container',
   'data-table',
@@ -557,6 +558,19 @@ const Example = defineComponent({
           renderExample(),
         ],
       );
+    const sampleSize = example.sizeGroup?.size;
+    if (sampleSize) {
+      const labelId = heading === 'h3' ? variantHeadingId(example.id) : `example-label-${example.id}`;
+      return () =>
+        h(components.CmStack, { id, class: 'cm-min-w-0', role: 'group', 'aria-labelledby': labelId }, () => [
+          h(
+            'span',
+            { id: labelId, class: exampleSampleLabelClass, tabindex: heading === 'h3' ? -1 : undefined },
+            sampleSize,
+          ),
+          demo(),
+        ]);
+    }
     return () =>
       example.buttonStyle || modal
         ? demo()
@@ -593,6 +607,18 @@ function variantHeadingId(id: string) {
   return `example-heading-${id}`;
 }
 
+function variantGroups(examples: ShowcaseExample[]) {
+  const groups = new Map<string, { label: string; samples: ShowcaseExample[] }>();
+  for (const example of examples) {
+    if (example.buttonStyle) continue;
+    const id = example.sizeGroup ? `${example.sizeGroup.id}-sizes` : example.id;
+    const group = groups.get(id) ?? { label: example.sizeGroup?.label ?? example.label, samples: [] };
+    group.samples.push(example);
+    groups.set(id, group);
+  }
+  return [...groups];
+}
+
 function renderButtonStyles(
   slug: string,
   examples: ShowcaseExample[],
@@ -610,10 +636,7 @@ function renderButtonStyles(
             h(
               components.CmStack,
               { key: example.id, class: 'showcase-button-sample', role: 'group', 'aria-label': label },
-              () => [
-                h('span', { class: 'showcase-api-label cm-font-mono cm-text-sm cm-text-muted' }, label),
-                h(Example, { example, options }),
-              ],
+              () => [h('span', { class: exampleSampleLabelClass }, label), h(Example, { example, options })],
             ),
           ),
         ),
@@ -723,9 +746,9 @@ export function showcaseExampleSections(slug: string, examples: ShowcaseExample[
   return [
     ...sections,
     ...buttonStyleGroups(examples).map(([axis, { title }]) => subsection(variantHeadingId(`${slug}-${axis}`), title)),
-    ...examples
-      .filter(({ buttonStyle, label }) => !buttonStyle && label)
-      .map(({ id, label }) => subsection(variantHeadingId(id), label)),
+    ...variantGroups(examples)
+      .filter(([, { label }]) => label)
+      .map(([id, { label }]) => subsection(variantHeadingId(id), label)),
   ];
 }
 
@@ -740,7 +763,6 @@ export function renderShowcasePanel(
   const label = `component-${slug}`;
   const dedicatedPage = heading === 'h2';
   const variantHeading = dedicatedPage ? 'h3' : 'h4';
-  const extraExamples = examples.filter((example) => !example.buttonStyle);
   const buttonMatrix = !dedicatedPage && (slug === 'button' || slug === 'icon-button');
   const linkMatrix = !dedicatedPage && slug === 'link';
   const variantContainer =
@@ -751,9 +773,30 @@ export function renderShowcasePanel(
     buttonMatrix && 'cm-flex cm-flex-col cm-lg-grid cm-lg-grid-cols-3 cm-gap-4',
     linkMatrix && 'cm-flex cm-flex-col cm-md-grid cm-md-grid-cols-3 cm-lg-grid-cols-6 cm-gap-4',
   ];
+  const sizeContainer: Component =
+    slug === 'container'
+      ? components.CmStack
+      : slug === 'avatar' || slug === 'progress-spinner'
+        ? components.CmInline
+        : components.CmGrid;
+  const renderExample = (example: ShowcaseExample) =>
+    h(Example, { example, options, heading: variantHeading, key: example.id });
   const renderVariants = () => [
     ...renderButtonStyles(slug, examples, options, variantHeading),
-    ...extraExamples.map((example) => h(Example, { example, options, heading: variantHeading, key: example.id })),
+    ...variantGroups(examples).map(([id, { label, samples }]) => {
+      const [first] = samples;
+      if (!first.sizeGroup) return renderExample(first);
+      return renderVariant(
+        label,
+        () =>
+          h(sizeContainer, { class: slug === 'container' ? undefined : 'cm-items-start' }, () =>
+            samples.map(renderExample),
+          ),
+        { key: id, 'data-showcase-size-group': first.sizeGroup.id },
+        variantHeading,
+        dedicatedPage ? variantHeadingId(id) : undefined,
+      );
+    }),
   ];
   return h(
     components.CmStack,

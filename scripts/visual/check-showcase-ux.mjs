@@ -2200,6 +2200,43 @@ async function checkDedicatedButtonGroups(page, base, adapter) {
   }
 }
 
+async function checkDedicatedSampleGroups(page, base, adapter) {
+  for (const [route, names, sizes] of [
+    ['components/input/', ['Password'], ['sm', 'md', 'lg']],
+    ['components/checkbox/', ['Checked', 'Mixed'], ['sm', 'md', 'lg']],
+    ['components/textarea/', ['Sizes'], ['sm', 'md', 'lg']],
+    ['layouts/container/', ['Sizes'], ['md', 'lg', 'xl', '2xl']],
+  ]) {
+    await page.goto(url(base, route));
+    const outline = page.getByRole('navigation', { name: 'On this page', exact: true });
+    for (const name of names) {
+      const title = page.getByRole('heading', { level: 3, name, exact: true });
+      await title.waitFor();
+      const group = title.locator('..');
+      assert.deepEqual(
+        await group.locator('.showcase-api-label').allTextContents(),
+        sizes,
+        `${adapter}: ${route} ${name} puts sizes on the individual samples`,
+      );
+      assert.equal(await group.locator('[data-showcase-example]').count(), sizes.length);
+      assert.equal(await outline.getByRole('link', { name, exact: true }).count(), 1);
+    }
+  }
+
+  await page.goto(url(base, 'components/data-table/'));
+  const tableTitles = page.locator('#demo-data-table h3.showcase-variant-title');
+  await tableTitles.first().waitFor();
+  for (const title of await tableTitles.allTextContents()) {
+    assert.doesNotMatch(title, /[=#·]|\b[a-z]+[A-Z]\w*/u, `${adapter}: Data Table uses readable group names`);
+  }
+
+  const address = url(base, 'components/input/#example-heading-input-enhanced--lg');
+  await page.goto(address);
+  const previousTarget = page.locator('#example-heading-input-enhanced--lg');
+  await previousTarget.waitFor();
+  assert.equal(await page.locator('#preview-input-enhanced--lg [data-showcase-example]').count(), 1);
+}
+
 async function checkNavigation(page, base, adapter, width) {
   if (width === 360) {
     for (const path of [
@@ -2238,7 +2275,10 @@ async function checkNavigation(page, base, adapter, width) {
     await page.goBack();
     await current.waitFor();
   }
-  if (width === 1440) await checkDedicatedButtonGroups(page, base, adapter);
+  if (width === 1440) {
+    await checkDedicatedButtonGroups(page, base, adapter);
+    await checkDedicatedSampleGroups(page, base, adapter);
+  }
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { level: 2, name: 'Theme', exact: true }).waitFor();
   await page.evaluate(() => document.fonts.ready);
