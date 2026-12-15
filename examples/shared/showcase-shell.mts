@@ -1,9 +1,9 @@
 import { CmAppShell } from '@codemonster-ru/ui-layouts';
-import { CmBadge, CmContainer, CmGrid, CmLink, CmPageHeader, CmStack } from '@codemonster-ru/ui-vue';
+import { CmBadge, CmContainer, CmDivider, CmGrid, CmLink, CmPageHeader, CmStack } from '@codemonster-ru/ui-vue';
 import { h, type FunctionalComponent } from 'vue';
 import { renderShowcaseNavigation, renderShowcaseSectionNavigation } from './showcase-navigation.mts';
 
-export const showcaseGroupTitleClass = 'showcase-group-label cm-text-2xl cm-font-semibold cm-leading-tight';
+export const showcaseGroupTitleClass = 'showcase-group-label cm-text-3xl cm-font-semibold cm-leading-tight';
 
 export const ShowcaseGroup: FunctionalComponent<{ id: string; title: string; grid?: boolean }> = (
   { id, title, grid },
@@ -13,6 +13,7 @@ export const ShowcaseGroup: FunctionalComponent<{ id: string; title: string; gri
     CmStack,
     { element: 'section', id, class: 'showcase-group', 'aria-labelledby': `group-${id}`, tabindex: -1 },
     () => [
+      h(CmDivider, { class: 'showcase-group-divider', 'aria-hidden': true }),
       h('h2', { id: `group-${id}`, class: showcaseGroupTitleClass }, title),
       grid
         ? h(CmGrid, { class: 'showcase-component-list' }, () => slots.default?.())

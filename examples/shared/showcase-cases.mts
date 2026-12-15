@@ -83,7 +83,10 @@ const sizedFormExamples: Record<string, string> = {
 const formSizes = ['sm', 'md', 'lg'];
 const firstFormSizeGroups = new Set(['input-enhanced', 'select-clearable', 'date-picker-clearable', 'radio-checked']);
 export const drawerExampleGroups = [
-  { label: 'Sides', ids: ['drawer-open', 'drawer-default', 'drawer-top', 'drawer-bottom'] },
+  {
+    label: 'Sides',
+    ids: ['drawer-open', 'drawer-default', 'drawer-top', 'drawer-bottom', 'drawer-left', 'drawer-right'],
+  },
   {
     label: 'Sizes',
     ids: ['drawer-default--size-sm', 'drawer-default--size-lg', 'drawer-default--size-full'],
@@ -133,9 +136,19 @@ const supplemental: Record<string, Partial<ShowcaseCase>[]> = {
   stack: [{ id: 'stack-article', props: { as: 'article' } }],
   checkbox: [{ id: 'checkbox-default--invalid-indeterminate', props: { invalid: true, indeterminate: true } }],
   'column-chooser': [{ id: 'column-chooser-disabled', props: { disabled: true } }],
+  drawer: [
+    { id: 'drawer-left', props: { side: 'left' } },
+    { id: 'drawer-right', props: { side: 'right' } },
+  ],
   dropdown: [{ id: 'dropdown-disabled', props: { disabled: true, open: false } }],
   fieldset: [{ id: 'fieldset-invalid', props: { invalid: true, error: 'Select at least one notification option.' } }],
   'group-box': [{ id: 'group-box-disabled', props: { disabled: true } }],
+  input: [
+    { id: 'input-email', props: { type: 'email' }, attributes: { 'aria-label': 'Email address' } },
+    { id: 'input-search', props: { type: 'search' }, attributes: { 'aria-label': 'Search projects' } },
+    { id: 'input-tel', props: { type: 'tel' }, attributes: { 'aria-label': 'Phone number' } },
+    { id: 'input-url', props: { type: 'url' }, attributes: { 'aria-label': 'Project URL' } },
+  ],
   'page-header': [
     {
       id: 'page-header-slots',
@@ -716,6 +729,8 @@ const caseLabels: Record<string, string> = {
   'container-default': 'Default',
   'container-default--size-md': 'md',
   'container-default--size-lg': 'lg',
+  'container-default--size-xl': 'xl',
+  'container-default--size-2xl': '2xl',
   'container-fluid': 'Fluid',
   'content-area-default': 'Padded',
   'content-area-unpadded': 'Unpadded',
@@ -748,6 +763,8 @@ const caseLabels: Record<string, string> = {
   'drawer-open': 'Start',
   'drawer-top': 'Top',
   'drawer-bottom': 'Bottom',
+  'drawer-left': 'Left',
+  'drawer-right': 'Right',
   'drawer-default--size-sm': 'sm',
   'drawer-default--size-lg': 'lg',
   'drawer-default--size-full': 'Full',
@@ -785,6 +802,10 @@ const caseLabels: Record<string, string> = {
   'input-default': 'Default',
   'input-disabled': 'Disabled',
   'input-invalid': 'Invalid',
+  'input-email': 'Email',
+  'input-search': 'Search',
+  'input-tel': 'Telephone',
+  'input-url': 'URL',
   'input-number': 'Number',
   'input-readonly': 'Read-only',
   'link-external': 'External link',
@@ -1081,6 +1102,8 @@ export function showcaseComponentCases(
       'container-default',
       'container-default--size-md',
       'container-default--size-lg',
+      'container-default--size-xl',
+      'container-default--size-2xl',
       'container-fluid',
     ];
     return variants.map((id) => examples.find((example) => example.id === id)!);

@@ -1,7 +1,7 @@
 import { cmTypographyTokens } from '@codemonster-ru/ui-tokens';
 import { CmGrid, CmLink, CmStack } from '@codemonster-ru/ui-vue';
 import { h, type VNode, type VNodeChild } from 'vue';
-import { showcaseGroupTitleClass } from './showcase-shell.mts';
+import { ShowcaseGroup } from './showcase-shell.mts';
 
 const text = 'Aa Zz 012345';
 const sizeScale = ['3xl', '2xl', 'xl', 'lg', 'md', 'sm', 'xs'];
@@ -91,18 +91,5 @@ function renderSamples(path: string) {
 }
 
 export function renderShowcaseTypography(path = '') {
-  return h(
-    CmStack,
-    {
-      element: 'section',
-      id: 'typography',
-      class: 'showcase-group',
-      'aria-labelledby': 'showcase-typography-title',
-      tabindex: -1,
-    },
-    () => [
-      h('h2', { id: 'showcase-typography-title', class: showcaseGroupTitleClass }, 'Typography'),
-      renderSamples(path),
-    ],
-  );
+  return h(ShowcaseGroup, { id: 'typography', title: 'Typography' }, () => renderSamples(path));
 }

@@ -61,7 +61,11 @@ onMounted(() => {
               :aria-label="`${variable} · ${value}`"
               :title="`${variable} · ${value}`"
             >
-              <span class="cm-surface cm-inline-flex">
+              <span
+                class="cm-inline-flex"
+                :class="family === 'neutral' ? 'cm-border cm-border-strong cm-rounded-surface' : 'cm-surface'"
+                :style="family === 'neutral' ? { borderStyle: 'solid' } : undefined"
+              >
                 <CmIcon :icon="swatch(value)" variant="solid" :size="24" class="color-system__primitive-color" />
               </span>
               <figcaption class="cm-text-xs cm-text-secondary">{{ step }}</figcaption>
@@ -77,7 +81,8 @@ onMounted(() => {
         <CmStack
           v-for="mode in modes"
           :key="mode"
-          class="color-system__theme cm-min-w-0 cm-p-4 cm-bg-canvas cm-text-primary cm-border cm-border-subtle cm-rounded-surface"
+          class="color-system__theme cm-min-w-0 cm-p-4 cm-bg-canvas cm-text-primary cm-border cm-border-default cm-rounded-surface"
+          style="border-style: solid"
           :data-cm-theme="mode"
         >
           <h3 class="showcase-variant-title cm-text-xl cm-font-semibold">{{ mode === 'light' ? 'Light' : 'Dark' }}</h3>

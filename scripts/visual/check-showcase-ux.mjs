@@ -879,6 +879,16 @@ async function checkExampleInteractions(page, base, adapter) {
   await passwordDemo.getByRole('button', { name: 'Clear password', exact: true }).click();
   assert.equal(await password.inputValue(), '');
 
+  for (const [type, label] of [
+    ['email', 'Email address'],
+    ['search', 'Search projects'],
+    ['tel', 'Phone number'],
+    ['url', 'Project URL'],
+  ]) {
+    const field = exampleDemo(page, `input-${type}`).getByLabel(label, { exact: true });
+    assert.equal(await field.getAttribute('type'), type, `${adapter}: the ${label} example uses the native input type`);
+  }
+
   const clearableDate = exampleDemo(page, 'date-picker-clearable');
   const clearDate = clearableDate.getByRole('button', { name: 'Remove launch date', exact: true });
   await clearDate.click();
@@ -1100,7 +1110,7 @@ async function checkExampleInteractions(page, base, adapter) {
 async function checkModalExamples(page, adapter) {
   const drawerBlock = page.locator('#demo-drawer');
   for (const [group, labels] of [
-    ['Sides', ['Start', 'End', 'Top', 'Bottom']],
+    ['Sides', ['Start', 'End', 'Top', 'Bottom', 'Left', 'Right']],
     ['Sizes', ['sm', 'md', 'lg', 'Full']],
   ]) {
     const buttons = drawerBlock.getByRole('group', { name: group, exact: true }).locator('[data-showcase-open]');
@@ -1133,6 +1143,8 @@ async function checkModalExamples(page, adapter) {
     ['drawer-default', 'end'],
     ['drawer-top', 'top'],
     ['drawer-bottom', 'bottom'],
+    ['drawer-left', 'left'],
+    ['drawer-right', 'right'],
   ]) {
     const drawer = await open(id);
     const bounds = await drawer.boundingBox();
@@ -1140,6 +1152,8 @@ async function checkModalExamples(page, adapter) {
     const offset = {
       start: bounds.x,
       end: width - bounds.x - bounds.width,
+      left: bounds.x,
+      right: width - bounds.x - bounds.width,
       top: bounds.y,
       bottom: height - bounds.y - bounds.height,
     }[side];
@@ -2198,6 +2212,22 @@ async function checkInlineExamples(page, base, adapter) {
       .locator('[data-showcase-component]')
       .evaluateAll((panels) => panels.filter((panel) => !panel.closest('section.showcase-group')).map(({ id }) => id));
     assert.deepEqual(ungrouped, [], `${adapter}: component examples belong to a group surface on ${route}`);
+    if (route === 'core/' || route === 'layouts/') {
+      const groupSpacing = await main.locator('section.showcase-group').evaluateAll((groups) =>
+        groups.every((group) => {
+          const marker = group.querySelector(':scope > .showcase-group-divider[aria-hidden="true"]');
+          const title = group.querySelector(':scope > .showcase-group-label');
+          const specimen = group.querySelector('.showcase-component-title, .showcase-variant-title');
+          return (
+            marker?.getBoundingClientRect().height > 0 &&
+            title &&
+            specimen &&
+            parseFloat(getComputedStyle(title).fontSize) > parseFloat(getComputedStyle(specimen).fontSize)
+          );
+        }),
+      );
+      assert(groupSpacing, `${adapter}: category titles and dividers distinguish groups on ${route}`);
+    }
 
     const wrapped = await page.locator('.showcase-group .showcase-variants > *').evaluateAll(
       (variants, untitled) =>
@@ -2253,6 +2283,9 @@ async function checkInlineExamples(page, base, adapter) {
         `${adapter}: Container uses its public width constraint`,
       );
       assert(Math.abs(centered.start - centered.end) < 1, `${adapter}: Container is centered`);
+      const xl = await containerGeometry('container-default--size-xl');
+      const xxl = await containerGeometry('container-default--size-2xl');
+      assert(parseFloat(xl.maximum) < parseFloat(xxl.maximum), `${adapter}: xl and 2xl use distinct max widths`);
       const fluid = await containerGeometry('container-fluid');
       assert.equal(fluid.width, fluid.available, `${adapter}: Fluid Container fills the available width`);
       assert.equal(fluid.maximum, 'none', `${adapter}: Fluid Container removes its maximum width`);
@@ -2495,9 +2528,24 @@ async function checkColors(page, adapter) {
 
   const themes = page.locator('.color-system__theme');
   const canvases = await themes.evaluateAll((samples) =>
-    samples.map((sample) => getComputedStyle(sample).backgroundColor),
+    samples.map((sample) => {
+      const styles = getComputedStyle(sample);
+      return {
+        color: styles.backgroundColor,
+        borderStyle: styles.borderTopStyle,
+        borderWidth: parseFloat(styles.borderTopWidth),
+      };
+    }),
   );
-  assert.equal(new Set(canvases).size, 2, `${adapter}: light and dark use different canvas colors`);
+  assert.equal(
+    new Set(canvases.map(({ color }) => color)).size,
+    2,
+    `${adapter}: light and dark use different canvas colors`,
+  );
+  assert(
+    canvases.every(({ borderStyle, borderWidth }) => borderStyle === 'solid' && borderWidth > 0),
+    `${adapter}: a solid perimeter separates both Theme Preview canvases`,
+  );
   for (const theme of await themes.all()) {
     const link = theme.getByRole('link', { name: 'View ratios', exact: true });
     assert(
