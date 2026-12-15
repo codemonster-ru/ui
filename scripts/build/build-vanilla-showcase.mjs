@@ -1,4 +1,9 @@
-import { resolveShowcaseRoute, showcasePagePaths } from '../../examples/shared/showcase-catalog.mts';
+import {
+  renderShowcaseSectionRedirect,
+  resolveShowcaseRoute,
+  showcasePagePaths,
+  showcaseSectionRedirects,
+} from '../../examples/shared/showcase-catalog.mts';
 import { showcaseRecipeBody, showcaseRecipes } from '../../examples/shared/showcase-recipes.mts';
 import { coreShowcaseGroups } from '../../examples/shared/showcase-navigation.mts';
 import { ShowcaseGroup, ShowcaseShell } from '../../examples/shared/showcase-shell.mts';
@@ -452,6 +457,11 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
 
   await Promise.all([
     renderPage(resolveShowcaseRoute('/'), './', '/').then((html) => writeFile(join(output, 'index.html'), html)),
+    ...showcaseSectionRedirects.map(async ({ section, route }) => {
+      const directory = join(output, section);
+      await mkdir(directory, { recursive: true });
+      await writeFile(join(directory, 'index.html'), renderShowcaseSectionRedirect(route));
+    }),
     ...showcasePagePaths.map(async (path) => {
       const directory = join(output, path);
       await mkdir(directory, { recursive: true });

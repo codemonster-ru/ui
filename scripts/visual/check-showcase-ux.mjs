@@ -2170,8 +2170,6 @@ async function checkThemePreference(page, base) {
 async function checkNavigation(page, base, adapter, width) {
   if (width === 360) {
     for (const path of [
-      'components/',
-      'components/button/',
       'examples/',
       'docs/',
       'docs/getting-started/',
@@ -2182,6 +2180,18 @@ async function checkNavigation(page, base, adapter, width) {
       const response = await page.request.get(url(base, path));
       assert.equal(response.status(), 404, `${adapter}: ${path} was removed`);
     }
+    for (const [section, target, heading] of [
+      ['components/', 'core/', 'Core'],
+      ['foundations/', 'colors/', 'Colors'],
+      ['recipes/', 'recipes/code-block/', 'Code Block'],
+    ]) {
+      await page.goto(url(base, section), { waitUntil: 'domcontentloaded' });
+      await page.waitForURL(url(base, target));
+      await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor();
+    }
+    await page.goto(url(base, 'components/button/'), { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { level: 1, name: 'Button', exact: true }).waitFor();
+    await page.locator('#demo-button [data-showcase-example]').first().waitFor();
   }
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { level: 2, name: 'Theme', exact: true }).waitFor();

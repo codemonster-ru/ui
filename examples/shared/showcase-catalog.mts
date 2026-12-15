@@ -93,6 +93,30 @@ const routes = [
 
 export const showcasePagePaths = routes.map(({ path }) => path.slice(1, -1));
 
+export const showcaseSectionRedirects = [
+  { section: 'components', route: overview },
+  { section: 'foundations', route: foundations[0] },
+  { section: 'recipes', route: recipes[0] },
+];
+
+export function renderShowcaseSectionRedirect({ label, path }: ShowcaseRoute) {
+  const href = `..${path}`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="refresh" content="0; URL=${href}" />
+  <link rel="canonical" href="${href}" />
+  <title>${label} · CodeMonster UI</title>
+</head>
+<body>
+  <main><a href="${href}">Continue to ${label}</a></main>
+</body>
+</html>
+`;
+}
+
 export function resolveShowcaseRoute(pathname: string): ShowcaseRoute {
   const page = pathname.replace(/\/index\.html$/, '/').replace(/\/+$/, '');
   return routes.find(({ path }) => path.slice(0, -1) === page) ?? overview;
