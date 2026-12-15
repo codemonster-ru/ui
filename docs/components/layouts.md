@@ -189,9 +189,10 @@ selects which regions exist — `content`, `sidebar-content`, or `sidebar-conten
 Use `sticky-header`, `sticky-sidebar`, and `sticky-aside` to opt into sticky placement.
 `sticky-header` pins the header, subheader, and content subheader in order. The browser measures
 the rendered header and subheader. The server render uses the declared `--cm-layout-header-height`
-and `--cm-layout-subheader-height` tokens. On desktop, sticky side regions stretch to the available
-height of the body, capped by the viewport below any sticky bars. Side content scrolls inside its
-region only when it exceeds that space.
+and `--cm-layout-subheader-height` tokens. On desktop, sticky side regions fill the visible height of
+the body below any sticky bars. With a sticky header and a footer, the column surface extends to
+the footer while short side content stays below the header. Side content scrolls inside its own
+region when it exceeds the available space.
 
 The default and `sidebar` slots receive `isSidebarCollapsed`, `collapseSidebar`, `expandSidebar`,
 and `toggleSidebarCollapsed`. Vue and Vanilla also accept a button marked `data-cm-sidebar-toggle`.

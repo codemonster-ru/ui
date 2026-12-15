@@ -188,3 +188,48 @@
     grid-template-rows: auto 1fr;
   }
 }
+
+/* Keep a continuous side surface while the sticky scroll box clears the footer. */
+@media (width >= 64em) {
+  .cm-app-shell--header-sticky:not(.cm-app-shell--sidebar-static):has(> .cm-app-shell__footer:not([hidden]))
+    > .cm-app-shell__body:has(> .cm-app-shell__sidebar:not([hidden])) {
+    &::before,
+    > .cm-app-shell__sidebar {
+      grid-area: 1 / 1;
+    }
+
+    > .cm-app-shell__sidebar {
+      align-self: start;
+      background: transparent;
+      border-inline-end-color: transparent;
+    }
+
+    &:has(> .cm-app-shell__sidebar:not(.cm-app-shell__region--plain))::before {
+      border-inline-end: var(--cm-border-width) solid var(--cm-color-border-divider);
+      background: var(--cm-color-background-surface-subtle);
+      content: '';
+    }
+  }
+}
+
+@media (width >= 80em) {
+  .cm-app-shell--header-sticky:not(.cm-app-shell--aside-static):has(> .cm-app-shell__footer:not([hidden]))
+    > .cm-app-shell__body:has(> .cm-app-shell__aside:not([hidden])) {
+    &::after,
+    > .cm-app-shell__aside {
+      grid-area: 1 / -2;
+    }
+
+    > .cm-app-shell__aside {
+      align-self: start;
+      background: transparent;
+      border-inline-start-color: transparent;
+    }
+
+    &:has(> .cm-app-shell__aside:not(.cm-app-shell__region--plain))::after {
+      border-inline-start: var(--cm-border-width) solid var(--cm-color-border-divider);
+      background: var(--cm-color-background-surface-subtle);
+      content: '';
+    }
+  }
+}
