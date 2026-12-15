@@ -54,7 +54,7 @@ function page(title, content, script, { base = '', restoreScroll = true, documen
   ${base ? `<base href="${base}" />` : ''}
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)}</title>
-  <link rel="icon" href="data:," />
+  ${documentation ? '<link rel="icon" type="image/svg+xml" href="./codemonster-logo-icon.svg" />' : '<link rel="icon" href="data:," />'}
   <link rel="stylesheet" href="./css/preview.css" />
   ${documentation ? '<link rel="stylesheet" href="./showcase-documentation.css" />' : ''}
   <script type="module" src="./${script}"></script>

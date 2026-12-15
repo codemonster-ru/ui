@@ -97,8 +97,22 @@ export const ShowcaseShell = defineComponent({
           header: () =>
             h('div', { class: 'showcase-header cm-flex cm-flex-wrap cm-items-center cm-justify-between cm-gap-2' }, [
               h('div', { class: 'showcase-identity cm-flex cm-flex-wrap cm-min-w-0 cm-items-center cm-gap-2' }, [
-                h(CmLink, { class: 'showcase-brand', href: props.base ? './' : '/', underline: 'none' }, () =>
-                  h('span', { class: 'cm-font-semibold cm-text-primary' }, 'CodeMonster UI'),
+                h(
+                  CmLink,
+                  {
+                    class: 'showcase-brand cm-items-center cm-gap-2',
+                    href: props.base ? './' : '/',
+                    underline: 'none',
+                  },
+                  () => [
+                    h('img', {
+                      src: props.base ? './codemonster-logo-icon.svg' : '/codemonster-logo-icon.svg',
+                      alt: '',
+                      width: 20,
+                      height: 20,
+                    }),
+                    h('span', { class: 'cm-font-semibold cm-text-primary' }, 'CodeMonster UI'),
+                  ],
                 ),
                 h(CmBadge, () => props.adapter),
               ]),

@@ -2262,6 +2262,14 @@ async function checkNavigation(page, base, adapter, width) {
     await page.goto(url(base, 'components/button/'), { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { level: 1, name: 'Button', exact: true }).waitFor();
     await page.locator('#demo-button [data-showcase-example]').first().waitFor();
+    const brand = page.locator('.showcase-header').getByRole('link', { name: 'CodeMonster UI', exact: true });
+    const logo = brand.locator('img[alt=""]');
+    const logoUrl = await logo.evaluate(async (image) => {
+      await image.decode();
+      return image.currentSrc;
+    });
+    const favicon = page.locator('head link[rel="icon"]');
+    assert.equal(await favicon.evaluate((link) => link.href), logoUrl, `${adapter}: deep pages share the brand SVG`);
     const breadcrumb = page.getByRole('navigation', { name: 'Catalog breadcrumb', exact: true });
     const parents = breadcrumb.getByRole('link');
     assert.deepEqual(await parents.allTextContents(), ['Components', 'Actions and Links']);

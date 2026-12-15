@@ -8,6 +8,7 @@ import { workspaceDevelopment } from './workspace-development';
 
 export default defineConfig(({ command, isPreview, mode }) => ({
   appType: isPreview ? 'mpa' : 'spa',
+  publicDir: resolve(import.meta.dirname, '../shared/public'),
   server: {
     host: '127.0.0.1',
     port: 5177,
