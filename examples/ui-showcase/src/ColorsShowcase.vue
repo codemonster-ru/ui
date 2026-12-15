@@ -28,8 +28,11 @@ const syntaxSamples = [
   { label: 'Comment', fill: 'text-muted' },
 ] as const;
 
-function swatch(fill: string) {
-  return { 'classic/solid': { viewBox: '0 0 24 24', body: `<rect width="24" height="24" fill="${fill}" />` } };
+function swatch(fill: string, outlined = false) {
+  const frame = outlined ? '<path d="M.5 .5h23v23h-23Z" fill="none" stroke="var(--cm-color-border-strong)" />' : '';
+  return {
+    'classic/solid': { viewBox: '0 0 24 24', body: `<rect width="24" height="24" fill="${fill}" />${frame}` },
+  };
 }
 
 const table = ref<InstanceType<typeof CmStack> | null>(null);
@@ -61,12 +64,13 @@ onMounted(() => {
               :aria-label="`${variable} · ${value}`"
               :title="`${variable} · ${value}`"
             >
-              <span
-                class="cm-inline-flex"
-                :class="family === 'neutral' ? 'cm-border cm-border-strong cm-rounded-surface' : 'cm-surface'"
-                :style="family === 'neutral' ? { borderStyle: 'solid' } : undefined"
-              >
-                <CmIcon :icon="swatch(value)" variant="solid" :size="24" class="color-system__primitive-color" />
+              <span class="cm-surface cm-inline-flex">
+                <CmIcon
+                  :icon="swatch(value, family === 'neutral')"
+                  variant="solid"
+                  :size="24"
+                  class="color-system__primitive-color"
+                />
               </span>
               <figcaption class="cm-text-xs cm-text-secondary">{{ step }}</figcaption>
             </figure>
@@ -78,78 +82,76 @@ onMounted(() => {
     <CmStack element="section" class="showcase-group" aria-labelledby="theme-pairings">
       <h2 id="theme-pairings" :class="showcaseGroupTitleClass" tabindex="-1">Themes</h2>
       <div class="color-system__theme-grid cm-flex cm-flex-col cm-lg-grid cm-lg-grid-cols-2 cm-gap-4">
-        <CmStack
-          v-for="mode in modes"
-          :key="mode"
-          class="color-system__theme cm-min-w-0 cm-p-4 cm-bg-canvas cm-text-primary cm-border cm-border-default cm-rounded-surface"
-          style="border-style: solid"
-          :data-cm-theme="mode"
-        >
-          <h3 class="showcase-variant-title cm-text-xl cm-font-semibold">{{ mode === 'light' ? 'Light' : 'Dark' }}</h3>
+        <div v-for="mode in modes" :key="mode" class="cm-surface cm-grid cm-min-w-0" :data-cm-theme="mode">
+          <CmStack class="color-system__theme cm-min-w-0 cm-p-4 cm-bg-canvas cm-text-primary cm-rounded-surface">
+            <h3 class="showcase-variant-title cm-text-xl cm-font-semibold">
+              {{ mode === 'light' ? 'Light' : 'Dark' }}
+            </h3>
 
-          <CmInline class="color-system__samples">
-            <div
-              v-for="{ label, classes } in surfaceSamples"
-              :key="label"
-              class="color-system__sample cm-p-2 cm-rounded-control"
-              :class="classes"
-            >
-              {{ label }}
+            <CmInline class="color-system__samples">
+              <div
+                v-for="{ label, classes } in surfaceSamples"
+                :key="label"
+                class="color-system__sample cm-p-2 cm-rounded-control"
+                :class="classes"
+              >
+                {{ label }}
+              </div>
+            </CmInline>
+
+            <CmInline role="group" aria-label="Selection states">
+              <span
+                v-for="{ label, background } in selectedSamples"
+                :key="background"
+                class="color-system__selected cm-inline-flex cm-items-center cm-gap-1 cm-text-sm"
+              >
+                <CmIcon :icon="swatch(`var(--cm-color-${background})`)" variant="solid" :size="20" />
+                {{ label }}
+              </span>
+            </CmInline>
+
+            <CmInline>
+              <CmButton>Primary</CmButton>
+              <CmButton variant="secondary">Secondary</CmButton>
+              <CmLink :href="`${path}#contrast-matrix`" underline="always">View ratios</CmLink>
+            </CmInline>
+
+            <div class="color-system__fields cm-flex cm-flex-col cm-md-grid cm-md-grid-cols-3 cm-gap-2">
+              <CmInput model-value="Default" :aria-label="`${mode} default field`" />
+              <CmInput model-value="Invalid" invalid :aria-label="`${mode} invalid field`" />
+              <CmInput model-value="Disabled" disabled :aria-label="`${mode} disabled field`" />
             </div>
-          </CmInline>
 
-          <CmInline role="group" aria-label="Selection states">
-            <span
-              v-for="{ label, background } in selectedSamples"
-              :key="background"
-              class="color-system__selected cm-inline-flex cm-items-center cm-gap-1 cm-text-sm"
-            >
-              <CmIcon :icon="swatch(`var(--cm-color-${background})`)" variant="solid" :size="20" />
-              {{ label }}
-            </span>
-          </CmInline>
+            <CmGrid class="color-system__statuses">
+              <CmAlert v-for="{ tone, label, icon } in statusTones" :key="tone" :tone="tone">
+                <template #icon><CmIcon :icon="icon" /></template>
+                {{ label }}
+              </CmAlert>
+            </CmGrid>
 
-          <CmInline>
-            <CmButton>Primary</CmButton>
-            <CmButton variant="secondary">Secondary</CmButton>
-            <CmLink :href="`${path}#contrast-matrix`" underline="always">View ratios</CmLink>
-          </CmInline>
+            <CmInline role="group" aria-label="Overlay colors">
+              <span
+                v-for="{ label, background } in overlaySamples"
+                :key="background"
+                class="cm-inline-flex cm-items-center cm-gap-1 cm-text-sm"
+              >
+                <CmIcon :icon="swatch(`var(--cm-color-${background})`)" variant="solid" :size="20" />
+                {{ label }}
+              </span>
+            </CmInline>
 
-          <div class="color-system__fields cm-flex cm-flex-col cm-md-grid cm-md-grid-cols-3 cm-gap-2">
-            <CmInput model-value="Default" :aria-label="`${mode} default field`" />
-            <CmInput model-value="Invalid" invalid :aria-label="`${mode} invalid field`" />
-            <CmInput model-value="Disabled" disabled :aria-label="`${mode} disabled field`" />
-          </div>
-
-          <CmGrid class="color-system__statuses">
-            <CmAlert v-for="{ tone, label, icon } in statusTones" :key="tone" :tone="tone">
-              <template #icon><CmIcon :icon="icon" /></template>
-              {{ label }}
-            </CmAlert>
-          </CmGrid>
-
-          <CmInline role="group" aria-label="Overlay colors">
-            <span
-              v-for="{ label, background } in overlaySamples"
-              :key="background"
-              class="cm-inline-flex cm-items-center cm-gap-1 cm-text-sm"
-            >
-              <CmIcon :icon="swatch(`var(--cm-color-${background})`)" variant="solid" :size="20" />
-              {{ label }}
-            </span>
-          </CmInline>
-
-          <CmInline class="color-system__syntax" role="group" :aria-label="`${mode} syntax colors`">
-            <span
-              v-for="{ label, fill } in syntaxSamples"
-              :key="fill"
-              class="cm-inline-flex cm-items-center cm-gap-1 cm-text-sm"
-            >
-              <CmIcon :icon="swatch(`var(--cm-color-${fill})`)" variant="solid" :size="20" />
-              {{ label }}
-            </span>
-          </CmInline>
-        </CmStack>
+            <CmInline class="color-system__syntax" role="group" :aria-label="`${mode} syntax colors`">
+              <span
+                v-for="{ label, fill } in syntaxSamples"
+                :key="fill"
+                class="cm-inline-flex cm-items-center cm-gap-1 cm-text-sm"
+              >
+                <CmIcon :icon="swatch(`var(--cm-color-${fill})`)" variant="solid" :size="20" />
+                {{ label }}
+              </span>
+            </CmInline>
+          </CmStack>
+        </div>
       </div>
     </CmStack>
 

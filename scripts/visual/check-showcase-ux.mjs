@@ -2644,11 +2644,11 @@ async function checkColors(page, adapter) {
   const themes = page.locator('.color-system__theme');
   const canvases = await themes.evaluateAll((samples) =>
     samples.map((sample) => {
-      const styles = getComputedStyle(sample);
+      const frame = getComputedStyle(sample.parentElement);
       return {
-        color: styles.backgroundColor,
-        borderStyle: styles.borderTopStyle,
-        borderWidth: parseFloat(styles.borderTopWidth),
+        color: getComputedStyle(sample).backgroundColor,
+        borderStyle: frame.borderTopStyle,
+        borderWidth: parseFloat(frame.borderTopWidth),
       };
     }),
   );
