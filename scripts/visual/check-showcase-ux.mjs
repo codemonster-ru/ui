@@ -1688,6 +1688,9 @@ async function checkWarehouse(page, base, adapter) {
   assert.equal(await example.locator(':scope > header > .showcase-component-title').textContent(), 'Admin Shell');
   const preview = example.locator('iframe.layout-preview__frame');
   await preview.scrollIntoViewIfNeeded();
+  // Select the preview's desktop width independently of the surrounding documentation columns.
+  await example.getByRole('radio', { name: 'xl · 1280 px', exact: true }).press('Space');
+  await expectPreviewWidth(preview, 1280);
   const frame = preview.contentFrame();
   const navigation = frame.getByRole('navigation', { name: 'Admin shell navigation' });
   await navigation.waitFor();
