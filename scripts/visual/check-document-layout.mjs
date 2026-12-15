@@ -156,7 +156,21 @@ export async function checkDocumentLayoutWheel(page, frame, frameDocument, label
       `${label}: wheel inside the viewport scrolls only the preview`,
     );
 
-    await page.mouse.move(2, centerY);
+    // The catalog rail can scroll independently. Hit the article beside the iframe so this
+    // assertion exercises document scrolling even when the catalog occupies the window edge.
+    const articleX = await frame.evaluate((element, y) => {
+      const main = element.closest('main');
+      if (!main) return null;
+      const { left, right } = main.getBoundingClientRect();
+      return (
+        [left + 2, right - 2].find((x) => {
+          const hit = document.elementFromPoint(x, y);
+          return hit && main.contains(hit) && !hit.closest('iframe');
+        }) ?? null
+      );
+    }, centerY);
+    assert.notEqual(articleX, null, `${label}: the article receives wheel input outside the iframe`);
+    await page.mouse.move(articleX, centerY);
     await page.mouse.wheel(0, 120);
     await page.waitForFunction((start) => scrollY > start, outerStart);
   } finally {
