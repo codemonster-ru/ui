@@ -198,6 +198,10 @@
       grid-area: 1 / 1;
     }
 
+    > .cm-app-shell__sidebar :focus-visible {
+      scroll-margin-block-start: var(--cm-app-shell-side-offset);
+    }
+
     > .cm-app-shell__sidebar {
       align-self: start;
       background: transparent;
@@ -218,6 +222,10 @@
     &::after,
     > .cm-app-shell__aside {
       grid-area: 1 / -2;
+    }
+
+    > .cm-app-shell__aside :focus-visible {
+      scroll-margin-block-start: var(--cm-app-shell-side-offset);
     }
 
     > .cm-app-shell__aside {

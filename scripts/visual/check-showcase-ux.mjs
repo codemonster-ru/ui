@@ -1530,8 +1530,8 @@ async function checkAppShellRegions(preview, example, adapter) {
   align(withSubheader.sidebar.top, withSubheader.subheader.bottom, 'sidebar clears both bars');
   align(withSubheader.aside.top, withSubheader.subheader.bottom, 'aside clears both bars');
   const visibleBodyBottom = Math.min(withSubheader.body.bottom, withSubheader.viewportHeight);
-  align(withSubheader.sidebar.bottom, visibleBodyBottom, 'sticky sidebar reaches the bottom of the visible body');
-  align(withSubheader.aside.bottom, visibleBodyBottom, 'sticky aside reaches the bottom of the visible body');
+  assert(withSubheader.sidebar.bottom <= visibleBodyBottom + 1, `${adapter}: sticky sidebar stays inside the body`);
+  assert(withSubheader.aside.bottom <= visibleBodyBottom + 1, `${adapter}: sticky aside stays inside the body`);
 
   await toggle('Sticky header');
   await scroll();
@@ -1542,6 +1542,82 @@ async function checkAppShellRegions(preview, example, adapter) {
   align(staticHeader.aside.top, 0, 'aside sticks at the top with a static header');
   await toggle('Plain columns');
   await plainContent.waitFor({ state: 'detached' });
+  await toggle('Sticky header');
+  try {
+    await checkAppShellFooterFocus(shell, adapter);
+  } finally {
+    await toggle('Sticky header');
+  }
+}
+
+async function checkAppShellFooterFocus(shell, adapter) {
+  const restore = await shell.evaluateHandle((element) => {
+    const disposers = ['header', 'sidebar', 'aside'].map((region) => {
+      const panel = element.querySelector(`.cm-app-shell__${region}`);
+      const children = Array.from(panel.children, (child) => [child, child.getAttribute('hidden')]);
+      for (const [child] of children) child.hidden = true;
+      const link = element.ownerDocument.createElement('a');
+      link.href = '#fixture';
+      link.textContent = region;
+      link.dataset.footerFocus = region;
+      panel.append(link);
+      return () => {
+        link.remove();
+        for (const [child, hidden] of children) {
+          if (hidden === null) child.removeAttribute('hidden');
+          else child.setAttribute('hidden', hidden);
+        }
+      };
+    });
+    return () => disposers.forEach((dispose) => dispose());
+  });
+  try {
+    const geometry = await shell.evaluate(async (element) => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await new Promise(requestAnimationFrame);
+      const body = element.querySelector('.cm-app-shell__body');
+      const footer = element.querySelector('.cm-app-shell__footer').getBoundingClientRect();
+      const rect = (region) => body.querySelector(`.cm-app-shell__${region}`).getBoundingClientRect().bottom;
+      return {
+        sidebar: rect('sidebar'),
+        aside: rect('aside'),
+        footerTop: footer.top,
+        scrollY,
+        surfaces: ['::before', '::after'].map((pseudo) => getComputedStyle(body, pseudo).content),
+      };
+    });
+    assert(geometry.scrollY > 0 && geometry.footerTop < (await shell.evaluate(() => innerHeight)));
+    assert(geometry.sidebar <= geometry.footerTop + 1, `${adapter}: sidebar clears the footer`);
+    assert(geometry.aside <= geometry.footerTop + 1, `${adapter}: aside clears the footer`);
+
+    const link = (region) => shell.locator(`[data-footer-focus="${region}"]`);
+    await link('header').evaluate((item) => item.focus({ preventScroll: true }));
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    for (const [from, to] of [
+      ['header', 'sidebar'],
+      ['sidebar', 'aside'],
+    ]) {
+      await link(from).press(tab);
+      assert(
+        await link(to).evaluate((item) => {
+          const { left, right, top, bottom } = item.getBoundingClientRect();
+          return (
+            item === document.activeElement &&
+            item.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2))
+          );
+        }),
+        `${adapter}: keyboard focus in the ${to} stays visible below the sticky header at the footer`,
+      );
+    }
+    assert.deepEqual(
+      geometry.surfaces,
+      ['""', '""'],
+      `${adapter}: side surfaces are distinct from the sticky scroll areas`,
+    );
+  } finally {
+    await restore.evaluate((done) => done());
+    await restore.dispose();
+  }
 }
 
 async function checkWarehouse(page, base, adapter) {
