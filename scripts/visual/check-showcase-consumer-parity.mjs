@@ -233,19 +233,23 @@ async function captureComponent(locator) {
       { left: x - box.x, top: y - box.y },
     );
     const aligned = await locator.boundingBox();
+    assert(aligned && aligned.width > 0 && aligned.height > 0, 'The aligned component must have a visible layout box');
+    // Scrolling can settle at a different viewport coordinate while retaining the same raster phase.
+    const clipX = Math.round(aligned.x);
+    const clipY = Math.round(aligned.y);
     assert(
-      aligned && Math.abs(aligned.x - x) < 1 / 16 && Math.abs(aligned.y - y) < 1 / 16,
-      `The component did not settle at ${x},${y}: ${JSON.stringify({ initial: box, aligned })}`,
+      Math.abs(aligned.x - clipX) < 1 / 16 && Math.abs(aligned.y - clipY) < 1 / 16,
+      `The component did not settle on a whole-pixel layout origin: ${JSON.stringify(aligned)}`,
     );
     const scale = await page.evaluate(() => window.devicePixelRatio);
     const clip = {
-      x,
-      y,
+      x: clipX,
+      y: clipY,
       width: Math.ceil(aligned.width * scale) / scale,
       height: Math.ceil(aligned.height * scale) / scale,
     };
     assert(
-      clip.x + clip.width <= viewport.width && clip.y + clip.height <= viewport.height,
+      clip.x >= 0 && clip.y >= 0 && clip.x + clip.width <= viewport.width && clip.y + clip.height <= viewport.height,
       'The aligned component must fit within the screenshot viewport',
     );
     return await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
@@ -1234,7 +1238,13 @@ try {
           });
           results.push({ file, summary: stdout.trim().split('\n').at(-1) });
         } catch (error) {
-          results.push({ failure: error.message.split('\n')[0] });
+          results.push({
+            file,
+            failure: error.message.split('\n')[0],
+            code: error.code ?? null,
+            signal: error.signal ?? null,
+            stderr: error.stderr?.trim().slice(-4096) ?? '',
+          });
         }
       }
       return results;
