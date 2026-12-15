@@ -21,7 +21,7 @@
 
 .showcase-disclosure-toggle:focus-visible {
   outline: var(--cm-focus-ring-width) solid var(--cm-color-focus-ring);
-  outline-offset: var(--cm-focus-ring-offset);
+  outline-offset: var(--cm-border-width-thick);
 }
 
 .showcase-navigation {

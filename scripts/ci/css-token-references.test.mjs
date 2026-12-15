@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const cssRoot = resolve(root, 'packages/css');
 const tokensRoot = resolve(root, 'packages/tokens');
+const documentationCss = 'examples/shared/showcase-documentation.css';
 
 async function listFiles(directory) {
   const files = [];
@@ -61,7 +63,7 @@ test('CSS references resolve to custom properties published by ui-css or ui-toke
   }
 
   const missing = [];
-  for (const path of libraryCss) {
+  for (const path of [...libraryCss, resolve(root, documentationCss)]) {
     const source = await readFile(path, 'utf8');
     const label = path.replace(`${root}/`, '');
 
@@ -78,11 +80,63 @@ test('CSS references resolve to custom properties published by ui-css or ui-toke
   assert.deepEqual(missing, [], 'Unknown CodeMonster UI custom properties');
 });
 
-test('showcase sources leave visual CSS to the published packages', async () => {
+test('showcase sources restrict local CSS to documentation composition', async () => {
   const trees = ['examples/shared', 'examples/ui-showcase', 'examples/vanilla'];
   const files = (await Promise.all(trees.map((tree) => listFiles(resolve(root, tree))))).flat();
   const relative = (path) => path.replace(`${root}/`, '');
-  assert.deepEqual(files.filter((path) => path.endsWith('.css')).map(relative), [], 'Private showcase stylesheets');
+  assert.deepEqual(
+    files.filter((path) => path.endsWith('.css')).map(relative),
+    [documentationCss],
+    'Only the documentation composition stylesheet may be local',
+  );
+
+  const { parse } = createRequire(resolve(cssRoot, 'package.json'))('postcss');
+  const sheet = parse(await readFile(resolve(root, documentationCss), 'utf8'));
+  const properties = new Set([
+    '--cm-app-shell-frame-width',
+    '--showcase-header-offset',
+    'border-block',
+    'border-block-end',
+    'border-block-start',
+    'border-inline-end',
+    'color',
+    'cursor',
+    'display',
+    'font-weight',
+    'grid-column',
+    'grid-row',
+    'grid-template-rows',
+    'margin',
+    'margin-block-start',
+    'max-block-size',
+    'outline',
+    'outline-offset',
+    'overflow-wrap',
+    'overflow-y',
+    'padding-block',
+    'scroll-margin-block-start',
+    'scroll-padding-block',
+    'white-space',
+  ]);
+  sheet.walkAtRules((rule) => {
+    assert.equal(rule.name, 'media', 'Only responsive rules may wrap documentation composition');
+  });
+  sheet.walkRules((rule) => {
+    for (const selector of rule.selectors) {
+      assert.match(
+        selector,
+        /^\.showcase-(?:shell|navigation(?:-disclosure)?|sections(?:-disclosure)?|aside-label|disclosure-toggle)(?![\w-])/u,
+      );
+      assert.doesNotMatch(
+        selector,
+        /\.cm-(?!(?:app-shell__(?:body|content|sidebar|aside)|nav-menu__(?:label|group-label))(?![\w-]))/u,
+        `Published component styles must own ${selector}`,
+      );
+    }
+  });
+  sheet.walkDecls((declaration) => {
+    assert(properties.has(declaration.prop) && !declaration.important, declaration.toString());
+  });
 
   const authoredStyles =
     /(?:^|\s)(?::|v-bind:)?style\s*=\s*['"]|(?:^|[{\s,])style\s*:\s*\{|<style(?=[\s>])|\.style\.\w+\s*=(?!=)|\.style\.setProperty\(/mu;

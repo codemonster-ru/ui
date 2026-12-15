@@ -36,9 +36,12 @@ export function mountShowcaseNavigation(shell) {
       const focused = details.contains(document.activeElement) ? document.activeElement : null;
       details.open = media.matches || Boolean(focused && !focused.matches('summary'));
       if (details.contains(sections)) {
-        const before = media.matches ? aside : content;
-        const after = media.matches ? content : aside;
-        if (after.nextElementSibling !== before) content.parentElement.insertBefore(after, before);
+        // Keep the main element attached so responsive layout changes preserve its live previews.
+        if (media.matches) {
+          if (content.nextElementSibling !== aside) content.after(aside);
+        } else if (aside.nextElementSibling !== content) {
+          content.before(aside);
+        }
         shell.toggleAttribute('data-showcase-compact-aside', !media.matches);
       }
       if (media.matches && focused?.matches('summary')) {

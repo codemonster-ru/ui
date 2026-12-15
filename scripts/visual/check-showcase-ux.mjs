@@ -1380,11 +1380,16 @@ async function checkAppShellViewport(page, adapter) {
   await tab.click();
   const aside = preview.locator('.cm-app-shell__aside:not([hidden])');
   await expectVisibleAppShellAside(frame, adapter);
-  assert.equal(
-    await frame.evaluate((element) => element.parentElement.scrollLeft),
-    0,
-    `${adapter}: desktop preview keeps the start of the App Shell in view`,
-  );
+  const initialAside = await frame.evaluate((element) => ({
+    width: element.parentElement.clientWidth,
+    scrollLeft: element.parentElement.scrollLeft,
+    sidebarBreakpoint: Number.parseInt(getComputedStyle(element).getPropertyValue('--cm-breakpoint-lg'), 10),
+  }));
+  if (initialAside.width >= initialAside.sidebarBreakpoint) {
+    assert.equal(initialAside.scrollLeft, 0, `${adapter}: a wide preview keeps the start of App Shell in view`);
+  } else {
+    assert(initialAside.scrollLeft > 0, `${adapter}: a narrow article reveals the App Shell aside`);
+  }
 
   await example.getByRole('radio', { name: 'min · 320 px' }).press('Space');
   await expectPreviewWidth(frame, 320);
