@@ -2305,10 +2305,9 @@ async function checkNavigation(page, base, adapter, width) {
     await colors.focus();
     await page.keyboard.press('Enter');
   }
-  await colors.and(page.locator('[aria-current="page"]')).waitFor({ state: 'attached' });
-  assert.equal(page.url(), url(base, 'colors/'));
-
+  await page.waitForURL(url(base, 'colors/'));
   await openCatalog();
+  await colors.and(page.locator('[aria-current="page"]')).waitFor();
   await navigation.locator('a[href$="/core/"]').click();
   await page.getByRole('heading', { level: 2, name: 'Theme', exact: true }).waitFor();
   assert.equal(page.url(), url(base, 'core/'));
