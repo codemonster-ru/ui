@@ -164,7 +164,7 @@
   .cm-app-shell:not(.cm-app-shell--sidebar-static) > .cm-app-shell__body > .cm-app-shell__sidebar,
   .cm-app-shell:not(.cm-app-shell--aside-static) > .cm-app-shell__body > .cm-app-shell__aside {
     position: sticky;
-    align-self: start;
+    align-self: stretch;
     inset-block-start: var(--cm-app-shell-side-offset);
     max-block-size: calc(100dvb - var(--cm-app-shell-side-offset));
     overflow-y: auto;

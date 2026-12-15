@@ -81,6 +81,31 @@ async function checkViewport(page, label) {
   assert.equal(clipped, false, `${label}: clipped header controls`);
 }
 
+async function checkShowcaseSidebar(page, label) {
+  const layout = await page.locator('.showcase-shell').evaluate((shell) => {
+    const body = shell.querySelector('.cm-app-shell__body');
+    const sidebar = body.querySelector('.cm-app-shell__sidebar');
+    const content = body.querySelector('.cm-app-shell__content');
+    const bounds = sidebar.getBoundingClientRect();
+    const contentBounds = content.getBoundingClientRect();
+    return {
+      columns: matchMedia('(width >= 64em)').matches,
+      position: getComputedStyle(sidebar).position,
+      fillsVisibleBody: bounds.bottom >= Math.min(innerHeight, body.getBoundingClientRect().bottom) - 1,
+      sideContentFits: sidebar.scrollHeight <= sidebar.clientHeight + 1,
+      stacked: bounds.bottom <= contentBounds.top + 1,
+    };
+  });
+  if (layout.columns) {
+    assert.equal(layout.position, 'sticky', `${label}: desktop sidebar keeps sticky placement`);
+    assert(layout.fillsVisibleBody, `${label}: desktop sidebar reaches the bottom of the visible body`);
+    assert(layout.sideContentFits, `${label}: sidebar links do not require a secondary scrollbar`);
+  } else {
+    assert.equal(layout.position, 'static', `${label}: compact sidebar scrolls with the page`);
+    assert(layout.stacked, `${label}: compact sidebar sits above the main content`);
+  }
+}
+
 async function checkAccessibility(page, label) {
   await page.addScriptTag({ path: axe });
   const violations = await page.evaluate(async () => {
@@ -1403,6 +1428,7 @@ async function checkAppShellRegions(preview, example, adapter) {
       const subheaderStyle = contentSubheader && getComputedStyle(contentSubheader);
       return {
         body,
+        viewportHeight: innerHeight,
         header: box('header'),
         subheader: box('subheader'),
         content: box('content'),
@@ -1471,6 +1497,9 @@ async function checkAppShellRegions(preview, example, adapter) {
   align(withSubheader.contentSubheader.top, withSubheader.subheader.bottom, 'content subheader clears both bars');
   align(withSubheader.sidebar.top, withSubheader.subheader.bottom, 'sidebar clears both bars');
   align(withSubheader.aside.top, withSubheader.subheader.bottom, 'aside clears both bars');
+  const visibleBodyBottom = Math.min(withSubheader.body.bottom, withSubheader.viewportHeight);
+  align(withSubheader.sidebar.bottom, visibleBodyBottom, 'sticky sidebar reaches the bottom of the visible body');
+  align(withSubheader.aside.bottom, visibleBodyBottom, 'sticky aside reaches the bottom of the visible body');
 
   await toggle('Sticky header');
   await scroll();
@@ -2620,6 +2649,8 @@ async function checkAdapter([adapter, base]) {
             await page.getByRole('heading', { level: 2, name: 'Theme', exact: true }).waitFor();
           }
           await checkViewport(page, `${adapter} ${name} ${width} ${theme}`);
+          if (name === 'colors' || name === 'icons')
+            await checkShowcaseSidebar(page, `${adapter} ${name} ${width} ${theme}`);
           if (width === 320 && theme === 'dark') await checkPublicShowcaseStyles(page, `${adapter} ${name}`);
           visited++;
           const file = `${name}--${width}--${theme}`;
