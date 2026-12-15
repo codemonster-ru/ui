@@ -2531,6 +2531,14 @@ async function checkInlineExamples(page, base, adapter) {
       `${adapter}: catalog has no collapsible wrappers on ${route}`,
     );
     const main = page.locator('#showcase-main');
+    if (route === 'core/' && page.viewportSize().width >= 1440) {
+      const passwordGroup = main.locator('[data-showcase-size-group="input-enhanced"]');
+      const fillsRow = await passwordGroup.evaluate((group) => {
+        const grid = group.closest('.showcase-variants');
+        return Math.abs(group.getBoundingClientRect().width - grid.getBoundingClientRect().width) <= 1;
+      });
+      assert(fillsRow, `${adapter}: the Input size group has room for side-by-side comparison in Core`);
+    }
     assert.equal(
       await main
         .locator(

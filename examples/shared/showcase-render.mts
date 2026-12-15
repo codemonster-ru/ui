@@ -792,7 +792,14 @@ export function renderShowcasePanel(
           h(sizeContainer, { class: slug === 'container' ? undefined : 'cm-items-start' }, () =>
             samples.map(renderExample),
           ),
-        { key: id, 'data-showcase-size-group': first.sizeGroup.id },
+        {
+          key: id,
+          'data-showcase-size-group': first.sizeGroup.id,
+          style:
+            variantContainer === components.CmGrid && sizeContainer === components.CmGrid
+              ? { gridColumn: '1 / -1' }
+              : undefined,
+        },
         variantHeading,
         dedicatedPage ? variantHeadingId(id) : undefined,
       );
