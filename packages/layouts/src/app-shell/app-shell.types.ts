@@ -9,6 +9,8 @@ export interface CmAppShellProps {
   stickyHeader?: boolean;
   stickySidebar?: boolean;
   stickyAside?: boolean;
+  sidebarLabel?: string;
+  asideLabel?: string;
   sidebarAppearance?: 'default' | 'plain';
   asideAppearance?: 'default' | 'plain';
   contentAppearance?: 'default' | 'plain';

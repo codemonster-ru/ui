@@ -45,6 +45,20 @@ describe('Vue layouts', () => {
     expect(wrapper.attributes('data-cm-sidebar-collapsed')).toBe('true');
   });
 
+  it('names AppShell side landmarks in SSR only when labels are provided', async () => {
+    const slots = { sidebar: () => 'Browse', aside: () => 'Sections', default: () => 'Content' };
+    const withLabels = await renderToString(
+      h(CmAppShell, { sidebarLabel: 'Catalog sidebar', asideLabel: 'Page outline' }, slots),
+    );
+    const regions = new DOMParser().parseFromString(withLabels, 'text/html');
+    expect(regions.querySelector('aside.cm-app-shell__sidebar')?.getAttribute('aria-label')).toBe('Catalog sidebar');
+    expect(regions.querySelector('aside.cm-app-shell__aside')?.getAttribute('aria-label')).toBe('Page outline');
+
+    const withoutLabels = await renderToString(h(CmAppShell, {}, slots));
+    expect(withoutLabels.match(/<aside\b/g)).toHaveLength(2);
+    expect(withoutLabels).not.toContain('aria-label');
+  });
+
   it('publishes a stable ID, mobile toggle attributes, and scoped commands through AdminLayout', async () => {
     const wrapper = mount(CmAdminLayout, {
       attachTo: document.body,

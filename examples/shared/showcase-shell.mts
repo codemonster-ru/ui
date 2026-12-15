@@ -70,6 +70,8 @@ export const ShowcaseShell = defineComponent({
           stickyHeader: true,
           stickySidebar: true,
           stickyAside: true,
+          sidebarLabel: 'Catalog sidebar',
+          asideLabel: 'Page outline',
           contentAppearance: 'plain',
           contentPadded: false,
           asideAppearance: 'plain',

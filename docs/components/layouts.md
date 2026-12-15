@@ -185,6 +185,9 @@ Use `:fill-viewport="false"` to size the frame to its content. Both `header-acti
 
 `CmAppShell` is the widest frame: header, subheader, sidebar, content, aside, and footer. `layout`
 selects which regions exist — `content`, `sidebar-content`, or `sidebar-content-aside`.
+When both side regions are present, give the two complementary landmarks distinct accessible
+names with `sidebar-label` and `aside-label`. In Vanilla, set `aria-label` on each corresponding
+`<aside>`. The labels are optional and only apply to rendered regions.
 
 Use `sticky-header`, `sticky-sidebar`, and `sticky-aside` to opt into sticky placement.
 `sticky-header` pins the header, subheader, and content subheader in order. The browser measures

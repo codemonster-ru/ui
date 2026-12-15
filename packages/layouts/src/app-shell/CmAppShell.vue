@@ -132,6 +132,7 @@ function onClick(event: MouseEvent): void {
       <aside
         v-if="hasSidebar"
         class="cm-app-shell__sidebar"
+        :aria-label="props.sidebarLabel"
         :class="sidebarAppearance === 'plain' && 'cm-app-shell__region--plain'"
       >
         <slot name="sidebar" v-bind="scope" />
@@ -154,6 +155,7 @@ function onClick(event: MouseEvent): void {
       <aside
         v-if="hasAside"
         class="cm-app-shell__aside"
+        :aria-label="props.asideLabel"
         :class="asideAppearance === 'plain' && 'cm-app-shell__region--plain'"
       >
         <slot name="aside" />
