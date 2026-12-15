@@ -19,8 +19,16 @@ export function mountShowcaseNavigation(shell) {
   if (nav.hasAttribute('data-showcase-static-catalog')) {
     // Server markup exposes every destination if the enhancement fails to start. Once connected,
     // let NavMenu close each inactive branch so its own classes and ARIA stay in sync.
-    for (const branch of nav.querySelectorAll('[data-cm-nav-menu-branch][aria-expanded="true"]')) {
-      if (!branch.parentElement.contains(selected)) branch.click();
+    // The synthetic startup clicks belong to the catalog. Document-level outside-click handlers
+    // must only see real interaction with the surrounding examples.
+    const containClick = (event) => event.stopPropagation();
+    nav.addEventListener('click', containClick);
+    try {
+      for (const branch of nav.querySelectorAll('[data-cm-nav-menu-branch][aria-expanded="true"]')) {
+        if (!branch.parentElement.contains(selected)) branch.click();
+      }
+    } finally {
+      nav.removeEventListener('click', containClick);
     }
   }
   const sections = shell.querySelector('.showcase-sections');
