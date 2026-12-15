@@ -267,7 +267,7 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
                     ),
                   ),
                   slug === 'setup-layout'
-                    ? h(CmFieldset, { id: 'setup-preview-aside', label: 'Aside position' }, () =>
+                    ? h(CmFieldset, { id: 'setup-preview-aside', label: 'Aside position', hidden: true }, () =>
                         h(CmInline, () =>
                           setupAsideChoices.map(({ value, label }) =>
                             h(CmRadio, {

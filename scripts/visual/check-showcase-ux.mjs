@@ -1813,6 +1813,22 @@ async function checkLayoutReload(page, base) {
     assert.equal(await page.evaluate(() => scrollY), 0, 'Reload starts at the top of Layouts');
     assert.equal(await preview.evaluate((frame) => frame === document.activeElement), false);
   }
+
+  const position = page.locator('#demo-setup-layout').getByRole('group', { name: 'Aside position', exact: true });
+  await position.getByRole('radio', { name: 'Right', exact: true }).press('Space');
+  await preview.contentFrame().locator('.cm-setup-layout:not(.cm-setup-layout--aside-left)').waitFor();
+  await page.goto(url(base, 'icons/'));
+  await page.goBack({ waitUntil: 'commit' });
+  await preview.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => {
+    const demo = document.getElementById('demo-setup-layout');
+    const checked = demo?.querySelector('input[name="setup-preview-aside"]:checked');
+    const frame = demo?.querySelector('iframe.layout-preview__frame');
+    const setup = frame?.contentDocument?.querySelector('.cm-setup-layout');
+    if (!checked || !setup) return false;
+    const side = setup.classList.contains('cm-setup-layout--aside-left') ? 'left' : 'right';
+    return checked.value === side && frame.dataset.setupPreviewAside === side;
+  });
 }
 
 async function checkSetupLayout(page, base) {

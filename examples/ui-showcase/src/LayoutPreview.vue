@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vDevPreview } from './dev-previews';
-import { ref, useTemplateRef } from 'vue';
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import { CmFieldset, CmInline, CmRadio } from '@codemonster-ru/ui-vue';
 import {
   initialShellLayout,
@@ -10,7 +10,7 @@ import {
   type LayoutExampleSlug,
   type ShellLayout,
 } from '../../shared/showcase-layout-data.mts';
-import { fitShellPreviewForLayout } from '../../shared/showcase-layout-recipes.js';
+import { fitShellPreviewForLayout, restoreSetupPreviewAside } from '../../shared/showcase-layout-recipes.js';
 import LayoutRegionControls from './LayoutRegionControls.vue';
 import { LayoutRecipe } from '../../shared/showcase-layout-source.mts';
 
@@ -24,6 +24,13 @@ const setupAside = ref('left');
 const layout = ref<ShellLayout>(initialShellLayout);
 const options = ref<string[]>([]);
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
+let stopSetupRestore: (() => void) | undefined;
+
+onMounted(() => {
+  if (slug === 'setup-layout' && frame.value)
+    stopSetupRestore = restoreSetupPreviewAside(frame.value, (position) => (setupAside.value = position));
+});
+onBeforeUnmount(() => stopSetupRestore?.());
 
 function setLayout(value: ShellLayout) {
   layout.value = value;

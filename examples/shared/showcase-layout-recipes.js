@@ -193,6 +193,30 @@ export function followShellPreview(slug, update) {
   });
 }
 
+/** @param {HTMLIFrameElement} frame
+ * @param {(position: 'left' | 'right') => void} update
+ */
+export function restoreSetupPreviewAside(frame, update) {
+  const section = frame.closest('[data-showcase-recipe]');
+  let pending;
+
+  function restore() {
+    window.clearTimeout(pending);
+    // Browsers can restore the native radio after pageshow without dispatching change.
+    pending = window.setTimeout(() => {
+      const checked = section?.querySelector('input[name="setup-preview-aside"]:checked');
+      if (checked?.value === 'left' || checked?.value === 'right') update(checked.value);
+    }, 0);
+  }
+
+  restore();
+  window.addEventListener('pageshow', restore);
+  return () => {
+    window.clearTimeout(pending);
+    window.removeEventListener('pageshow', restore);
+  };
+}
+
 /** @param {(position: 'left' | 'right') => void} update */
 export function followSetupPreview(update) {
   const frame = window.frameElement;

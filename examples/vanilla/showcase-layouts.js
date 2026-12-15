@@ -1,4 +1,4 @@
-import { fitShellPreviewForLayout } from './showcase-layout-recipes.js';
+import { fitShellPreviewForLayout, restoreSetupPreviewAside } from './showcase-layout-recipes.js';
 
 export function mountLayoutPreviews(catalog) {
   for (const section of catalog.querySelectorAll('[data-layout-preview]')) {
@@ -18,6 +18,13 @@ export function mountLayoutPreviews(catalog) {
           .join(' ');
       }
     });
+
+    if (frame.hasAttribute('data-setup-preview-aside')) {
+      restoreSetupPreviewAside(frame, (position) => {
+        frame.dataset.setupPreviewAside = position;
+      });
+      section.querySelector('#setup-preview-aside').hidden = false;
+    }
 
     if (frame.hasAttribute('data-shell-preview-layout')) {
       const option = (key) => section.querySelector(`[data-region-control="${key}"]`).closest('[data-region-option]');
