@@ -577,10 +577,10 @@ function buttonStyleGroups(examples: ShowcaseExample[]) {
     if (!style) continue;
     const [title, label] =
       style.axis === 'size'
-        ? [`Sizes · ${style.variant}`, style.size]
+        ? ['Sizes', style.size]
         : style.axis === 'variant'
-          ? [`Colors · ${style.size}`, style.variant]
-          : [`States · ${style.size}`, style.state];
+          ? ['Variants', style.variant]
+          : ['States', style.state];
     const group = groups.get(style.axis) ?? { title, samples: [] };
     group.samples.push({ label, example });
     groups.set(style.axis, group);
