@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFile as execFileCallback } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -124,25 +125,136 @@ async function readPrivateStyles() {
   return css;
 }
 
+function readinessUrl(value) {
+  const url = URL.parse(value);
+  if (!url) return null;
+  return url.hostname === '127.0.0.1' ? url.origin + url.pathname : url.protocol;
+}
+
+function readinessFingerprint(bytes) {
+  return { bytes: bytes.byteLength, sha256: createHash('sha256').update(bytes).digest('hex') };
+}
+
+async function readinessObservation(observe) {
+  let timer;
+  try {
+    return await Promise.race([
+      observe(),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ unavailable: 'diagnostic deadline' }), 1_500);
+      }),
+    ]);
+  } catch (error) {
+    return { unavailable: error.name };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function captureReadinessFailure(page, url, selector, response) {
+  const [browserResponse, document, serverReplay] = await Promise.all([
+    response
+      ? readinessObservation(async () => readinessFingerprint(await response.body())).then((body) => ({
+          url: readinessUrl(response.url()),
+          status: response.status(),
+          contentType: response.headers()['content-type'],
+          ...body,
+        }))
+      : null,
+    readinessObservation(async () => {
+      const state = await page.evaluate(
+        (marker) => ({
+          url: location.href,
+          state: document.readyState,
+          markers: document.querySelectorAll(marker).length,
+          iframes: document.querySelectorAll('iframe').length,
+          theme: document.documentElement.getAttribute('data-cm-theme'),
+        }),
+        selector,
+      );
+      return { ...state, url: readinessUrl(state.url) };
+    }),
+    readinessObservation(async () => {
+      const target = new URL(url);
+      if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1') return null;
+      const replay = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(1_500) });
+      return {
+        url: readinessUrl(replay.url),
+        status: replay.status,
+        contentType: replay.headers.get('content-type'),
+        ...readinessFingerprint(Buffer.from(await replay.arrayBuffer())),
+      };
+    }),
+  ]);
+  return { browserResponse, document, serverReplay };
+}
+
 async function ready(page, url, selector) {
   const timeout = 10_000;
   const stylesheetErrors = [];
+  const unfinished = new Set();
+  const networkFailures = [];
+  const navigations = [];
+  const started = performance.now();
+  let phase = 'navigation';
+  let response;
+  let latestDocumentResponse;
+  let crashed = false;
   const isPageStylesheet = (request) => request.resourceType() === 'stylesheet' && request.frame() === page.mainFrame();
-  const onFailedRequest = (request) => {
-    if (isPageStylesheet(request)) stylesheetErrors.push(request.url());
-  };
-  const onResponse = (response) => {
-    if (response.status() >= 400 && isPageStylesheet(response.request())) {
-      stylesheetErrors.push(`${response.status()} ${response.url()}`);
+  const isPageAsset = (request) => {
+    if (!['document', 'script', 'stylesheet'].includes(request.resourceType())) return false;
+    try {
+      return request.frame() === page.mainFrame();
+    } catch {
+      // Service-worker and very early navigation requests can have no frame.
+      return false;
     }
   };
+  const describeRequest = (request) => ({ type: request.resourceType(), url: readinessUrl(request.url()) });
+  const onCrash = () => {
+    crashed = true;
+  };
+  const onNavigation = (frame) => {
+    if (frame !== page.mainFrame()) return;
+    if (navigations.length === 8) navigations.shift();
+    navigations.push({ url: readinessUrl(frame.url()), ms: Math.round(performance.now() - started) });
+  };
+  const onRequest = (request) => {
+    if (isPageAsset(request)) unfinished.add(request);
+  };
+  const onFinished = (request) => unfinished.delete(request);
+  const onFailedRequest = (request) => {
+    unfinished.delete(request);
+    if (isPageAsset(request) && networkFailures.length < 12) {
+      networkFailures.push({ ...describeRequest(request), failed: true });
+    }
+    if (isPageStylesheet(request)) stylesheetErrors.push(request.url());
+  };
+  const onResponse = (result) => {
+    const request = result.request();
+    if (result.status() >= 400 && isPageStylesheet(request)) {
+      stylesheetErrors.push(`${result.status()} ${result.url()}`);
+    }
+    if (isPageAsset(request)) {
+      if (request.resourceType() === 'document') latestDocumentResponse = result;
+      if (result.status() >= 400 && networkFailures.length < 12) {
+        networkFailures.push({ ...describeRequest(request), status: result.status() });
+      }
+    }
+  };
+  page.on('crash', onCrash);
+  page.on('framenavigated', onNavigation);
+  page.on('request', onRequest);
+  page.on('requestfinished', onFinished);
   page.on('requestfailed', onFailedRequest);
   page.on('response', onResponse);
   try {
     // The outer page can be ready while its independently measured iframe previews are loading.
-    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
+    response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
     assert(response?.ok(), `Unable to open ${url}: ${response?.status()}`);
+    phase = 'marker';
     await page.locator(selector).first().waitFor({ state: 'attached', timeout });
+    phase = 'styles-and-fonts';
     await page.waitForFunction(
       () =>
         Array.from(document.querySelectorAll('link[rel~="stylesheet"]:not([disabled])')).every((link) => link.sheet) &&
@@ -151,8 +263,31 @@ async function ready(page, url, selector) {
       { timeout },
     );
     assert.deepEqual(stylesheetErrors, [], `Unable to load stylesheets for ${url}`);
+    phase = 'render';
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  } catch (error) {
+    const diagnostic = {
+      phase,
+      elapsedMs: Math.round(performance.now() - started),
+      requested: readinessUrl(url),
+      requestedMarker: selector,
+      pageUrl: readinessUrl(page.url()),
+      closed: page.isClosed(),
+      crashed,
+      navigations: [...navigations],
+      unfinished: [...unfinished].slice(0, 12).map(describeRequest),
+      networkFailures: [...networkFailures],
+    };
+    error.readiness = {
+      ...diagnostic,
+      ...(await captureReadinessFailure(page, url, selector, latestDocumentResponse ?? response)),
+    };
+    throw error;
   } finally {
+    page.off('crash', onCrash);
+    page.off('framenavigated', onNavigation);
+    page.off('request', onRequest);
+    page.off('requestfinished', onFinished);
     page.off('requestfailed', onFailedRequest);
     page.off('response', onResponse);
   }
@@ -1151,6 +1286,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 };
               } catch (error) {
                 row.error = error.message;
+                if (error.readiness) row.readinessFailure = error.readiness;
                 console.error(`[showcase-consumer-parity] ${identity}: ${error.message}`);
               } finally {
                 page.off('pageerror', collectWarning);
