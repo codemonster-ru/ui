@@ -10,6 +10,7 @@ import ColorsShowcase from './ColorsShowcase.vue';
 import { renderShowcaseTypography, typographyShowcaseSections } from '../../shared/showcase-typography.mts';
 import { layoutExamples } from '../../shared/showcase-layout-data.mts';
 import { showcaseRecipes, type ShowcaseRecipeSlug } from '../../shared/showcase-recipes.mts';
+import { confirmDialogExampleSections } from '../../shared/showcase-cases.mts';
 import { showcaseExampleSections } from '../../shared/showcase-render.mts';
 import { defineAsyncComponent, type Component } from 'vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
@@ -34,7 +35,7 @@ const sections =
     : page.kind === 'recipe'
       ? showcaseRecipes[page.slug as ShowcaseRecipeSlug].sections
       : page.slug === 'confirm-dialog'
-        ? [{ id: 'component-confirm-dialog', label: 'Examples' }]
+        ? confirmDialogExampleSections
         : page.kind === 'component' && page.slug
           ? showcaseExampleSections(
               page.slug,

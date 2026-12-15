@@ -92,6 +92,18 @@ export const drawerExampleGroups = [
     ids: ['drawer-default--size-sm', 'drawer-default--size-lg', 'drawer-default--size-full'],
   },
 ];
+export const confirmDialogExampleGroups = [
+  { id: 'example-heading-confirm-dialog-sizes', label: 'Sizes', sampleIds: ['default', 'medium', 'large'] },
+  { id: 'example-heading-confirm-dialog-states', label: 'States', sampleIds: ['disabled', 'loading'] },
+  { id: 'example-heading-confirm-dialog-customization', label: 'Customization', sampleIds: ['labels', 'footer'] },
+  { id: 'example-heading-confirm-dialog-behavior', label: 'Behavior', sampleIds: ['keep-open'] },
+];
+
+export const confirmDialogExampleSections = [
+  { id: 'component-confirm-dialog', label: 'Examples' },
+  ...confirmDialogExampleGroups.map(({ id, label }) => ({ id, label, level: 2 })),
+];
+
 const firstModalExamples: Record<string, string[]> = {
   dialog: ['dialog-default--size-sm', 'dialog-default', 'dialog-default--size-lg'],
   drawer: drawerExampleGroups.flatMap(({ ids }) => ids),

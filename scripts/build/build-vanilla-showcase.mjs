@@ -8,7 +8,11 @@ import { showcaseRecipeBody, showcaseRecipes } from '../../examples/shared/showc
 import { coreShowcaseGroups } from '../../examples/shared/showcase-navigation.mts';
 import { ShowcaseGroup, ShowcaseShell } from '../../examples/shared/showcase-shell.mts';
 import { scopeShowcaseAttribute, showcaseExamplePrefix } from '../../examples/shared/showcase-inline.mjs';
-import { showcaseComponentCases, showcasePanelExamples } from '../../examples/shared/showcase-cases.mts';
+import {
+  confirmDialogExampleSections,
+  showcaseComponentCases,
+  showcasePanelExamples,
+} from '../../examples/shared/showcase-cases.mts';
 import {
   renderLayoutContractFrame,
   renderShowcaseCanonicalCase,
@@ -406,7 +410,7 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
       );
     } else if (slug === 'confirm-dialog') {
       body = serialize(await renderView('ConfirmDialogExamples', { heading: 'h2' }));
-      sections = [{ id: 'component-confirm-dialog', label: 'Examples' }];
+      sections = confirmDialogExampleSections;
     } else if (kind === 'component') {
       body = await renderExamples(slug, 'h2', layoutPreviews.get(slug));
       sections = showcaseExampleSections(slug, panelExamples(slug), layoutPreviews.has(slug));

@@ -2175,6 +2175,31 @@ async function checkThemePreference(page, base) {
   await checked('light').waitFor({ state: 'attached' });
 }
 
+async function checkDedicatedButtonGroups(page, base, adapter) {
+  await page.goto(url(base, 'components/button/'));
+  const groups = page.locator('#demo-button [data-button-axis]');
+  await groups.first().waitFor();
+  const sections = await groups.evaluateAll((elements) =>
+    elements.map((element) => ({
+      axis: element.getAttribute('data-button-axis'),
+      top: element.getBoundingClientRect().top,
+      bottom: element.getBoundingClientRect().bottom,
+      id: element.querySelector('h3')?.id,
+    })),
+  );
+  assert.deepEqual(
+    sections.map(({ axis }) => axis),
+    ['variant', 'size', 'state'],
+    `${adapter}: Button keeps separate variants, sizes, and states`,
+  );
+  for (const [index, section] of sections.entries()) {
+    assert(section.id, `${adapter}: each Button group has a heading anchor`);
+    if (index) assert(section.top >= sections[index - 1].bottom, `${adapter}: groups stack vertically`);
+    const contents = page.getByRole('navigation', { name: 'On this page' });
+    await contents.locator(`a[href$="#${section.id}"]`).waitFor();
+  }
+}
+
 async function checkNavigation(page, base, adapter, width) {
   if (width === 360) {
     for (const path of [
@@ -2201,6 +2226,7 @@ async function checkNavigation(page, base, adapter, width) {
     await page.getByRole('heading', { level: 1, name: 'Button', exact: true }).waitFor();
     await page.locator('#demo-button [data-showcase-example]').first().waitFor();
   }
+  if (width === 1440) await checkDedicatedButtonGroups(page, base, adapter);
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { level: 2, name: 'Theme', exact: true }).waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -2785,6 +2811,15 @@ async function checkConfirmDialogExamples(page, base, adapter) {
     await html.evaluate((root) => root.style.removeProperty('font-size'));
     await page.setViewportSize(viewport);
   }
+
+  const exampleIds = () =>
+    page
+      .locator('#demo-confirm-dialog [data-showcase-example]')
+      .evaluateAll((elements) => elements.map((element) => element.getAttribute('data-showcase-example')).sort());
+  const overviewIds = await exampleIds();
+  await page.goto(url(base, 'components/confirm-dialog/'));
+  await page.locator('#demo-confirm-dialog [data-showcase-example]').first().waitFor();
+  assert.deepEqual(await exampleIds(), overviewIds, `${adapter}: dedicated groups keep every Confirm Dialog example`);
 }
 
 async function checkColors(page, adapter) {

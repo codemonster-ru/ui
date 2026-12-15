@@ -55,6 +55,7 @@ import {
 const registry = { ...components, ...layouts } as Record<string, unknown>;
 const componentTitleClass = 'showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight';
 const variantTitleClass = 'showcase-variant-title cm-text-xs cm-font-medium cm-text-muted';
+const exampleSectionTitleClass = 'showcase-variant-title cm-text-lg cm-font-semibold cm-leading-tight';
 const fullWidthVariants = new Set([
   'container',
   'data-table',
@@ -324,7 +325,17 @@ function renderVariant(
   headingId?: string,
 ) {
   return h(components.CmStack, { ...attrs, class: ['showcase-variant cm-min-w-0', attrs.class] }, () => [
-    title ? h(heading, { class: variantTitleClass, id: headingId, tabindex: headingId ? -1 : undefined }, title) : null,
+    title
+      ? h(
+          heading,
+          {
+            class: heading === 'h3' ? exampleSectionTitleClass : variantTitleClass,
+            id: headingId,
+            tabindex: headingId ? -1 : undefined,
+          },
+          title,
+        )
+      : null,
     content(),
   ]);
 }
@@ -613,6 +624,19 @@ function renderButtonStyles(
   );
 }
 
+function modalExampleGroups(slug: string, examples: ShowcaseExample[]) {
+  const groups = new Map<string, { label: string; examples: ShowcaseExample[] }>();
+  for (const example of examples) {
+    const isDialogSize =
+      slug === 'dialog' && (example.id === 'dialog-default' || example.id.startsWith('dialog-default--size-'));
+    const id = isDialogSize ? 'dialog-sizes' : example.id;
+    const group = groups.get(id) ?? { label: isDialogSize ? 'Sizes' : example.label, examples: [] };
+    group.examples.push(example);
+    groups.set(id, group);
+  }
+  return [...groups];
+}
+
 function renderModalExamples(
   slug: string,
   examples: ShowcaseExample[],
@@ -621,7 +645,12 @@ function renderModalExamples(
 ) {
   const row = (buttons: VNodeChild[]) => h(components.CmInline, { class: 'showcase-modal-launchers' }, () => buttons);
   const launcher = (example: ShowcaseExample) => h(Example, { example, options, key: example.id });
-  if (slug !== 'drawer') return row(examples.map(launcher));
+  if (slug !== 'drawer') {
+    if (heading === 'h4') return row(examples.map(launcher));
+    return modalExampleGroups(slug, examples).map(([id, group]) =>
+      renderVariant(group.label, () => row(group.examples.map(launcher)), { key: id }, heading, variantHeadingId(id)),
+    );
+  }
 
   const groupedIds = new Set(drawerExampleGroups.flatMap(({ ids }) => ids));
   return [
@@ -660,7 +689,7 @@ function renderModalExamples(
         h(
           heading,
           {
-            class: variantTitleClass,
+            class: heading === 'h3' ? exampleSectionTitleClass : variantTitleClass,
             id: heading === 'h3' ? variantHeadingId(`${ids[0]}-group`) : undefined,
             tabindex: heading === 'h3' ? -1 : undefined,
           },
@@ -683,7 +712,14 @@ export function showcaseExampleSections(slug: string, examples: ShowcaseExample[
       ...drawerExampleGroups.map(({ label, ids }) => subsection(variantHeadingId(`${ids[0]}-group`), label)),
     ];
   }
-  if (modalExamples.has(slug)) return sections;
+  if (modalExamples.has(slug)) {
+    return [
+      ...sections,
+      ...modalExampleGroups(slug, examples)
+        .filter(([, { label }]) => label)
+        .map(([id, { label }]) => subsection(variantHeadingId(id), label)),
+    ];
+  }
   return [
     ...sections,
     ...buttonStyleGroups(examples).map(([axis, { title }]) => subsection(variantHeadingId(`${slug}-${axis}`), title)),
@@ -702,14 +738,16 @@ export function renderShowcasePanel(
   canonical?: () => VNodeChild,
 ) {
   const label = `component-${slug}`;
-  const variantHeading = heading === 'h2' ? 'h3' : 'h4';
+  const dedicatedPage = heading === 'h2';
+  const variantHeading = dedicatedPage ? 'h3' : 'h4';
   const extraExamples = examples.filter((example) => !example.buttonStyle);
-  const buttonMatrix = slug === 'button' || slug === 'icon-button';
-  const linkMatrix = slug === 'link';
+  const buttonMatrix = !dedicatedPage && (slug === 'button' || slug === 'icon-button');
+  const linkMatrix = !dedicatedPage && slug === 'link';
   const variantContainer =
-    fullWidthVariants.has(slug) || slug.endsWith('-area') ? components.CmStack : components.CmGrid;
+    dedicatedPage || fullWidthVariants.has(slug) || slug.endsWith('-area') ? components.CmStack : components.CmGrid;
   const variantClass = [
     'showcase-variants cm-min-w-0',
+    dedicatedPage && 'cm-gap-8',
     buttonMatrix && 'cm-flex cm-flex-col cm-lg-grid cm-lg-grid-cols-3 cm-gap-4',
     linkMatrix && 'cm-flex cm-flex-col cm-md-grid cm-md-grid-cols-3 cm-lg-grid-cols-6 cm-gap-4',
   ];
@@ -732,16 +770,20 @@ export function renderShowcasePanel(
       h('header', [
         h(
           heading,
-          { id: label, class: componentTitleClass, tabindex: heading === 'h2' ? -1 : undefined },
-          heading === 'h2' ? 'Examples' : showcaseComponentTitle(slug),
+          { id: label, class: componentTitleClass, tabindex: dedicatedPage ? -1 : undefined },
+          dedicatedPage ? 'Examples' : showcaseComponentTitle(slug),
         ),
       ]),
-      before && heading === 'h2'
-        ? h('h3', { id: `${slug}-live-preview`, class: variantTitleClass, tabindex: -1 }, 'Live preview')
+      before && dedicatedPage
+        ? h('h3', { id: `${slug}-live-preview`, class: exampleSectionTitleClass, tabindex: -1 }, 'Live preview')
         : null,
       before?.(),
       modalExamples.has(slug)
-        ? renderModalExamples(slug, examples, options, variantHeading)
+        ? dedicatedPage
+          ? h(components.CmStack, { class: variantClass }, () =>
+              renderModalExamples(slug, examples, options, variantHeading),
+            )
+          : renderModalExamples(slug, examples, options, variantHeading)
         : examples.length
           ? buttonMatrix || linkMatrix
             ? h('div', { class: variantClass }, renderVariants())
