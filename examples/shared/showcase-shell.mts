@@ -1,17 +1,33 @@
+import { chevronRight } from '@codemonster-ru/ui-icons/controls';
 import { CmAppShell } from '@codemonster-ru/ui-layouts';
 import {
   CmBadge,
+  CmBreadcrumbs,
   CmContainer,
   CmDivider,
   CmGrid,
+  CmIcon,
   CmLink,
   CmPageHeader,
   CmStack,
   type CmTableOfContentsItem,
 } from '@codemonster-ru/ui-vue';
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, type FunctionalComponent, type PropType } from 'vue';
+import {
+  computed,
+  defineComponent,
+  h,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  type FunctionalComponent,
+  type PropType,
+} from 'vue';
 import { mountShowcaseNavigation } from './showcase-navigation.js';
-import { renderShowcaseNavigation, renderShowcaseSectionNavigation } from './showcase-navigation.mts';
+import {
+  renderShowcaseNavigation,
+  renderShowcaseSectionNavigation,
+  showcaseBreadcrumbs,
+} from './showcase-navigation.mts';
 
 export const showcaseGroupTitleClass = 'showcase-group-label cm-text-3xl cm-font-semibold cm-leading-tight';
 
@@ -43,6 +59,7 @@ export const ShowcaseShell = defineComponent({
   },
   setup(props, { slots }) {
     const shell = ref<InstanceType<typeof CmAppShell>>();
+    const breadcrumbs = computed(() => showcaseBreadcrumbs(props.path, props.base));
     let disconnect: (() => void) | undefined;
     onMounted(() => {
       const root = shell.value?.$el;
@@ -112,11 +129,24 @@ export const ShowcaseShell = defineComponent({
               },
               () =>
                 h('div', { class: 'showcase-catalog cm-flex cm-flex-col cm-gap-6' }, [
-                  h(CmPageHeader, {
-                    class: 'showcase-page-heading',
-                    title: props.label,
-                    description: props.description,
-                  }),
+                  h(
+                    CmPageHeader,
+                    {
+                      class: 'showcase-page-heading',
+                      title: props.label,
+                      description: props.description,
+                    },
+                    breadcrumbs.value.length
+                      ? {
+                          breadcrumbs: () =>
+                            h(
+                              CmBreadcrumbs,
+                              { items: breadcrumbs.value, ariaLabel: 'Catalog breadcrumb' },
+                              { separator: () => h(CmIcon, { icon: chevronRight }) },
+                            ),
+                        }
+                      : undefined,
+                  ),
                   slots.default?.(),
                 ]),
             ),

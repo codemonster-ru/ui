@@ -2225,6 +2225,18 @@ async function checkNavigation(page, base, adapter, width) {
     await page.goto(url(base, 'components/button/'), { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { level: 1, name: 'Button', exact: true }).waitFor();
     await page.locator('#demo-button [data-showcase-example]').first().waitFor();
+    const breadcrumb = page.getByRole('navigation', { name: 'Catalog breadcrumb', exact: true });
+    const parents = breadcrumb.getByRole('link');
+    assert.deepEqual(await parents.allTextContents(), ['Components', 'Actions and Links']);
+    const current = breadcrumb.locator('[aria-current="page"]');
+    assert.equal(await current.textContent(), 'Button');
+    assert.equal(await current.evaluate((item) => item.tagName), 'SPAN');
+    const group = breadcrumb.getByRole('link', { name: 'Actions and Links', exact: true });
+    await group.press('Enter');
+    await page.waitForURL(url(base, 'core/#actions'));
+    await page.locator('#actions').waitFor();
+    await page.goBack();
+    await current.waitFor();
   }
   if (width === 1440) await checkDedicatedButtonGroups(page, base, adapter);
   await page.goto(base, { waitUntil: 'domcontentloaded' });
