@@ -25,7 +25,7 @@ import type { CmMenuBarItem, VfMenuBarProps } from './menu-bar.types';
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<VfMenuBarProps>(), { ariaLabel: 'Menu bar', variant: 'default' });
+const props = withDefaults(defineProps<VfMenuBarProps>(), { ariaLabel: 'Menu bar' });
 const emit = defineEmits<{
   'update:modelValue': [value: string];
   'update:openPath': [values: string[]];
@@ -199,7 +199,6 @@ function onPointerLeave(event: PointerEvent): void {
     :data-cm-menu-bar-scroll="submenuTarget ? '' : undefined"
     :model-value="props.modelValue"
     :default-value="props.defaultValue"
-    :variant="props.variant"
     :aria-label="props.ariaLabel"
     :link-component="props.linkComponent"
     @update:open-path="changePath"

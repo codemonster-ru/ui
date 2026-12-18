@@ -10,6 +10,16 @@
       "default": "sidebar-content-aside",
       "values": ["content", "sidebar-content", "sidebar-content-aside"]
     },
+    "sidebarLabel": {
+      "type": "string",
+      "required": false,
+      "description": "Accessible name of the sidebar landmark."
+    },
+    "asideLabel": {
+      "type": "string",
+      "required": false,
+      "description": "Accessible name of the aside landmark."
+    },
     "sidebarCollapsed": {
       "type": "boolean",
       "required": false,

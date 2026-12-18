@@ -29,6 +29,7 @@ Vanilla HTML for every shared component. Start with [Button](./components/button
 ## Design foundations
 
 - [Design tokens and overrides](./tokens/getting-started.md)
+- [Migrate to the new design defaults](./migrate-design-defaults.md)
 - [Theme selection and persistence](./recipes/theme-switch.md)
 - [CSS and typography](./css/getting-started.md#typography)
 - [Icons and accessible labels](./components/display.md#icons)

@@ -31,7 +31,8 @@ export interface VfDataTableColumn extends Omit<CmDataTableColumn, 'header'> {
   header?: string;
 }
 
-export interface VfDataTableLabels extends Required<CmDataTableActionLabels> {
+export interface VfDataTableLabels
+  extends Required<Omit<CmDataTableActionLabels, 'widthEditor'>>, Pick<CmDataTableActionLabels, 'widthEditor'> {
   empty: string;
   error: string;
   loading: string;

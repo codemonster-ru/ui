@@ -14,8 +14,7 @@ import {
 } from '../dist/index.js';
 import { enterCmNativeModal } from '../dist/native-modal.js';
 
-// The canonical fixtures are what the Razor adapter renders, so enhancing those is the thing worth
-// proving: the controller has to work against markup it did not create.
+// Exercise the controllers on canonical HTML fixtures authored independently of the runtime.
 const contractsDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '../../../contracts');
 
 function mount(slug, name, factory) {
@@ -40,6 +39,30 @@ test('stepper leaves a disabled step alone', () => {
   const document = mount('stepper', 'stepper', createCmStepperController);
   document.querySelector('[data-cm-stepper-value="review"]').click();
   assert.equal(document.querySelector('[aria-current="step"]').dataset.cmStepperValue, 'billing');
+});
+
+test('stepper restores legacy vertical progress without a change event or focus', () => {
+  const html = readFileSync(resolve(contractsDirectory, 'stepper/cases/default.html'), 'utf8')
+    .replace('class="cm-stepper"', 'class="cm-stepper cm-stepper--vertical"')
+    .replace(' aria-current="step"', '')
+    .replace(' cm-stepper__trigger--current', '');
+  const { document } = new JSDOM(html).window;
+  const root = document.querySelector('.cm-stepper');
+  const changes = [];
+  root.addEventListener('cm:stepper-value-change', (event) => changes.push(event.detail.value));
+
+  new CmRuntime().register('stepper', createCmStepperController).start(document);
+  assert.equal(root.querySelector('[aria-current="step"]').dataset.cmStepperValue, 'billing');
+  assert.equal(root.querySelector('[data-cm-stepper-value="review"]').disabled, true);
+  assert.equal(document.activeElement, document.body);
+  assert.deepEqual(changes, []);
+
+  root.querySelector('[data-cm-stepper-value="account"]').click();
+  assert.deepEqual(changes, ['account']);
+
+  const invalid = new JSDOM(html.replace('progress-factor: 0.5', 'progress-factor: 0x0')).window.document;
+  new CmRuntime().register('stepper', createCmStepperController).start(invalid);
+  assert.equal(invalid.querySelector('[aria-current="step"]'), null);
 });
 
 test('nav menu collapses an open branch and reopens it', () => {

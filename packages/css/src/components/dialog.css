@@ -1,4 +1,4 @@
-@import '../primitives/modal-motion.css';
+@import '../primitives/modal.css';
 @import '../primitives/modal-scroll.css';
 @import '../primitives/modal-surface.css';
 
@@ -8,6 +8,7 @@
   inline-size: min(calc(100% - 2 * var(--cm-space-4)), calc(var(--cm-space-16) * 9));
   max-block-size: min(85vh, calc(var(--cm-space-16) * 12));
   border-radius: var(--cm-radius-overlay);
+  container: cm-dialog / inline-size;
 }
 
 .cm-dialog__surface {
@@ -20,6 +21,17 @@
   justify-content: flex-end;
 }
 
+/* Wrap the close button before the heading needs to split a word. */
+.cm-dialog__header:has(> .cm-dialog__title + .cm-dialog__close) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.cm-dialog__title:has(+ .cm-dialog__close) {
+  flex-basis: min-content;
+  overflow-wrap: break-word;
+}
+
 .cm-dialog__body {
   padding: var(--cm-space-4);
 }
@@ -30,6 +42,17 @@
 
 .cm-dialog--lg {
   inline-size: min(calc(100% - 2 * var(--cm-space-4)), calc(var(--cm-space-16) * 12));
+}
+
+@container cm-dialog (inline-size < 10rem) {
+  /* Let the native dialog scroll the whole surface when its heading and actions wrap. */
+  .cm-dialog__surface {
+    max-block-size: none;
+  }
+
+  .cm-dialog__surface > :is(.cm-dialog__header, .cm-dialog__footer) {
+    padding-block: var(--cm-space-2);
+  }
 }
 
 @media (forced-colors: active) {

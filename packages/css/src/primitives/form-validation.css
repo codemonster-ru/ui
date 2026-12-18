@@ -1,3 +1,17 @@
+/* Keep the native field focusable and use its sibling for the visible control. */
+:is(.cm-checkbox__input, .cm-radio__input, .cm-switch__input) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  opacity: 0;
+  white-space: nowrap;
+}
+
 .cm-checkbox__control,
 .cm-switch__control {
   --cm-form-validation-hover-fill: color-mix(

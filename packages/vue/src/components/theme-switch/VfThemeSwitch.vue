@@ -2,8 +2,8 @@
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import { computed, useAttrs } from 'vue';
 
+import { mergeCmClasses, omitCmOwnedAttrs } from '../../internal/root-attributes';
 import CmButton from '../button/CmButton.vue';
-import CmIconButton from '../icon-button/CmIconButton.vue';
 import CmIcon from '../icon/CmIcon.vue';
 import CmSwitch from '../switch/CmSwitch.vue';
 import type { CmSwitchSize, CmSwitchThumbContrast } from '../switch/switch.types';
@@ -38,6 +38,15 @@ const checked = computed(() => resolvedTheme.value === 'dark');
 const icon = computed(() => (checked.value ? moon : sun));
 const hasContent = computed(() => Boolean(props.label || slots.default));
 const actionLabel = computed(() => (checked.value ? 'Switch to light theme' : 'Switch to dark theme'));
+const iconButtonClasses = computed(() =>
+  mergeCmClasses(
+    'cm-icon-button',
+    `cm-icon-button--${props.buttonVariant === 'secondary' ? 'secondary' : 'ghost'}`,
+    `cm-icon-button--${props.size === 'sm' || props.size === 'lg' ? props.size : 'md'}`,
+    attrs.class,
+  ),
+);
+const iconButtonAttrs = () => omitCmOwnedAttrs(attrs, ['type', 'disabled', 'aria-label']);
 </script>
 
 <template>
@@ -54,17 +63,17 @@ const actionLabel = computed(() => (checked.value ? 'Switch to light theme' : 'S
       <template #leading><CmIcon :icon="icon" /></template>
       <slot>{{ props.label }}</slot>
     </CmButton>
-    <CmIconButton
+    <button
       v-else
-      v-bind="attrs"
-      :label="actionLabel"
-      :variant="props.buttonVariant"
-      :size="props.size"
+      v-bind="iconButtonAttrs()"
+      :class="iconButtonClasses"
+      type="button"
+      :aria-label="actionLabel"
       :disabled="props.disabled"
       @click="toggleTheme"
     >
-      <CmIcon :icon="icon" />
-    </CmIconButton>
+      <span class="cm-icon-button__icon" aria-hidden="true"><CmIcon :icon="icon" /></span>
+    </button>
   </template>
   <CmSwitch
     v-else

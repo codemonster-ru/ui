@@ -30,18 +30,30 @@ become a public runtime package until at least two concrete consumers need the s
 
 ## Integration ownership
 
-| Integration | Owns |
-| --- | --- |
-| `ui-vue` | Vue components, props, events, slots, and SSR rendering |
-| `ui-layouts` | Vue page layouts, shells, their regions, and responsive behavior |
+| Integration  | Owns                                                                             |
+| ------------ | -------------------------------------------------------------------------------- |
+| `ui-vue`     | Vue components, props, events, slots, and SSR rendering                          |
+| `ui-layouts` | Vue page layouts, shells, their regions, and responsive behavior                 |
 | Vanilla HTML | Template markup and application state, with optional enhancement by `ui-runtime` |
 
 Both integrations implement the same significant DOM, shared classes, native attributes, ARIA
 state, and behavior contract. Use the platform's normal bindings to connect application state.
 
-Annabel Razor can author the same canonical HTML. The separate Razor project owns its PHP adapter
-and layouts. See the [layout line decision](./layout-line-ownership.md) and
+The JavaScript parity tests compare Vue with the canonical HTML fixtures in `contracts/`. Behavior
+tests enhance those fixtures with `ui-runtime`.
+
+[CodeMonster UI Razor](https://github.com/codemonster-ru/ui-razor) is an independent Composer
+consumer. Its PHP adapter renders the public canonical HTML. Razor builds its asset bundle from
+pinned public CSS, Tokens, Runtime, Utilities, and Icons packages for shared styles, behavior,
+and icon data. The distribution cohort also pins `@codemonster-ru/floater.js` separately as a
+Runtime dependency. Vue and Layouts are verification references in the pinned cohort.
+The Razor project owns its PHP SSR, layouts, asset cohort, Gallery, verification, and Composer
+release. See the [layout line decision](./layout-line-ownership.md) and
 [current platform support](./platform-support.md).
+
+Fix defects in shared public contracts in the owning CodeMonster UI package, including defects
+first found by a Razor consumer. Resolve PHP adapter and Razor verification defects in the
+Razor project.
 
 ## Showcase and independent consumer
 
@@ -55,10 +67,11 @@ slots, and theme. The same requirement applies to a component nested in a compos
   container can constrain the available width or select a direction, theme, or breakpoint.
   Its private styles and helpers must not change the component's typography, tokens, internal
   layout, focus, accessibility state, or transitions.
-- A customized application recipe identifies itself beside the preview and provides the code
-  needed to reproduce it. State which assets, public configuration, CSS, and application
-  handlers contribute to the result. Keep a separate public example for the underlying
-  components. A recipe label alone does not exempt undocumented adjustments.
+- A customized application recipe identifies itself beside the preview. Keep the code needed
+  to reproduce it and a separate example of the underlying components in the verification build
+  or documentation. State which assets, public configuration, CSS, and application handlers
+  contribute to the result. The normal catalog shows one preview per application shell.
+  A recipe label alone does not exempt undocumented adjustments.
 - The independent test app installs the packed candidate outside the workspaces. It consumes
   public entries and shared declarative contracts. Showcase CSS, JavaScript, rendered markup,
   and source aliases are outside its dependency boundary.

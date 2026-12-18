@@ -12,7 +12,7 @@ import {
   type CmTabScrollEdge,
 } from '@codemonster-ru/ui-runtime/tabs-scroll';
 
-import type { CmTabItem } from './tabs.types';
+import type { CmTabItem, CmTabsProps } from './tabs.types';
 
 defineOptions({ inheritAttrs: false });
 
@@ -24,6 +24,11 @@ const props = defineProps({
   modelValue: { type: String as PropType<string | null>, default: null },
   defaultValue: { type: String as PropType<string | null>, default: null },
   scrollControls: { type: Boolean, default: undefined },
+  variant: {
+    type: String as PropType<NonNullable<CmTabsProps['variant']>>,
+    default: 'framed',
+    validator: (value: string) => value === 'framed' || value === 'underline',
+  },
 });
 const emit = defineEmits<{
   change: [value: string];
@@ -116,7 +121,9 @@ watch(
   { flush: 'post' },
 );
 watch(activeValue, measureIndicator, { flush: 'post' });
-const classes = computed(() => mergeCmClasses('cm-tabs', attrs.class));
+const classes = computed(() =>
+  mergeCmClasses('cm-tabs', props.variant === 'underline' && 'cm-tabs--underline', attrs.class),
+);
 const rootAttrs = () => omitCmOwnedAttrs(attrs, ['data-cm-controller', 'data-cm-tabs-value']);
 
 function tabId(item: CmTabItem): string {

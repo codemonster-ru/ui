@@ -4,6 +4,11 @@ Run this checklist for CodeMonster UI npm releases from the repository root, on 
 that will receive the package tags. Complete publication steps after the owner authorizes
 publication. VueForge releases belong to the archived project.
 
+For CodeMonster UI 3.0.0, qualify the [proposed npm package set](./migrate-design-defaults.md#use-a-matching-package-set)
+and obtain the owner's visual acceptance of the Vue and Vanilla showcases. Razor Gallery
+acceptance, adapter qualification, and Composer publication follow the
+[independent Razor release cycle](./architecture/package-topology-and-releases.md#release-ownership).
+
 ## Internal CodeMonster UI 2.0 candidate
 
 The original internal handoff for the seven-package `2.0.0` cohort used the
@@ -27,9 +32,15 @@ The tag preparation script derives `next` whenever the version contains a prerel
 - Use Node.js 24.15 or newer and npm 11.17.0, matching the release workflow and the root
   `packageManager` field.
 - Start from the protected default branch with a clean worktree.
-- Confirm the packages in scope use the target release versions and all other package versions remain
-  unchanged.
-- Confirm every package in scope has a non-empty matching section in its `CHANGELOG.md` file.
+- Confirm the packages selected for publication use the target release versions. Keep the package
+  versions outside the reviewed cohort unchanged.
+- For CodeMonster UI 3.0.0, verify all seven packages in the reviewed cohort and publish only the
+  six publication targets. In the exact release commit, synchronize the `ui-icons` workspace
+  manifest and lockfile to the already published `2.0.3`.
+  `npm run check:ui-registry-consumer` uses exact versions from all seven workspace manifests.
+  Reuse the published Icons artifact and limit release tags to the six publication targets.
+- Confirm every package selected for publication has a non-empty matching section in its
+  `CHANGELOG.md` file.
 - Confirm the root `overrides` entry still resolves `js-beautify` to `2.0.3`, replacing the
   vulnerable `1.x` formatter dependency that `@vue/test-utils` declares.
 - Confirm npm Trusted Publishing is configured for `.github/workflows/release-from-tag.yml`.
@@ -42,10 +53,11 @@ The tag preparation script derives `next` whenever the version contains a prerel
 
 Record the hosted CI result and Vue and Vanilla parity check on the exact release commit. Run
 the showcase browser regressions against both production builds. Record results by
-browser engine, adapter, theme, and viewport. Record native Safari, VoiceOver and NVDA
-separately from automated checks. Retain the reviewed `.tgz` files with SHA-256 digests and
-the product commit SHA. Record any pending manual checks and residual defects in the release
-handoff, and keep applicable blockers open until their gates are satisfied.
+browser engine, adapter, theme, and viewport. Check
+[representative mobile browsers](./architecture/browser-and-css-support.md#verification). Record
+native Safari, VoiceOver and NVDA separately from automated checks. Retain the reviewed `.tgz` files
+with SHA-256 digests and the product commit SHA. Record any pending manual checks and residual
+defects in the release handoff, and keep applicable blockers open until their gates are satisfied.
 
 Run every requested command even where `verify` repeats an earlier or later gate:
 

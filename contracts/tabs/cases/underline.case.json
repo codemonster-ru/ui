@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "tabs-underline",
+  "description": "Tabs with an underline selection indicator.",
+  "props": {
+    "id": "account-underline",
+    "variant": "underline",
+    "items": [
+      { "value": "profile", "label": "Profile", "content": "Profile settings." },
+      { "value": "security", "label": "Security", "content": "Security settings." }
+    ]
+  },
+  "slots": {}
+}

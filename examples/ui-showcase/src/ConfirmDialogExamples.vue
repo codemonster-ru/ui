@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { showcaseWrappingLabelStyle } from '../../shared/showcase-inline.mjs';
-import { nextTick, reactive, ref } from 'vue';
-import { ShowcaseStateExample } from '../../shared/showcase-layout-source.mts';
-import { CmBadge, CmButton, CmConfirmDialog, CmInline, CmStack } from '@codemonster-ru/ui-vue';
+import { computed, nextTick, reactive, ref } from 'vue';
+import { CmButton, CmConfirmDialog, CmInline, CmStack } from '@codemonster-ru/ui-vue';
+import { confirmDialogExampleGroups } from '../../shared/showcase-cases.mts';
+import { ShowcaseExampleGroup } from '../../shared/ShowcaseExampleGroup.mts';
+import { ShowcaseLauncherLabel } from '../../shared/showcase-render.mts';
 
 type DialogProps = InstanceType<typeof CmConfirmDialog>['$props'];
 interface Scenario {
@@ -12,7 +13,7 @@ interface Scenario {
   footer?: boolean;
 }
 
-defineProps<{ staticPreview?: boolean }>();
+const { heading = 'h3' } = defineProps<{ staticPreview?: boolean; heading?: 'h2' | 'h3' }>();
 
 const samples: Scenario[] = [
   { id: 'default', label: 'sm' },
@@ -36,6 +37,16 @@ const samples: Scenario[] = [
   { id: 'keep-open', label: 'Stay open', props: { closeOnConfirm: false } },
   { id: 'footer', label: 'Custom footer', footer: true },
 ];
+const groups = computed(() =>
+  heading === 'h2'
+    ? confirmDialogExampleGroups.map(({ id, label, sampleIds }) => ({
+        id,
+        label,
+        samples: samples.filter((sample) => sampleIds.includes(sample.id)),
+      }))
+    : [{ id: 'all', label: '', samples }],
+);
+
 const states = reactive<Record<string, { open: boolean; loading: boolean }>>(
   Object.fromEntries(samples.map(({ id }) => [id, { open: false, loading: false }])),
 );
@@ -58,59 +69,76 @@ async function finishLoading(id: string, event: MouseEvent) {
   <CmStack
     id="demo-confirm-dialog"
     as="section"
-    class="showcase-contracts"
+    class="showcase-contracts cm-min-w-0"
     data-showcase-component="confirm-dialog"
     aria-labelledby="component-confirm-dialog"
   >
-    <header><h3 id="component-confirm-dialog" class="showcase-component-title">Confirm Dialog</h3></header>
-    <CmInline class="showcase-modal-launchers">
-      <div
-        v-for="sample in samples"
-        :id="`preview-confirm-dialog-${sample.id}`"
-        :key="sample.id"
-        class="showcase-demo"
-        :data-showcase-example="`confirm-dialog-${sample.id}`"
-        :data-confirm-keep-open="sample.props?.closeOnConfirm === false ? '' : undefined"
+    <header>
+      <component
+        :is="heading"
+        id="component-confirm-dialog"
+        :tabindex="heading === 'h2' ? -1 : undefined"
+        class="showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight"
       >
-        <CmButton
-          variant="secondary"
-          :aria-label="`${sample.label} (Confirm Dialog)`"
-          :data-showcase-open="staticPreview ? '' : undefined"
-          @click="open(sample, $event)"
-        >
-          <span data-showcase-application-content="label" :style="showcaseWrappingLabelStyle">{{ sample.label }}</span>
-        </CmButton>
-        <CmConfirmDialog
-          v-bind="sample.props"
-          v-model:open="states[sample.id].open"
-          :disable-teleport="staticPreview"
-          :initial-focus="staticPreview && sample.props?.loading ? 'dialog' : sample.props?.initialFocus"
-          :loading="states[sample.id].loading"
-          @confirm="lastResult = `${sample.label} · Confirmed`"
-          @cancel="lastResult = `${sample.label} · Cancelled`"
+        {{ heading === 'h2' ? 'Examples' : 'Confirm Dialog' }}
+      </component>
+    </header>
+    <ShowcaseExampleGroup
+      v-for="group in groups"
+      :key="group.id"
+      :title="group.label"
+      :heading-id="group.id"
+      focus-heading
+    >
+      <div class="showcase-modal-launchers cm-flex cm-flex-wrap cm-items-center cm-justify-center cm-gap-4">
+        <div
+          v-for="sample in group.samples"
+          :id="`preview-confirm-dialog-${sample.id}`"
+          :key="sample.id"
+          class="showcase-demo"
+          :data-showcase-example="`confirm-dialog-${sample.id}`"
+          :data-confirm-keep-open="sample.props?.closeOnConfirm === false ? '' : undefined"
         >
           <CmButton
-            v-if="states[sample.id].loading || (staticPreview && sample.props?.loading)"
             variant="secondary"
-            data-confirm-finish
-            @click="finishLoading(sample.id, $event)"
+            size="sm"
+            :aria-label="`${sample.label} (Confirm Dialog)`"
+            :data-showcase-open="staticPreview ? '' : undefined"
+            @click="open(sample, $event)"
           >
-            Finish loading
+            <ShowcaseLauncherLabel :label="sample.label" />
           </CmButton>
-          <template v-if="staticPreview && sample.props?.loading" #footer>
-            <CmButton variant="secondary" disabled>Cancel</CmButton>
-            <CmButton variant="danger" loading>Confirm</CmButton>
-          </template>
-          <template v-else-if="sample.footer" #footer="{ cancel, confirm }">
-            <CmButton variant="secondary" @click="cancel">Go back</CmButton>
-            <CmButton @click="confirm">Apply change</CmButton>
-          </template>
-        </CmConfirmDialog>
+          <CmConfirmDialog
+            v-bind="sample.props"
+            v-model:open="states[sample.id].open"
+            :disable-teleport="staticPreview"
+            :initial-focus="staticPreview && sample.props?.loading ? 'dialog' : sample.props?.initialFocus"
+            :loading="states[sample.id].loading"
+            @confirm="lastResult = `${sample.label} · Confirmed`"
+            @cancel="lastResult = `${sample.label} · Cancelled`"
+          >
+            <CmButton
+              v-if="states[sample.id].loading || (staticPreview && sample.props?.loading)"
+              variant="secondary"
+              data-confirm-finish
+              @click="finishLoading(sample.id, $event)"
+            >
+              Finish loading
+            </CmButton>
+            <template v-if="staticPreview && sample.props?.loading" #footer>
+              <CmButton variant="secondary" disabled>Cancel</CmButton>
+              <CmButton variant="danger" loading>Confirm</CmButton>
+            </template>
+            <template v-else-if="sample.footer" #footer="{ cancel, confirm }">
+              <CmButton variant="secondary" @click="cancel">Go back</CmButton>
+              <CmButton @click="confirm">Apply change</CmButton>
+            </template>
+          </CmConfirmDialog>
+        </div>
       </div>
-    </CmInline>
+    </ShowcaseExampleGroup>
     <CmInline role="status" data-confirm-result>
-      <CmBadge v-if="staticPreview || lastResult" :hidden="!lastResult" variant="outline">{{ lastResult }}</CmBadge>
+      <span data-confirm-message>{{ lastResult }}</span>
     </CmInline>
-    <ShowcaseStateExample slug="confirm-dialog" :adapter="staticPreview ? 'vanilla' : 'vue'" />
   </CmStack>
 </template>

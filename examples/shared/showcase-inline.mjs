@@ -82,6 +82,130 @@ export function handleShowcaseDemoClick(demo, event) {
   }
 }
 
+export function mountShowcaseWidthControls(demo) {
+  const controls = demo.querySelector('details[data-showcase-width-controls]');
+  const summary = controls?.querySelector('summary');
+  const width = controls?.querySelector('[data-showcase-width-value]');
+  const label = controls?.querySelector('[data-showcase-width-label]');
+  const apply = controls?.querySelector('[data-showcase-width-apply]');
+  if (!summary || !width || !label || !apply) return;
+
+  let disconnect;
+  const observer = new MutationObserver(connect);
+
+  function connect() {
+    const editor = demo.querySelector('.cm-data-table__width-editor');
+    const nativeSummary = editor?.querySelector('summary');
+    const nativeSelect = editor?.querySelector('select');
+    const nativeWidth = editor?.querySelector('input');
+    const nativeApply = editor?.querySelector('button');
+    const nativeLabel = nativeWidth?.labels[0];
+    if (!nativeSummary || !nativeSelect || !nativeWidth || !nativeApply || !nativeLabel) return;
+    observer.disconnect();
+
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    const EventConstructor = demo.ownerDocument.defaultView.Event;
+    const resetWidth = () => {
+      label.textContent = nativeLabel.textContent.trim();
+      width.value = nativeWidth.value;
+      width.dispatchEvent(new EventConstructor('input', { bubbles: true }));
+      width.removeAttribute('aria-invalid');
+    };
+    const close = () => {
+      controls.open = false;
+      editor.open = false;
+      summary.focus();
+    };
+    const openEditor = () => {
+      if (editor.open) return;
+      // Reset the hidden editor without triggering the visible Select's outside-click handler.
+      nativeSummary.dispatchEvent(new EventConstructor('click'));
+      editor.open = true;
+    };
+
+    controls.addEventListener(
+      'toggle',
+      () => {
+        if (controls.open && !editor.open) {
+          openEditor();
+          resetWidth();
+        } else if (!controls.open) editor.open = false;
+      },
+      options,
+    );
+    controls.addEventListener(
+      'focusin',
+      (event) => {
+        if (!event.target.matches('[role="combobox"]')) return;
+        nativeSelect.dispatchEvent(new EventConstructor('focus'));
+        label.textContent = nativeLabel.textContent.trim();
+      },
+      options,
+    );
+    controls.addEventListener(
+      'cm:select-value-change',
+      (event) => {
+        if (!controls.open) return;
+        openEditor();
+        const index = Number(event.detail.value);
+        if (!Number.isInteger(index) || index < 0 || index >= nativeSelect.length) return;
+        nativeSelect.selectedIndex = index;
+        nativeSelect.dispatchEvent(new EventConstructor('change'));
+        resetWidth();
+      },
+      options,
+    );
+    controls.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.defaultPrevented || !controls.open) return;
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          event.preventDefault();
+          close();
+        } else if (event.key === 'Enter' && event.target === width && !event.isComposing) {
+          event.preventDefault();
+        }
+      },
+      options,
+    );
+    apply.addEventListener(
+      'click',
+      () => {
+        if (!controls.open) return;
+        openEditor();
+        nativeWidth.value = width.value;
+        nativeApply.click();
+        if (nativeWidth.getAttribute('aria-invalid') === 'true' && editor.open) {
+          width.setAttribute('aria-invalid', 'true');
+          width.focus();
+        } else {
+          width.removeAttribute('aria-invalid');
+          close();
+        }
+      },
+      options,
+    );
+    editor.hidden = true;
+    controls.hidden = false;
+    disconnect = () => {
+      events.abort();
+      editor.open = false;
+      editor.hidden = false;
+      controls.open = false;
+      controls.hidden = true;
+    };
+  }
+
+  observer.observe(demo, { childList: true, subtree: true });
+  connect();
+  return () => {
+    observer.disconnect();
+    disconnect?.();
+  };
+}
+
 export function mountShowcasePaginationAnnouncement(demo) {
   const rows = demo.querySelector('.cm-data-table__pagination-summary');
   const page = demo.querySelector('.cm-data-table__page-summary');

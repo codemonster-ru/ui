@@ -130,8 +130,10 @@ export async function preparePublishedLayoutReplay(installation, showcases, slug
       stdin: {
         contents: [
           '@codemonster-ru/ui-tokens/tokens.css',
+          '@codemonster-ru/ui-tokens/breakpoints.css',
           '@codemonster-ru/ui-css/fonts.css',
           '@codemonster-ru/ui-css/styles.css',
+          '@codemonster-ru/ui-utilities/utilities.css',
         ]
           .map((entry) => `@import "${entry}";`)
           .join('\n'),

@@ -23,7 +23,6 @@ See the [component quality matrix](./quality-matrix.md) for declared states and 
 | Component | Vue guide | Vanilla contract or HTML |
 | --- | --- | --- |
 | Button | [Guide](./button.md) | [Contract](../../contracts/button/contract.md) |
-| IconButton | [Guide](./icon-button.md) | [Contract](../../contracts/icon-button/contract.md) |
 | Link | [Guide](./navigation.md#apis) | [Contract](../../contracts/link/contract.md) |
 | Field | [Guide](./forms.md#field-api) | [Contract](../../contracts/field/contract.md) |
 | Fieldset | [Guide](./fieldset.md) | [Contract](../../contracts/fieldset/contract.md) |

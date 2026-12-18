@@ -16,14 +16,18 @@ for (const slug of ['checkbox', 'radio', 'switch', 'textarea']) {
 
 for (const slug of ['checkbox', 'radio', 'switch']) {
   test(`keeps the native ${slug} input focusable`, async () => {
-    const css = await readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8');
-    const inputRule = css.match(new RegExp(`\\.cm-${slug}__input\\s*\\{(?<declarations>[^}]*)\\}`, 'u'))?.groups
+    const [css, validation] = await Promise.all(
+      [`components/${slug}`, 'primitives/form-validation'].map((name) =>
+        readFile(new URL(`../src/${name}.css`, import.meta.url), 'utf8'),
+      ),
+    );
+    const inputRule = validation.match(new RegExp(`\\.cm-${slug}__input[^{]*\\{(?<declarations>[^}]*)\\}`, 'u'))?.groups
       ?.declarations;
 
+    assert.match(css, /@import '\.\.\/primitives\/form-validation\.css';/u);
     assert.ok(inputRule);
     assert.match(inputRule, /opacity: 0;/u);
     assert.doesNotMatch(inputRule, /display: none;/u);
-    const validation = await readFile(new URL('../src/primitives/form-validation.css', import.meta.url), 'utf8');
     assert.ok(validation.includes(`.cm-${slug}__input:enabled:focus-visible + .cm-${slug}__control`));
   });
 }
@@ -40,7 +44,8 @@ test('preserves frozen selection-control geometry and typography', async () => {
     assert.match(css, /border-color: var\(--cm-color-interactive-primary-border\);/u);
   }
 
-  assert.match(checkbox, /--cm-checkbox-control-size: 1\.25rem;/u);
+  assert.match(checkbox, /--cm-checkbox-control-size: var\(--cm-space-5\);/u);
+  assert.match(radio, /--cm-radio-control-size: var\(--cm-space-5\);/u);
   assert.match(checkbox, /--cm-checkbox-control-offset: 0\.125rem;/u);
   assert.match(checkbox, /border-radius: calc\(var\(--cm-radius-control-tight\) - 0\.0625rem\);/u);
   assert.match(checkbox, /\.cm-checkbox__input:disabled:indeterminate \+ \.cm-checkbox__control \.cm-checkbox__mark/u);
@@ -57,12 +62,14 @@ test('preserves frozen selection-control geometry and typography', async () => {
 });
 
 test('preserves frozen switch and textarea dimensions', async () => {
-  const [switchCss, textarea] = await Promise.all(
-    ['switch', 'textarea'].map((slug) => readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8')),
+  const [switchCss, textarea, field] = await Promise.all(
+    ['components/switch', 'components/textarea', 'primitives/field-control'].map((slug) =>
+      readFile(new URL(`../src/${slug}.css`, import.meta.url), 'utf8'),
+    ),
   );
 
   assert.match(switchCss, /--cm-switch-track-inline-size: 2\.375rem;/u);
-  assert.match(switchCss, /--cm-switch-track-block-size: 1\.375rem;/u);
+  assert.match(switchCss, /--cm-switch-track-block-size: calc\(var\(--cm-space-5\) \+ 0\.125rem\);/u);
   assert.match(switchCss, /--cm-switch-thumb-size: 1rem;/u);
   assert.match(switchCss, /\.cm-switch:dir\(rtl\)/u);
   assert.match(switchCss, /border-color: var\(--cm-color-interactive-primary-border\);/u);
@@ -70,6 +77,10 @@ test('preserves frozen switch and textarea dimensions', async () => {
   assert.match(textarea, /\.cm-textarea--sm[\s\S]*min-block-size: 4\.5rem;/u);
   assert.match(textarea, /\.cm-textarea--lg[\s\S]*min-block-size: 7rem;/u);
   assert.match(textarea, /padding: var\(--cm-field-padding-md\);/u);
-  assert.match(textarea, /border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u);
+  assert.match(textarea, /@import '\.\.\/primitives\/field-control\.css';/u);
+  assert.match(
+    field,
+    /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*border: var\(--cm-border-width\) solid\s+color-mix\(in srgb, var\(--cm-color-border-interactive\) 91%, var\(--cm-color-background-canvas\)\);/u,
+  );
   assert.match(textarea, /border-color: var\(--cm-color-interactive-primary-border\);/u);
 });

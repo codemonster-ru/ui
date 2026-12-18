@@ -6,7 +6,11 @@ import {
   resolveCmAnchoredTarget,
   type CmAnchoredStyle,
 } from '@codemonster-ru/ui-runtime/anchored-position';
-import { authoredTriggerElement, CmAuthoredTrigger, disclosureTriggerActions } from '../../internal/disclosure-trigger';
+import {
+  CmDisclosureTrigger,
+  disclosureTriggerActions,
+  resolveDisclosureElement,
+} from '../../internal/disclosure-trigger';
 import { useCmFloatingPaint } from '../../internal/floating-paint';
 import { mergeCmClasses, omitCmOwnedAttrs } from '../../internal/root-attributes';
 import { useCmHydrated } from '../../internal/hydration';
@@ -59,10 +63,7 @@ const slots = defineSlots<{
 const root = ref<HTMLElement>();
 const trigger = ref<HTMLElement>();
 const menu = shallowRef<ComponentPublicInstance>();
-const menuElement = computed(() => {
-  const element: unknown = menu.value?.$el;
-  return typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? element : undefined;
-});
+const menuElement = computed(() => resolveDisclosureElement(menu.value));
 const coordinates = shallowRef<CmAnchoredStyle>();
 const portalWidth = ref(0);
 const localOpen = ref(resolveDisclosureOpen(props.open ?? props.defaultOpen, props.disabled));
@@ -170,7 +171,7 @@ function toggle(event?: MouseEvent): void {
 
 const { activate, toggleFromSlot } = disclosureTriggerActions(toggle);
 function captureTrigger(element: Element | ComponentPublicInstance | null): void {
-  trigger.value = authoredTriggerElement(element);
+  trigger.value = resolveDisclosureElement(element);
 }
 
 function onDocumentClick(event: MouseEvent): void {
@@ -214,11 +215,12 @@ useCmHydrated();
     data-cm-controller="dropdown"
     :data-cm-dropdown-close-on-select="props.closeOnSelect ? undefined : 'false'"
   >
-    <CmAuthoredTrigger
-      v-if="props.triggerAsChild && slots.trigger"
+    <CmDisclosureTrigger
       :id="`${props.id}-trigger`"
       :panel-id="`${props.id}-menu`"
       :label="props.label"
+      :aria-label="slots.trigger ? props.label : undefined"
+      :as-child="props.triggerAsChild && Boolean(slots.trigger)"
       :open="localOpen"
       :disabled="props.disabled"
       :capture="captureTrigger"
@@ -227,26 +229,10 @@ useCmHydrated();
       trigger-class="cm-dropdown__trigger"
       popup="menu"
     >
-      <slot name="trigger" :open="localOpen" :disabled="props.disabled" :toggle="toggleFromSlot" />
-    </CmAuthoredTrigger>
-    <button
-      v-else
-      :id="`${props.id}-trigger`"
-      ref="trigger"
-      class="cm-dropdown__trigger"
-      type="button"
-      aria-haspopup="menu"
-      :aria-label="slots.trigger ? props.label : undefined"
-      :aria-controls="`${props.id}-menu`"
-      :aria-expanded="localOpen"
-      :disabled="props.disabled || undefined"
-      @click="activate"
-      @keydown="onTriggerKeydown"
-    >
       <slot name="trigger" :open="localOpen" :disabled="props.disabled" :toggle="toggleFromSlot">{{
         props.label
       }}</slot>
-    </button>
+    </CmDisclosureTrigger>
     <Teleport :to="teleportTarget ?? 'body'" :disabled="!teleportTarget">
       <CmMenu
         :id="`${props.id}-menu`"

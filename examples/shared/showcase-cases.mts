@@ -1,4 +1,4 @@
-import { showcaseWrappingLabelStyle } from './showcase-inline.mjs';
+import { archive, fileText, folderOpen, house } from '@codemonster-ru/ui-icons';
 import { showcaseCaseVariants, showcaseVariantValue, tones } from './showcase-matrices.mts';
 import { layoutExamples, columns as warehouseColumns, rows as warehouseRows } from './showcase-layout-data.mts';
 
@@ -33,6 +33,11 @@ interface ComponentManifest {
 export interface ShowcaseExample extends ShowcaseCase {
   slug: string;
   label: string;
+  sizeGroup?: {
+    id: string;
+    label: string;
+    size: string;
+  };
   buttonStyle?: {
     axis: 'size' | 'variant' | 'state';
     size: string;
@@ -73,7 +78,7 @@ const feedbackFirstExamples: Record<string, string[]> = {
 };
 const sizedFormExamples: Record<string, string> = {
   'input-enhanced': 'Password',
-  'textarea-default': '',
+  'textarea-default': 'Sizes',
   'select-clearable': 'Clearable',
   'date-picker-clearable': 'Clearable',
   'checkbox-checked': 'Checked',
@@ -81,15 +86,36 @@ const sizedFormExamples: Record<string, string> = {
   'radio-checked': 'Checked',
   'switch-custom-thumb': 'Thumb icon',
 };
+const sizeGroupLabels: Record<string, string> = {
+  ...sizedFormExamples,
+  'avatar-label': 'Initials',
+  'progress-spinner-default': 'Sizes',
+  'container-default': 'Sizes',
+};
 const formSizes = ['sm', 'md', 'lg'];
 const firstFormSizeGroups = new Set(['input-enhanced', 'select-clearable', 'date-picker-clearable', 'radio-checked']);
 export const drawerExampleGroups = [
-  { label: 'Sides', ids: ['drawer-open', 'drawer-default', 'drawer-top', 'drawer-bottom'] },
+  {
+    label: 'Sides',
+    ids: ['drawer-open', 'drawer-default', 'drawer-top', 'drawer-bottom', 'drawer-left', 'drawer-right'],
+  },
   {
     label: 'Sizes',
     ids: ['drawer-default--size-sm', 'drawer-default--size-lg', 'drawer-default--size-full'],
   },
 ];
+export const confirmDialogExampleGroups = [
+  { id: 'example-heading-confirm-dialog-sizes', label: 'Sizes', sampleIds: ['default', 'medium', 'large'] },
+  { id: 'example-heading-confirm-dialog-states', label: 'States', sampleIds: ['disabled', 'loading'] },
+  { id: 'example-heading-confirm-dialog-customization', label: 'Customization', sampleIds: ['labels', 'footer'] },
+  { id: 'example-heading-confirm-dialog-behavior', label: 'Behavior', sampleIds: ['keep-open'] },
+];
+
+export const confirmDialogExampleSections = [
+  { id: 'component-confirm-dialog', label: 'Examples' },
+  ...confirmDialogExampleGroups.map(({ id, label }) => ({ id, label, level: 2 })),
+];
+
 const firstModalExamples: Record<string, string[]> = {
   dialog: ['dialog-default--size-sm', 'dialog-default', 'dialog-default--size-lg'],
   drawer: drawerExampleGroups.flatMap(({ ids }) => ids),
@@ -129,13 +155,46 @@ const component = (component: string, props?: DemoNode['props'], slots?: DemoNod
 const icon = (icon: string): DemoNode => component('icon', { icon });
 
 const supplemental: Record<string, Partial<ShowcaseCase>[]> = {
+  'nav-menu': [
+    {
+      id: 'nav-menu-icons',
+      props: {
+        variant: 'sidebar',
+        compact: false,
+        value: 'active',
+        items: [
+          { value: 'dashboard', label: 'Dashboard', href: '/dashboard', leadingIcon: house },
+          {
+            value: 'projects',
+            label: 'Projects',
+            leadingIcon: folderOpen,
+            children: [
+              { value: 'active', label: 'Active', href: '/projects/active', leadingIcon: fileText },
+              { value: 'archived', label: 'Archived', href: '/projects/archived', leadingIcon: archive },
+            ],
+          },
+        ],
+      },
+    },
+  ],
   avatar: [{ id: 'avatar-slot', props: { image: null, label: null }, slots: { default: icon('user') } }],
   'content-area': [{ id: 'content-area-unpadded', props: { as: 'section', padded: false } }],
   stack: [{ id: 'stack-article', props: { as: 'article' } }],
   checkbox: [{ id: 'checkbox-default--invalid-indeterminate', props: { invalid: true, indeterminate: true } }],
+  'column-chooser': [{ id: 'column-chooser-disabled', props: { disabled: true } }],
+  drawer: [
+    { id: 'drawer-left', props: { side: 'left' } },
+    { id: 'drawer-right', props: { side: 'right' } },
+  ],
   dropdown: [{ id: 'dropdown-disabled', props: { disabled: true, open: false } }],
   fieldset: [{ id: 'fieldset-invalid', props: { invalid: true, error: 'Select at least one notification option.' } }],
   'group-box': [{ id: 'group-box-disabled', props: { disabled: true } }],
+  input: [
+    { id: 'input-email', props: { type: 'email' }, attributes: { 'aria-label': 'Email address' } },
+    { id: 'input-search', props: { type: 'search' }, attributes: { 'aria-label': 'Search projects' } },
+    { id: 'input-tel', props: { type: 'tel' }, attributes: { 'aria-label': 'Phone number' } },
+    { id: 'input-url', props: { type: 'url' }, attributes: { 'aria-label': 'Project URL' } },
+  ],
   'page-header': [
     {
       id: 'page-header-slots',
@@ -182,35 +241,32 @@ function adaptContracts(source: ShowcaseCase[]) {
       case 'skeleton-default':
         return { ...fixture, props: { minHeight: '2.5rem' } };
       case 'skeleton-gate-ready': {
-        const placeholder = (inlineSize: string, minHeight = '1.5rem') =>
-          component(
-            'div',
-            { style: { inlineSize: `min(100%, ${inlineSize})` } },
-            {
-              default: component('skeleton', { radius: 'control', minHeight }),
-            },
-          );
-        const rows = { style: '--cm-layout-gap: var(--cm-space-2)' };
+        const placeholder = (minHeight = '1.25rem') =>
+          component('skeleton', { class: 'cm-w-full', radius: 'control', minHeight });
         return {
           ...fixture,
           props: { ...fixture.props, minHeight: undefined },
           slots: {
-            default: component('stack', rows, {
+            default: component('stack', undefined, {
               default: [
-                '<h4 data-showcase-application-content="invoice-title" style="margin:0;font-size:var(--cm-font-size-md);font-weight:var(--cm-font-weight-semibold)">Invoice INV-1042</h4>',
+                '<h4 data-showcase-application-content="invoice-title" class="cm-text-md cm-font-semibold">Invoice INV-1042</h4>',
                 '<div>Design subscription</div>',
                 component('inline', undefined, {
                   default: ['<strong>$120.00</strong>', component('badge', { tone: 'success' }, { default: 'Paid' })],
                 }),
               ],
             }),
-            skeleton: component('stack', rows, {
+            skeleton: component('stack', undefined, {
               default: [
-                placeholder('9rem'),
-                placeholder('9.5rem'),
-                component('inline', undefined, {
-                  default: [placeholder('3.5rem'), placeholder('2.25rem', '1.375rem')],
-                }),
+                placeholder(),
+                placeholder(),
+                component(
+                  'div',
+                  { class: 'cm-flex cm-gap-2' },
+                  {
+                    default: [placeholder(), placeholder('1.375rem')],
+                  },
+                ),
               ],
             }),
           },
@@ -260,7 +316,14 @@ function adaptContracts(source: ShowcaseCase[]) {
           },
         };
       case 'menu-states':
-        return { ...fixture, slots: { itemOpen: '<strong>Open project</strong>' } };
+        return { ...fixture, slots: { itemOpen: 'Open project' } };
+      case 'menu-bar-groups': {
+        const [workspace, help] = fixture.props.items as [{ children: unknown[] }, unknown];
+        return {
+          ...fixture,
+          props: { ...fixture.props, items: [{ ...workspace, children: [...workspace.children, help] }] },
+        };
+      }
       case 'menu-bar-default':
       case 'menu-bar-icons':
       case 'menu-bar-compact-edge':
@@ -364,8 +427,9 @@ function adaptContracts(source: ShowcaseCase[]) {
               { value: 'rename', label: 'Rename', iconName: 'fileText' },
             ].map(({ value, label, iconName }, index) =>
               component(
-                'icon-button',
+                'button',
                 {
+                  iconOnly: true,
                   label,
                   title: label,
                   variant: 'ghost',
@@ -427,16 +491,12 @@ function adaptContracts(source: ShowcaseCase[]) {
           },
           slots: {
             legend: fixture.slots.legend,
-            default: component(
-              'stack',
-              { style: '--cm-layout-gap: var(--cm-space-2)' },
-              {
-                default: [
-                  component('radio', { label: 'Email', name: 'contact_method', value: 'email' }),
-                  component('radio', { label: 'Phone', name: 'contact_method', value: 'phone' }),
-                ],
-              },
-            ),
+            default: component('stack', undefined, {
+              default: [
+                component('radio', { label: 'Email', name: 'contact_method', value: 'email' }),
+                component('radio', { label: 'Phone', name: 'contact_method', value: 'phone' }),
+              ],
+            }),
           },
         };
       case 'group-box-default':
@@ -462,10 +522,12 @@ function adaptContracts(source: ShowcaseCase[]) {
       case 'container-fluid':
         return {
           ...fixture,
-          attributes:
-            fixture.id === 'container-default' ? { style: '--cm-container-max-width: min(80%, 32rem)' } : undefined,
           slots: { default: component('section', { surface: true }, { default: 'Page content' }) },
         };
+      case 'divider-vertical':
+        return { ...fixture, attributes: undefined };
+      case 'tabs-overflow':
+        return { ...fixture, attributes: undefined };
       case 'grid-default':
         return {
           ...fixture,
@@ -481,7 +543,11 @@ function adaptContracts(source: ShowcaseCase[]) {
           ...fixture,
           slots: {
             default: ['Save', 'Duplicate', 'Archive'].map((label) =>
-              component('button', { variant: 'secondary' }, { default: label }),
+              component(
+                'button',
+                { variant: 'secondary', size: 'sm', block: fixture.id === 'inline-default' },
+                { default: label },
+              ),
             ),
           },
         };
@@ -535,9 +601,10 @@ function adaptContracts(source: ShowcaseCase[]) {
             ...fixture.slots,
             default: component(
               'button',
-              { variant: 'secondary' },
+              { variant: 'secondary', size: 'sm' },
               {
-                default: `<span data-showcase-application-content="label" style="${showcaseWrappingLabelStyle}">Keyboard shortcuts</span>`,
+                default:
+                  '<span data-showcase-application-content="label">Keyboard <br class="cm-sm-hidden">shortcuts</span>',
               },
             ),
           },
@@ -587,15 +654,53 @@ function adaptContracts(source: ShowcaseCase[]) {
             ),
           },
         };
-      case 'icon-button-disabled':
+      case 'button-icon-only':
+        return { ...fixture, slots: { default: icon('magnifyingGlass') } };
+      case 'table-scroll-region':
+      case 'data-table-scroll-region': {
+        const invoices = [
+          ['number', 'Invoice number', 'INV-0042', 'INV-0043'],
+          ['customer', 'Customer', 'Northwind Trading Company', 'Contoso Design Studio'],
+          ['project', 'Project', 'Warehouse inventory redesign', 'Annual reporting dashboard'],
+          ['owner', 'Account manager', 'Morgan Lee', 'Alex Rivera'],
+          ['issued', 'Date issued', 'Dec 1, 2026', 'Dec 3, 2026'],
+          ['due', 'Payment due date', 'Dec 31, 2026', 'Jan 2, 2027'],
+          ['method', 'Payment method', 'Bank transfer', 'Credit card'],
+          ['status', 'Payment status', 'Paid in full', 'Awaiting payment'],
+          ['total', 'Total invoiced', '$12,400.00', '$8,750.00'],
+        ] as const;
+        if (fixture.id === 'data-table-scroll-region') {
+          return {
+            ...fixture,
+            props: {
+              ...fixture.props,
+              columns: invoices.map(([key, header]) => ({ key, header, minWidth: '144px' })),
+              rows: [2, 3].map((index) => ({
+                id: invoices[0][index].toLowerCase(),
+                cells: Object.fromEntries(invoices.map((column) => [column[0], column[index]])),
+              })),
+            },
+          };
+        }
         return {
           ...fixture,
-          props: { ...fixture.props, label: 'Search', size: 'md', variant: 'ghost' },
-          slots: { default: icon('magnifyingGlass') },
+          slots: {
+            header: `<tr>${invoices.map(([, header]) => `<th scope="col">${header.replaceAll(' ', '&nbsp;')}</th>`).join('')}</tr>`,
+            default: [2, 3]
+              .map(
+                (index) =>
+                  `<tr>${invoices
+                    .map((column, position) =>
+                      position === 0
+                        ? `<th scope="row">${column[index].replaceAll(' ', '&nbsp;')}</th>`
+                        : `<td>${column[index].replaceAll(' ', '&nbsp;')}</td>`,
+                    )
+                    .join('')}</tr>`,
+              )
+              .join(''),
+          },
         };
-      case 'icon-button-default':
-      case 'icon-button-warn':
-        return { ...fixture, slots: { default: icon('magnifyingGlass') } };
+      }
       case 'data-table-pinned': {
         const details = [
           { key: 'owner', header: 'Owner', width: '176px', cells: { apollo: 'Ada', zephyr: 'Grace' } },
@@ -684,16 +789,14 @@ function stable(value: unknown): string {
 
 const caseLabels: Record<string, string> = {
   'column-chooser-default': 'Column visibility',
-  'theme-switch-default': '',
+  'column-chooser-disabled': 'Disabled column chooser',
+  'theme-switch-default': 'Theme Switch',
   'accordion-default': 'Single open',
   'accordion-disabled': 'Disabled panel',
   'accordion-multiple-open': 'Multiple open',
   'accordion-rich-content': 'Rich content',
   'avatar-image': 'Photo',
   'avatar-image--shape-circle': 'Circle',
-  'avatar-label': 'sm',
-  'avatar-label--md': 'md',
-  'avatar-label--lg': 'lg',
   'avatar-slot': 'Icon',
   'badge-outline': 'Outline',
   'breadcrumbs-default': 'Default',
@@ -704,7 +807,7 @@ const caseLabels: Record<string, string> = {
   'checkbox-default': 'Unchecked',
   'checkbox-default--disabled': 'Disabled',
   'checkbox-default--invalid': 'Invalid',
-  'checkbox-default--invalid-indeterminate': 'Invalid · mixed',
+  'checkbox-default--invalid-indeterminate': 'Invalid mixed state',
   'command-palette-default': 'Search commands',
   'command-palette-idle': 'Idle',
   'command-palette-loading': 'Loading',
@@ -712,9 +815,7 @@ const caseLabels: Record<string, string> = {
   'command-palette-rich-content': 'Rich content',
   'aside-area-default': 'Default',
   'aside-area-default--appearance-plain': 'Plain',
-  'container-default': 'Custom max width',
-  'container-default--size-md': 'md',
-  'container-default--size-lg': 'lg',
+  'container-default': 'Default',
   'container-fluid': 'Fluid',
   'content-area-default': 'Padded',
   'content-area-unpadded': 'Unpadded',
@@ -729,22 +830,34 @@ const caseLabels: Record<string, string> = {
   'sidebar-area-default--appearance-plain': 'Plain',
   'stack-default': 'Vertical',
   'stack-article': 'Article',
-  'data-table-empty': 'emptyText',
+  'data-table-empty': 'Empty results',
+  'data-table-empty--loading': 'Loading before results',
+  'data-table-empty--error': 'Error',
+  'data-table-default--density-compact': 'Compact rows',
+  'data-table-default--striped': 'Striped rows',
+  'data-table-default--column-dividers': 'Column dividers',
+  'data-table-default--loadingVariant-mask': 'Loading overlay',
+  'data-table-default--loadingVariant-skeleton': 'Loading placeholders',
   'data-table-expansion': 'Row details',
   'data-table-interactive': 'Row selection',
   'data-table-pagination': 'Pagination',
   'data-table-pinned': 'Pinned columns',
-  'data-table-raw-rows': 'sortingMode=client',
+  'data-table-raw-rows': 'Client-side sorting',
   'data-table-resizable': 'Column resize',
+  'data-table-scroll-region': 'Scrollable table',
   'dialog-default': 'md',
   'dialog-default--size-sm': 'sm',
   'dialog-default--size-lg': 'lg',
   'dialog-composed': 'Custom sections',
   'dialog-escape-disabled': 'Close button only',
+  'divider-horizontal': 'Horizontal',
+  'divider-vertical': 'Vertical',
   'drawer-default': 'End',
   'drawer-open': 'Start',
   'drawer-top': 'Top',
   'drawer-bottom': 'Bottom',
+  'drawer-left': 'Left',
+  'drawer-right': 'Right',
   'drawer-default--size-sm': 'sm',
   'drawer-default--size-lg': 'lg',
   'drawer-default--size-full': 'Full',
@@ -768,9 +881,9 @@ const caseLabels: Record<string, string> = {
   'field-default': 'Default',
   'field-help-error': 'Help and error',
   'field-floating-date-picker': 'Floating date',
-  'field-floating-in': 'Floating · in',
-  'field-floating-on': 'Floating · on',
-  'field-floating-over': 'Floating · over',
+  'field-floating-in': 'Label inside the field',
+  'field-floating-on': 'Label on the border',
+  'field-floating-over': 'Label above the field',
   'fieldset-invalid': 'Invalid',
   'fieldset-help-error': 'Help and error',
   'form-layout-default': 'Responsive',
@@ -779,23 +892,32 @@ const caseLabels: Record<string, string> = {
   'group-box-default': 'Collapsible',
   'group-box-default--not-collapsible': 'Static',
   'group-box-disabled': 'Toggle disabled',
+  'icon-labelled-solid': 'Solid icon with a label',
   'input-default': 'Default',
   'input-disabled': 'Disabled',
   'input-invalid': 'Invalid',
+  'input-email': 'Email',
+  'input-search': 'Search',
+  'input-tel': 'Telephone',
+  'input-url': 'URL',
   'input-number': 'Number',
   'input-readonly': 'Read-only',
   'link-external': 'External link',
+  'link-default--tone-muted': 'Muted',
+  'link-default--underline-hover': 'Underline on hover',
+  'link-default--underline-always': 'Always underlined',
   'menu-default': 'Default',
   'menu-states': 'Item states',
   'menu-bar-default': 'Nested',
   'menu-bar-compact-edge': 'Constrained width',
   'menu-bar-groups': 'Groups',
   'menu-bar-icons': 'Icons',
-  'menu-bar-pills': 'Pills',
   'nav-menu-default': 'Sidebar',
   'nav-menu-compact': 'Compact',
+  'nav-menu-icons': 'With icons',
   'nav-menu-pills': 'Pills',
   'nav-menu-default--expandMode-single': 'Single branch',
+  'nav-menu-default--variant-inline': 'Inline',
   'page-header-default': 'Title and action',
   'page-header-slots': 'With breadcrumbs',
   'popover-default': 'Bottom start',
@@ -807,9 +929,6 @@ const caseLabels: Record<string, string> = {
   'progress-bar-indeterminate': 'Indeterminate',
   'progress-bar-striped': 'Moving stripes',
   'progress-bar-striped--not-animated': 'Static stripes',
-  'progress-spinner-default': 'md',
-  'progress-spinner-default--sm': 'sm',
-  'progress-spinner-default--lg': 'lg',
   'progress-spinner-custom-stroke': 'Thick stroke',
   'radio-default': 'Unchecked',
   'radio-default--invalid': 'Invalid',
@@ -833,9 +952,15 @@ const caseLabels: Record<string, string> = {
   'switch-checked': 'On',
   'switch-default--invalid': 'Invalid',
   'switch-disabled': 'Disabled',
+  'table-presentation': 'Caption, header, and footer',
+  'table-scroll-region': 'Scrollable table',
+  'table-default--density-compact': 'Compact rows',
+  'table-default--striped': 'Striped rows',
+  'table-default--column-dividers': 'Column dividers',
   'table-of-contents-default': 'Default',
   'table-of-contents-default--variant-pills': 'Pills',
-  'tabs-default': 'Default',
+  'tabs-default': 'Framed',
+  'tabs-underline': 'Underline',
   'tabs-disabled': 'Disabled tab',
   'tabs-overflow': 'Scrollable',
   'tabs-rich-content': 'Rich content',
@@ -857,12 +982,6 @@ function describeVariant(
   origin?: ShowcaseCase,
 ) {
   if (Object.hasOwn(caseLabels, fixture.id)) return caseLabels[fixture.id];
-  const [caseId, variant] = fixture.id.split('--');
-  if (Object.hasOwn(sizedFormExamples, caseId) && (!variant || formSizes.includes(variant))) {
-    const group = sizedFormExamples[caseId];
-    const size = String(fixture.props.size ?? defaults.size);
-    return group ? `${group} · ${size}` : size;
-  }
 
   const properties = Object.entries(fixture.props).filter(([name]) => !['id', 'name', 'controlId'].includes(name));
   const propertyLabel = ([name, value]: [string, unknown]) =>
@@ -884,7 +1003,7 @@ function describeVariant(
     ...slots.filter((slot) => slot !== '#default'),
     ...differences.map(propertyLabel),
   ];
-  return [...new Set(labels)].slice(0, 3).join(' · ') || slots[0] || 'default';
+  return [...new Set(labels)].slice(0, 3).join(' · ') || slots[0] || 'Default';
 }
 
 function showcasePropValue(slug: string, prop: string, value: unknown) {
@@ -898,7 +1017,7 @@ export function showcaseComponentCases(
   source: ShowcaseCase[],
   manifest: ComponentManifest,
 ): ShowcaseExample[] {
-  // Shell panels use an application recipe and a separate canonical example.
+  // Shell panels use a resizable application recipe.
   if (layoutPreviewSlugs.has(slug)) return [];
   const fixtures = adaptContracts(source.filter(({ id }) => !contractOnlyCases.has(id)));
   const cases = (slug === 'data-table' ? fixtures.map(adaptDataTableCase) : fixtures).sort((a, b) =>
@@ -937,7 +1056,7 @@ export function showcaseComponentCases(
     );
   }
   const added: ShowcaseCase[] = [];
-  const isButton = slug === 'button' || slug === 'icon-button';
+  const isButton = slug === 'button';
   for (const fixture of cases) {
     for (const { prop, value, label } of showcaseCaseVariants(slug, fixture.id.slice(slug.length + 1))) {
       if (
@@ -974,6 +1093,13 @@ export function showcaseComponentCases(
       effectiveProps.contentPosition = showcasePropValue(slug, 'contentPosition', effectiveProps.contentPosition);
     }
     const { size, variant, loading, disabled } = effectiveProps;
+    const [caseId, variantId] = fixture.id.split('--');
+    const sizeGroup =
+      Object.hasOwn(sizeGroupLabels, caseId) &&
+      typeof size === 'string' &&
+      (!variantId || variantId === size || variantId === `size-${size}`)
+        ? { id: caseId, label: sizeGroupLabels[caseId], size }
+        : undefined;
     const buttonStyle =
       isButton &&
       typeof size === 'string' &&
@@ -1017,20 +1143,21 @@ export function showcaseComponentCases(
         slug,
         slots,
         buttonStyle,
+        sizeGroup,
         label:
-          typeof tone === 'string' && !Object.hasOwn(caseLabels, fixture.id)
+          sizeGroup?.size ??
+          (typeof tone === 'string' && !Object.hasOwn(caseLabels, fixture.id)
             ? tone[0].toUpperCase() + tone.slice(1)
-            : describeVariant(
-                fixture,
-                base,
-                defaults,
-                fixture.id.includes('--') ? sources.get(fixture.id.split('--')[0]) : undefined,
-              ),
+            : describeVariant(fixture, base, defaults, variantId ? sources.get(caseId) : undefined)),
       },
     ];
   });
   if (slug === 'tooltip') {
     examples.sort((a, b) => Number(a.id === 'tooltip-custom-trigger') - Number(b.id === 'tooltip-custom-trigger'));
+  }
+  if (slug === 'tabs') {
+    const rank = ({ id }: ShowcaseExample) => (id === 'tabs-default' ? 0 : id === 'tabs-underline' ? 1 : 2);
+    examples.sort((a, b) => rank(a) - rank(b));
   }
   if (slug === 'menu-bar') {
     examples.sort((a, b) => Number(a.id === 'menu-bar-compact-edge') - Number(b.id === 'menu-bar-compact-edge'));
@@ -1077,6 +1204,8 @@ export function showcaseComponentCases(
       'container-default',
       'container-default--size-md',
       'container-default--size-lg',
+      'container-default--size-xl',
+      'container-default--size-2xl',
       'container-fluid',
     ];
     return variants.map((id) => examples.find((example) => example.id === id)!);
@@ -1094,16 +1223,56 @@ export function showcaseComponentCases(
       sizes.indexOf(a.size) - sizes.indexOf(b.size) ||
       Number(a.state === 'disabled') - Number(b.state === 'disabled'),
   );
-  return [...styles.map(({ example }) => example), ...examples.filter((example) => !example.buttonStyle)];
+  const iconOnly = examples.find(({ id }) => id === 'button-icon-only');
+  const iconStyles: ShowcaseExample[] = [];
+  if (iconOnly) {
+    const defaultVariant = 'ghost';
+    const defaultSize = 'md';
+    const iconExample = (
+      id: string,
+      axis: 'variant' | 'size' | 'state',
+      size: string,
+      variant: string,
+      disabled = false,
+    ): ShowcaseExample => ({
+      ...iconOnly,
+      id,
+      props: {
+        ...iconOnly.props,
+        size,
+        variant,
+        disabled,
+        label: variant === 'warn' ? 'Flag item for review' : iconOnly.props.label,
+      },
+      buttonStyle: { axis, size, variant, state: disabled ? 'disabled' : 'default' },
+    });
+    for (const variant of variants) {
+      if (typeof variant === 'string' && variant !== defaultVariant) {
+        const id = variant === 'warn' ? 'icon-button-warn' : `icon-button-default--variant-${variant}`;
+        iconStyles.push(iconExample(id, 'variant', defaultSize, variant));
+      }
+    }
+    for (const size of sizes) {
+      if (typeof size === 'string') {
+        const id = size === defaultSize ? 'icon-button-default' : `icon-button-default--size-${size}`;
+        iconStyles.push(iconExample(id, 'size', size, defaultVariant));
+      }
+    }
+    iconStyles.push(iconExample('icon-button-disabled', 'state', defaultSize, defaultVariant, true));
+  }
+  return [
+    ...styles.map(({ example }) => example),
+    ...examples.filter((example) => !example.buttonStyle && example !== iconOnly),
+    ...iconStyles,
+  ];
 }
 
 export function showcasePanelExamples(slug: string, examplesFor: (slug: string) => ShowcaseExample[]) {
   const examples = examplesFor(slug);
   if (slug !== 'data-table') return examples;
 
-  const columnVisibility = examplesFor('column-chooser').find(({ id }) => id === 'column-chooser-default');
-  if (!columnVisibility) return examples;
+  const columnVisibility = examplesFor('column-chooser');
   const resize = examples.findIndex(({ id }) => id === 'data-table-resizable');
   const index = resize < 0 ? examples.length : resize + 1;
-  return [...examples.slice(0, index), columnVisibility, ...examples.slice(index)];
+  return [...examples.slice(0, index), ...columnVisibility, ...examples.slice(index)];
 }

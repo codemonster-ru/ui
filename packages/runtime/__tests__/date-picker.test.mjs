@@ -305,3 +305,41 @@ test('Vanilla time controls submit ISO wall time and keep time bounds after a da
   assert.equal(calendar.hidden, true);
   assert.equal(document.activeElement, trigger);
 });
+
+test('Vanilla drills through year and month views before committing a day', (context) => {
+  const markup = readFileSync(new URL('../../../contracts/date-picker/cases/clearable.html', import.meta.url), 'utf8');
+  const { window } = new JSDOM(markup);
+  const { document } = window;
+  const runtime = new CmRuntime().register('date-picker', createCmDatePickerController);
+  context.after(() => {
+    runtime.stop();
+    window.close();
+  });
+  runtime.start(document);
+  const trigger = document.getElementById('launch-date');
+  const input = document.querySelector('input[type="hidden"]');
+  const grid = document.querySelector('[role="grid"]');
+  const find = (value) => grid.querySelector(`[data-cm-date-picker-value="${value}"]`);
+  const previous = document.querySelector('[data-cm-date-picker-previous]');
+  const originalLabel = previous.getAttribute('aria-label');
+  previous.dataset.cmDatePickerYearLabel = 'Previous calendar year';
+  previous.dataset.cmDatePickerDecadeLabel = 'Previous calendar decade';
+  trigger.click();
+  const yearButton = document.querySelector('[data-cm-date-picker-view="year"]');
+  assert.equal(yearButton.getAttribute('aria-label'), 'Choose year: 2026');
+  yearButton.click();
+  assert.equal(document.activeElement, find('2026'));
+  assert.equal(previous.getAttribute('aria-label'), 'Previous calendar decade');
+  find('2027').click();
+  assert.equal(previous.getAttribute('aria-label'), 'Previous calendar year');
+  assert.equal(input.value, '2026-08-13');
+  assert.equal(grid.querySelectorAll('[role="gridcell"]').length, 12);
+  find('2027-04').click();
+  assert.equal(previous.getAttribute('aria-label'), originalLabel);
+  assert.equal(input.value, '2026-08-13');
+  assert.equal(grid.classList.contains('cm-date-picker__grid--period'), false);
+  assert.equal(document.activeElement, find('2027-04-01'));
+  find('2027-04-12').click();
+  assert.equal(input.value, '2027-04-12');
+  assert.equal(document.activeElement, trigger);
+});

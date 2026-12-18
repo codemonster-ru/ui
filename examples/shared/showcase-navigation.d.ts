@@ -1,1 +1,1 @@
-export function revealShowcaseLink(event: FocusEvent): void;
+export function mountShowcaseNavigation(shell: HTMLElement): () => void;

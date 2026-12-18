@@ -9,7 +9,7 @@
   inline-size: var(--cm-avatar-current-size);
   block-size: var(--cm-avatar-current-size);
   overflow: hidden;
-  border-radius: var(--cm-radius-control-tight);
+  border-radius: var(--cm-radius-control);
   background: var(--cm-color-background-surface-subtle);
   color: var(--cm-color-text-primary);
   font-size: var(--cm-avatar-current-font-size);

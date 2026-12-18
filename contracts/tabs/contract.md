@@ -17,6 +17,12 @@ When both are omitted or invalid, the first enabled item is active.
 Vue maps it to `modelValue`; Vanilla HTML renders the current server state. User activation reports the
 next value but adapters do not invent application content state.
 
+## Visual variants
+
+Framed is the default. The selected tab shares its background with the panel inside the frame.
+To retain the underlined appearance in an existing view, set `variant="underline"` on `CmTabs`
+or add `cm-tabs--underline` alongside `cm-tabs` on the Vanilla root.
+
 ## Structure and relationships
 
 The root owns `cm-tabs`, `data-cm-controller="tabs"`, and `data-cm-tabs-value`. It contains a
@@ -59,7 +65,7 @@ Buttons scroll one logical step without selecting a tab. Focus stays usable when
 disappears at an edge, and reduced-motion preferences select an immediate scroll. Without
 enhancement, touch, horizontal wheel, and native focus scrolling remain available.
 
-Both adapters position an animated underline under the selected button. The Vanilla controller
+Both adapters can position an animated underline under the selected button in the underline variant. The Vanilla controller
 reuses an authored `span.cm-tabs__indicator[aria-hidden="true"][hidden]` or inserts one after
 the tab buttons. Without an active indicator, the selected button carries a static underline.
 The decorative indicator moves with the scroll content and skips the transition when reduced

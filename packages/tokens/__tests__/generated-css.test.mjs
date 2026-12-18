@@ -22,24 +22,22 @@ function parseDeclarations(source) {
 }
 
 /**
- * Splits the stylesheet into the three blocks it now emits: the light palette, the same dark
- * overrides behind `prefers-color-scheme`, and the explicit dark rule that overrides them. The dark
- * declarations appear twice on purpose, so each block is parsed on its own — parseDeclarations
- * rejects duplicates, which is what keeps a genuine collision inside one block detectable.
+ * Parses the light preset, system and explicit dark overrides, and responsive size separately.
+ * Declarations may repeat across contexts. Each context must have unique declarations.
  */
 function themeBlocks(source) {
-  const [light, rest] = source.split('\n\n@media (prefers-color-scheme: dark) {');
+  const [themes, responsive] = source.split('\n\n@media (max-width: 680px), (any-pointer: coarse) {');
+  const [light, rest] = themes.split('\n\n@media (prefers-color-scheme: dark) {');
   const [system, explicit] = rest.split("\n\n[data-cm-theme='dark'] {");
-  return { explicit, light, system };
+  return { explicit, light, system, responsive };
 }
 
 test('generates the complete light theme and minimal dark overrides', () => {
-  const [lightBlock, rest] = css.split('\n\n@media (prefers-color-scheme: dark) {');
-  const [systemBlock, explicitBlock] = rest.split("\n\n[data-cm-theme='dark'] {");
+  const { light, system, explicit } = themeBlocks(css);
 
-  assert.equal(lightBlock.match(/ {2}--cm-/g)?.length, 233);
-  assert.equal(systemBlock.match(/ {4}--cm-/g)?.length, 83);
-  assert.equal(explicitBlock.match(/ {2}--cm-/g)?.length, 83);
+  assert.equal(light.match(/ {2}--cm-/g)?.length, 233);
+  assert.equal(system.match(/ {4}--cm-/g)?.length, 85);
+  assert.equal(explicit.match(/ {2}--cm-/g)?.length, 85);
   assert.match(css, /^@import '\.\/breakpoints\.css';/);
 });
 
@@ -53,20 +51,26 @@ test('resolves the system preference in CSS and lets an explicit choice override
   assert.ok(css.lastIndexOf("[data-cm-theme='dark'] {") > css.indexOf('@media (prefers-color-scheme: dark)'));
 });
 
+test('keeps the medium control height at narrow widths or when any pointer is coarse', () => {
+  const { light, explicit, system, responsive } = themeBlocks(css);
+
+  assert.equal(parseDeclarations(light)['--cm-control-height-md'], '2.25rem');
+  assert.equal(parseDeclarations(system)['--cm-control-height-md'], undefined);
+  assert.equal(parseDeclarations(explicit)['--cm-control-height-md'], undefined);
+  assert.equal(responsive, "\n  :root,\n  [data-cm-theme='light'] {\n    --cm-control-height-md: 2.25rem;\n  }\n}\n");
+});
+
 test('uses portable CodeMonster custom property names', () => {
   assert.match(css, /--cm-palette-neutral-0: oklch\(/);
   assert.match(css, /--cm-color-background-canvas: var\(--cm-palette-/);
   assert.match(css, /--cm-font-size-2xl: /);
-  assert.match(css, /--cm-focus-ring-width: 1px;/);
+  assert.match(css, /--cm-focus-ring-width: 2px;/);
   assert.match(css, /--cm-radius-control: calc\(var\(--cm-radius\) - 0\.125rem\);/);
   assert.match(css, /--cm-radius-surface: var\(--cm-radius\);/);
-  assert.match(
-    css,
-    /--cm-shadow-surface: 0 1px 2px color-mix\(in srgb, var\(--cm-color-text-primary\) 4%, transparent\);/,
-  );
+  assert.match(css, /--cm-shadow-surface: none;/);
   assert.match(css, /--cm-motion-duration-fast: 220ms;/);
   assert.match(css, /--cm-motion-ease-standard: cubic-bezier\(0\.16, 1, 0\.3, 1\);/);
-  assert.match(css, /--cm-button-padding-md: 0\.3125rem 0\.75rem;/);
+  assert.match(css, /--cm-button-padding-md: var\(--cm-field-padding-md\);/);
   assert.match(css, /--cm-field-padding-lg: var\(--cm-field-padding-block-lg\) var\(--cm-field-padding-inline-lg\);/);
   assert.doesNotMatch(css, /--(?:vf|vueforge)-/);
   assert.doesNotMatch(css, /--cm-[^:]*[A-Z]/);

@@ -6,6 +6,12 @@
     { "expect": "visible", "target": "panel", "value": false },
     { "action": "click", "target": "trigger" },
     { "expect": "attribute", "target": "trigger", "name": "aria-expanded", "value": "true" },
+    {
+      "expect": "attribute",
+      "target": "root",
+      "name": "class",
+      "value": "cm-popover cm-column-chooser cm-popover--open"
+    },
     { "expect": "visible", "target": "panel", "value": true }
   ]
 }

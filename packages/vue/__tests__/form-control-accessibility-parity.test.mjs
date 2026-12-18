@@ -32,52 +32,52 @@ const cases = [
 ];
 
 for (const [componentSlug, component, caseName] of cases) {
-  test(`matches Vue and Razor accessibility for ${componentSlug}/${caseName}`, async () => {
+  test(`matches Vue and canonical HTML accessibility states for ${componentSlug}/${caseName}`, async () => {
     const definition = await readDefinition(componentSlug, caseName);
-    const razorHtml = await readFile(resolve(contractsDirectory, componentSlug, 'cases', `${caseName}.html`), 'utf8');
+    const fixtureHtml = await readFile(resolve(contractsDirectory, componentSlug, 'cases', `${caseName}.html`), 'utf8');
     const vue = mount(component, {
       attachTo: browser.window.document.body,
       attrs: definition.attributes,
       props: normalizeVueProps(componentSlug, definition.props),
     });
-    const razorDom = new JSDOM('<!doctype html><html><body></body></html>');
-    razorDom.window.document.body.innerHTML = razorHtml;
+    const fixtureDom = new JSDOM('<!doctype html><html><body></body></html>');
+    fixtureDom.window.document.body.innerHTML = fixtureHtml;
     const vueRoot = vue.element;
-    const razorRoot = razorDom.window.document.body.firstElementChild;
+    const fixtureRoot = fixtureDom.window.document.body.firstElementChild;
     const vueControl = findControl(vueRoot);
-    const razorControl = findControl(razorRoot);
-    startRazorRuntime(componentSlug, razorDom.window.document);
+    const fixtureControl = findControl(fixtureRoot);
+    startFixtureRuntime(componentSlug, fixtureDom.window.document);
 
-    assert.deepEqual(accessibilitySnapshot(vueRoot, vueControl), accessibilitySnapshot(razorRoot, razorControl));
+    assert.deepEqual(accessibilitySnapshot(vueRoot, vueControl), accessibilitySnapshot(fixtureRoot, fixtureControl));
     vueControl.focus();
-    razorControl.focus();
+    fixtureControl.focus();
     assert.equal(
       browser.window.document.activeElement === vueControl,
-      razorDom.window.document.activeElement === razorControl,
+      fixtureDom.window.document.activeElement === fixtureControl,
     );
 
     const vueClear = findClear(vueRoot);
-    const razorClear = findClear(razorRoot);
-    if (vueClear && razorClear) {
+    const fixtureClear = findClear(fixtureRoot);
+    if (vueClear && fixtureClear) {
       vueClear.focus();
-      razorClear.focus();
+      fixtureClear.focus();
       assert.equal(
         browser.window.document.activeElement === vueClear,
-        razorDom.window.document.activeElement === razorClear,
+        fixtureDom.window.document.activeElement === fixtureClear,
       );
       vueClear.click();
-      razorClear.click();
+      fixtureClear.click();
       await nextTick();
-      assert.equal(vueControl.value, razorControl.value);
+      assert.equal(vueControl.value, fixtureControl.value);
       assert.equal(
         browser.window.document.activeElement === vueControl,
-        razorDom.window.document.activeElement === razorControl,
+        fixtureDom.window.document.activeElement === fixtureControl,
       );
-      assert.equal(vueClear.hidden, razorClear.hidden);
+      assert.equal(vueClear.hidden, fixtureClear.hidden);
     }
 
     vue.unmount();
-    razorDom.window.close();
+    fixtureDom.window.close();
   });
 }
 
@@ -110,7 +110,7 @@ function findClear(root) {
   return root.querySelector('[data-cm-select-clear], [data-cm-input-clear]');
 }
 
-function startRazorRuntime(componentSlug, document) {
+function startFixtureRuntime(componentSlug, document) {
   if (componentSlug === 'select') new CmRuntime().register('select', createCmSelectController).start(document);
   if (componentSlug === 'date-picker') new CmRuntime().register('input', createCmInputController).start(document);
 }

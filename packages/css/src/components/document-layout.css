@@ -20,7 +20,7 @@
 
     inline-size: calc(100% - var(--cm-document-layout-gutters));
     max-inline-size: calc(var(--cm-breakpoint-2xl) - var(--cm-document-layout-gutters));
-    border-inline: var(--cm-border-width) solid var(--cm-color-border-default);
+    border-inline: var(--cm-border-width) solid var(--cm-color-border-divider);
   }
 }
 
@@ -54,12 +54,12 @@
 .cm-document-layout__header,
 .cm-document-layout__footer {
   position: relative;
-  padding-block: var(--cm-space-3);
 }
 
 .cm-document-layout__header {
   min-block-size: var(--cm-layout-header-height);
-  border-block-end: var(--cm-border-width) solid var(--cm-color-border-default);
+  padding-block: var(--cm-space-3);
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
   z-index: 1;
 }
 
@@ -67,11 +67,12 @@
 .cm-document-layout__content-subheader {
   min-block-size: var(--cm-layout-subheader-height);
   padding-block: calc(var(--cm-space-3) / 2);
-  border-block-end: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-document-layout__footer {
-  border-block-start: var(--cm-border-width) solid var(--cm-color-border-default);
+  padding-block: var(--cm-space-4);
+  border-block-start: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-document-layout:not(.cm-document-layout--header-static) > .cm-document-layout__header {
@@ -91,7 +92,7 @@
   position: absolute;
   inline-size: 7px;
   block-size: 10px;
-  background: var(--cm-color-border-default);
+  background: var(--cm-color-border-divider);
   pointer-events: none;
   content: '';
   z-index: 1;
@@ -146,11 +147,11 @@
 }
 
 .cm-document-layout__sidebar {
-  border-inline-end: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-inline-end: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-document-layout__aside {
-  border-inline-start: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-inline-start: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-document-layout__main {
@@ -172,6 +173,7 @@
 }
 
 .cm-document-layout__content-subheader {
+  gap: var(--cm-space-2);
   margin-block: calc(-1 * var(--cm-document-layout-padding)) var(--cm-document-layout-padding);
   margin-inline: calc(-1 * var(--cm-document-layout-padding));
 }

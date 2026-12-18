@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFile as execFileCallback } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,7 +12,7 @@ import { PNG } from 'pngjs';
 import config from '../../contracts/visual.config.json' with { type: 'json' };
 import recipeSources from '../../examples/shared/showcase-layout-source.json' with { type: 'json' };
 import { collectComponentCases } from '../contracts/component-cases.mjs';
-import { checkDocumentLayoutWheel } from './check-document-layout.mjs';
+import { checkDocumentLayoutFocus, checkDocumentLayoutWheel } from './check-document-layout.mjs';
 import { preparePackedVisualConsumer, serveVisualOutput } from './packed-visual-consumer.mjs';
 import {
   comparePublishedLayout,
@@ -65,7 +66,7 @@ const layoutRecipes = {
   'setup-layout': '.cm-setup-layout [data-preview-next]',
 };
 const painted = new Set(['input', 'button', 'badge']);
-const colorComponents = '.color-system__theme :is(.cm-button, .cm-input, .cm-alert, .cm-badge)';
+const colorComponents = '.color-system__theme :is(.cm-button, .cm-input, .cm-alert, .cm-badge, .cm-link)';
 const iconComponents = '[data-icon-name] .cm-icon';
 
 const interactionCases = [
@@ -113,21 +114,183 @@ async function readPrivateStyles() {
     { cwd: repository },
   );
   for (const file of new Set(stdout.split('\0').filter(Boolean))) {
-    const source = await readFile(join(repository, file), 'utf8');
+    const source = await readFile(join(repository, file), 'utf8').catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (source === null) continue;
     css.push(source);
     css.push((await transform(source, { loader: 'css', minify: true })).code);
   }
   return css;
 }
 
+function readinessUrl(value) {
+  const url = URL.parse(value);
+  if (!url) return null;
+  return url.hostname === '127.0.0.1' ? url.origin + url.pathname : url.protocol;
+}
+
+function readinessFingerprint(bytes) {
+  return { bytes: bytes.byteLength, sha256: createHash('sha256').update(bytes).digest('hex') };
+}
+
+async function readinessObservation(observe) {
+  let timer;
+  try {
+    return await Promise.race([
+      observe(),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ unavailable: 'diagnostic deadline' }), 1_500);
+      }),
+    ]);
+  } catch (error) {
+    return { unavailable: error.name };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function captureReadinessFailure(page, url, selector, response) {
+  const [browserResponse, document, serverReplay] = await Promise.all([
+    response
+      ? readinessObservation(async () => readinessFingerprint(await response.body())).then((body) => ({
+          url: readinessUrl(response.url()),
+          status: response.status(),
+          contentType: response.headers()['content-type'],
+          ...body,
+        }))
+      : null,
+    readinessObservation(async () => {
+      const state = await page.evaluate(
+        (marker) => ({
+          url: location.href,
+          state: document.readyState,
+          markers: document.querySelectorAll(marker).length,
+          iframes: document.querySelectorAll('iframe').length,
+          theme: document.documentElement.getAttribute('data-cm-theme'),
+        }),
+        selector,
+      );
+      return { ...state, url: readinessUrl(state.url) };
+    }),
+    readinessObservation(async () => {
+      const target = new URL(url);
+      if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1') return null;
+      const replay = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(1_500) });
+      return {
+        url: readinessUrl(replay.url),
+        status: replay.status,
+        contentType: replay.headers.get('content-type'),
+        ...readinessFingerprint(Buffer.from(await replay.arrayBuffer())),
+      };
+    }),
+  ]);
+  return { browserResponse, document, serverReplay };
+}
+
 async function ready(page, url, selector) {
-  const response = await page.goto(url);
-  assert(response?.ok(), `Unable to open ${url}: ${response?.status()}`);
-  await page.locator(selector).first().waitFor({ state: 'attached', timeout: 10_000 });
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  });
+  const timeout = 10_000;
+  const stylesheetErrors = [];
+  const unfinished = new Set();
+  const networkFailures = [];
+  const navigations = [];
+  const started = performance.now();
+  let phase = 'navigation';
+  let response;
+  let latestDocumentResponse;
+  let crashed = false;
+  const isPageStylesheet = (request) => request.resourceType() === 'stylesheet' && request.frame() === page.mainFrame();
+  const isPageAsset = (request) => {
+    if (!['document', 'script', 'stylesheet'].includes(request.resourceType())) return false;
+    try {
+      return request.frame() === page.mainFrame();
+    } catch {
+      // Service-worker and very early navigation requests can have no frame.
+      return false;
+    }
+  };
+  const describeRequest = (request) => ({ type: request.resourceType(), url: readinessUrl(request.url()) });
+  const onCrash = () => {
+    crashed = true;
+  };
+  const onNavigation = (frame) => {
+    if (frame !== page.mainFrame()) return;
+    if (navigations.length === 8) navigations.shift();
+    navigations.push({ url: readinessUrl(frame.url()), ms: Math.round(performance.now() - started) });
+  };
+  const onRequest = (request) => {
+    if (isPageAsset(request)) unfinished.add(request);
+  };
+  const onFinished = (request) => unfinished.delete(request);
+  const onFailedRequest = (request) => {
+    unfinished.delete(request);
+    if (isPageAsset(request) && networkFailures.length < 12) {
+      networkFailures.push({ ...describeRequest(request), failed: true });
+    }
+    if (isPageStylesheet(request)) stylesheetErrors.push(request.url());
+  };
+  const onResponse = (result) => {
+    const request = result.request();
+    if (result.status() >= 400 && isPageStylesheet(request)) {
+      stylesheetErrors.push(`${result.status()} ${result.url()}`);
+    }
+    if (isPageAsset(request)) {
+      if (request.resourceType() === 'document') latestDocumentResponse = result;
+      if (result.status() >= 400 && networkFailures.length < 12) {
+        networkFailures.push({ ...describeRequest(request), status: result.status() });
+      }
+    }
+  };
+  page.on('crash', onCrash);
+  page.on('framenavigated', onNavigation);
+  page.on('request', onRequest);
+  page.on('requestfinished', onFinished);
+  page.on('requestfailed', onFailedRequest);
+  page.on('response', onResponse);
+  try {
+    // The outer page can be ready while its independently measured iframe previews are loading.
+    response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
+    assert(response?.ok(), `Unable to open ${url}: ${response?.status()}`);
+    phase = 'marker';
+    await page.locator(selector).first().waitFor({ state: 'attached', timeout });
+    phase = 'styles-and-fonts';
+    await page.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll('link[rel~="stylesheet"]:not([disabled])')).every((link) => link.sheet) &&
+        document.fonts.status === 'loaded',
+      undefined,
+      { timeout },
+    );
+    assert.deepEqual(stylesheetErrors, [], `Unable to load stylesheets for ${url}`);
+    phase = 'render';
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  } catch (error) {
+    const diagnostic = {
+      phase,
+      elapsedMs: Math.round(performance.now() - started),
+      requested: readinessUrl(url),
+      requestedMarker: selector,
+      pageUrl: readinessUrl(page.url()),
+      closed: page.isClosed(),
+      crashed,
+      navigations: [...navigations],
+      unfinished: [...unfinished].slice(0, 12).map(describeRequest),
+      networkFailures: [...networkFailures],
+    };
+    error.readiness = {
+      ...diagnostic,
+      ...(await captureReadinessFailure(page, url, selector, latestDocumentResponse ?? response)),
+    };
+    throw error;
+  } finally {
+    page.off('crash', onCrash);
+    page.off('framenavigated', onNavigation);
+    page.off('request', onRequest);
+    page.off('requestfinished', onFinished);
+    page.off('requestfailed', onFailedRequest);
+    page.off('response', onResponse);
+  }
 }
 
 async function fixture(page, consumer, adapter, profile, id, extra = {}) {
@@ -175,27 +338,66 @@ function applyPlacement(target, layout) {
   }, layout);
 }
 
-// Align both captures to the device lattice before rasterising. A Showcase example can sit at a
-// fractional coordinate inside a grid or be scrolled into view by the browser.
+// Align in layout coordinates. Transforming an already rasterized control leaves its
+// text and border snapped to the original fractional layout origin in some engines.
 async function captureComponent(locator) {
-  await locator.scrollIntoViewIfNeeded();
-  const translate = await locator.evaluate((element) => {
-    const previous = element.style.translate;
-    const { x, y } = element.getBoundingClientRect();
-    element.style.translate = `${Math.round(x) - x}px ${Math.round(y) - y}px`;
-    return previous;
-  });
+  const page = locator.page();
+  const viewport = page.viewportSize();
+  assert(viewport, 'The component screenshot requires a fixed viewport');
+  const style = await locator.getAttribute('style');
   try {
-    return await locator.screenshot({ animations: 'disabled', caret: 'hide' });
+    await locator.evaluate(async (element) => {
+      if (!['static', 'relative'].includes(getComputedStyle(element).position)) {
+        throw new Error('The component screenshot requires a static or relative layout box');
+      }
+      element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      element.style.position = 'relative';
+      element.style.inset = 'auto';
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    const box = await locator.boundingBox();
+    assert(box && box.width > 0 && box.height > 0, 'The component screenshot requires a visible layout box');
+    const x = Math.max(0, Math.min(Math.round(box.x), Math.floor(viewport.width - box.width)));
+    const y = Math.max(0, Math.min(Math.round(box.y), Math.floor(viewport.height - box.height)));
+    await locator.evaluate(
+      async (element, { left, top }) => {
+        element.style.left = `${left}px`;
+        element.style.top = `${top}px`;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      },
+      { left: x - box.x, top: y - box.y },
+    );
+    const aligned = await locator.boundingBox();
+    assert(aligned && aligned.width > 0 && aligned.height > 0, 'The aligned component must have a visible layout box');
+    // Scrolling can settle at a different viewport coordinate while retaining the same raster phase.
+    const clipX = Math.round(aligned.x);
+    const clipY = Math.round(aligned.y);
+    assert(
+      Math.abs(aligned.x - clipX) < 1 / 16 && Math.abs(aligned.y - clipY) < 1 / 16,
+      `The component did not settle on a whole-pixel layout origin: ${JSON.stringify(aligned)}`,
+    );
+    const scale = await page.evaluate(() => window.devicePixelRatio);
+    const clip = {
+      x: clipX,
+      y: clipY,
+      width: Math.ceil(aligned.width * scale) / scale,
+      height: Math.ceil(aligned.height * scale) / scale,
+    };
+    assert(
+      clip.x >= 0 && clip.y >= 0 && clip.x + clip.width <= viewport.width && clip.y + clip.height <= viewport.height,
+      'The aligned component must fit within the screenshot viewport',
+    );
+    return await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
   } finally {
     await locator.evaluate((element, previous) => {
-      element.style.translate = previous;
-    }, translate);
+      if (previous === null) element.removeAttribute('style');
+      else element.setAttribute('style', previous);
+    }, style);
   }
 }
 
-async function compareDirect(page, packed, consumer, adapter, profile, id, pixelName, changePacked) {
-  const example = page.locator(`[data-showcase-canonical="${id}"]`);
+async function compareDirect(page, packed, consumer, adapter, profile, id, { frame, pixelName, changePacked } = {}) {
+  const example = (frame ?? page).locator(`[data-showcase-canonical="${id}"]`);
   const rendered = example.locator(':scope > :not(template)').first();
   assert(await rendered.count(), `Missing Showcase region for matched case ${id}`);
   const [canonical, placement] = await Promise.all([
@@ -247,8 +449,27 @@ async function compareDirect(page, packed, consumer, adapter, profile, id, pixel
   return { id, slug: casesById.get(id).componentSlug, nodes: actual.length, mismatches, ...(pixels ? { pixels } : {}) };
 }
 
-function cascadeFailed({ mismatches, stacking, inlinePaint }) {
-  return Boolean(mismatches.length || stacking.length || inlinePaint.length);
+async function layoutContractFrames(page) {
+  const frames = new Map();
+  for (const locator of await page.locator('iframe[data-showcase-contract-frame]').all()) {
+    const id = await locator.getAttribute('data-showcase-contract-frame');
+    const handle = await locator.elementHandle();
+    const frame = await handle.contentFrame();
+    await handle.dispose();
+    assert(frame && !frames.has(id), `Missing or duplicate layout contract frame for ${id}`);
+    await frame.locator(`[data-showcase-canonical="${id}"]`).waitFor({ state: 'visible' });
+    await frame.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    frames.set(id, frame);
+  }
+  assert.equal(frames.size, Object.keys(layoutRecipes).length, 'Layout contract frame inventory');
+  return frames;
+}
+
+function cascadeFailed({ mismatches, stacking, inlinePaint, privateOffsets }) {
+  return Boolean(mismatches.length || stacking.length || inlinePaint.length || privateOffsets.length);
 }
 
 function directFailed({ mismatches, pixels, error }) {
@@ -280,6 +501,7 @@ async function compareInteraction(page, packed, consumer, adapter, profile, cont
       });
       if (root === showcase && privateStyles) {
         cascade = await side.evaluate(probeShowcaseCascade, {
+          adapter,
           sourceStyles: privateStyles,
           properties: measuredProperties,
           inherited: inheritedProperties,
@@ -307,7 +529,7 @@ async function compareInteraction(page, packed, consumer, adapter, profile, cont
   };
 }
 
-async function checkButtonStates(page, sourceStyles, negative = false) {
+async function checkButtonStates(page, adapter, sourceStyles, negative = false) {
   const id = 'button-default';
   const example = page.locator(`[data-showcase-example="${id}"]`);
   const button = example.locator('.cm-button').first();
@@ -323,6 +545,7 @@ async function checkButtonStates(page, sourceStyles, negative = false) {
   }
   const probe = () =>
     page.evaluate(probeShowcaseCascade, {
+      adapter,
       sourceStyles,
       properties: measuredProperties,
       inherited: inheritedProperties,
@@ -346,9 +569,10 @@ async function checkButtonStates(page, sourceStyles, negative = false) {
   }
 }
 
-async function checkReferenceCascade(page, sourceStyles, reference, negative) {
+async function checkReferenceCascade(page, adapter, sourceStyles, reference, negative) {
   const probe = (sources) =>
     page.evaluate(probeShowcaseCascade, {
+      adapter,
       sourceStyles: sources,
       properties: measuredProperties,
       inherited: inheritedProperties,
@@ -447,6 +671,9 @@ async function checkPublicCssModes(page, consumer) {
 }
 
 async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, sources, profile) {
+  const commonLinks = await page
+    .locator('[data-showcase-recipe-sources] .showcase-recipe-source-link')
+    .evaluateAll((links) => links.map((link) => link.href));
   const entries = await page.locator('[data-showcase-recipe]').evaluateAll((regions) =>
     regions.map((region) => {
       const frame = region.querySelector('iframe.layout-preview__frame');
@@ -456,7 +683,7 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
         frame: frame?.getAttribute('src'),
         html: frame?.getAttribute('srcdoc'),
         title: frame?.title,
-        links: [...region.querySelectorAll('details.showcase-recipe-source a')].map((link) => link.href),
+        links: [...region.querySelectorAll('.showcase-recipe-source-link')].map((link) => link.href),
       };
     }),
   );
@@ -473,7 +700,7 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
       assert(html, `${recipe}: inline HTML is missing`);
     }
     const linksByPath = new Map(
-      links.map((link) => {
+      [...commonLinks, ...links].map((link) => {
         const url = new URL(link);
         assert.equal(url.origin, new URL(origin).origin);
         assert(url.pathname.startsWith('/recipe-source/'), `Unexpected recipe source URL ${link}`);
@@ -482,8 +709,8 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
     );
     const files = [...recipeSources.shared, ...recipeSources[adapter]].map((source) => `${source}.txt`);
     if (adapter === 'vanilla') files.push(`${recipe}.html.txt`);
-    assert.equal(links.length, files.length, `${recipe}: duplicate or missing source disclosure link`);
-    assert.deepEqual([...linksByPath.keys()].sort(), files.sort(), `${recipe}: source disclosure files`);
+    assert.equal(commonLinks.length + links.length, files.length, `${recipe}: duplicate or missing recipe source link`);
+    assert.deepEqual([...linksByPath.keys()].sort(), files.sort(), `${recipe}: recipe source files`);
     for (const [path, url] of linksByPath) {
       if (!sources.has(url)) {
         const response = await page.request.get(url);
@@ -549,7 +776,7 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
         await viewport.press('ArrowLeft');
         assert.deepEqual(await position(), { ...initial, focused: true });
       }
-      await pagination.getByRole('button', { name: 'Go to page 2' }).press('Enter');
+      await pagination.getByRole('button', { name: 'Next page' }).press('Enter');
       await pagination.getByText('11-15 of 15', { exact: true }).waitFor();
       const second = await items.allTextContents();
       assert.deepEqual(second, ['14', '36', '5', '27', '48']);
@@ -561,7 +788,56 @@ async function checkLayoutRecipes(page, replay, replayOrigin, adapter, origin, s
     }
     if (recipe === 'document-layout' && profile.viewport === 'desktop' && profile.dir === 'ltr') {
       const frameDocument = await (await preview.elementHandle()).contentFrame();
-      record.wheel = await checkDocumentLayoutWheel(page, preview, frameDocument, `${adapter} ${recipe}`);
+      const label = `${adapter} ${recipe}`;
+      record.wheel = await checkDocumentLayoutWheel(page, preview, frameDocument, label);
+      if (profile.theme === 'light' && record.wheel.keyboard.forwardEntry) {
+        const transparentAncestor = await page.addStyleTag({
+          content:
+            '#demo-document-layout:has(.layout-preview__viewport[data-cm-focus-within]) { opacity: 0 !important; }',
+        });
+        try {
+          await assert.rejects(
+            checkDocumentLayoutFocus(page, preview, frameDocument, label),
+            /the iframe entry stop has a visible keyboard focus indicator \(Tab\)/,
+          );
+          record.wheel.rejectedTransparentFrameEntry = true;
+        } finally {
+          await transparentAncestor.evaluate((node) => node.remove());
+        }
+      }
+      if (profile.theme === 'light') {
+        const content = document.getByRole('region', { name: 'Document content', exact: true });
+        const tabindex = await content.getAttribute('tabindex');
+        const style = await content.getAttribute('style');
+        try {
+          await content.evaluate((node) => node.style.setProperty('outline', 'none'));
+          await assert.rejects(
+            checkDocumentLayoutFocus(page, preview, frameDocument, label),
+            /document content has a visible keyboard focus indicator/,
+          );
+          await content.evaluate((node, previous) => {
+            if (previous === null) node.removeAttribute('style');
+            else node.setAttribute('style', previous);
+            node.tabIndex = -1;
+          }, style);
+          await assert.rejects(
+            checkDocumentLayoutFocus(page, preview, frameDocument, label),
+            /Tab reaches Document content within two steps|the iframe entry stop has a visible keyboard focus indicator/,
+          );
+          record.wheel.rejectedHiddenIndicator = true;
+          record.wheel.rejectedUnreachableContent = true;
+        } finally {
+          await content.evaluate(
+            (node, previous) => {
+              if (previous.style === null) node.removeAttribute('style');
+              else node.setAttribute('style', previous.style);
+              if (previous.tabindex === null) node.removeAttribute('tabindex');
+              else node.setAttribute('tabindex', previous.tabindex);
+            },
+            { style, tabindex },
+          );
+        }
+      }
     }
     record.errors = await document.locator('html').evaluate(() => window.showcaseParityFrameErrors);
     assert.deepEqual(record.errors, [], `${recipe}: uncaught browser errors`);
@@ -627,8 +903,55 @@ async function compareTheme(page, packed, consumer, adapter, profile) {
   return { recipe: 'theme-switch', expected, themes, passed: themes.every((theme) => theme === expected) };
 }
 
+async function checkShellOffsetControls(page, adapter, sourceStyles) {
+  const shell = page.locator('.cm-app-shell[data-cm-controller~="shell-metrics"]').first();
+  const other = page.locator('.showcase-content');
+  const offset = '--cm-sticky-header-offset';
+  const actual = await shell.evaluate((node, name) => node.style.getPropertyValue(name).trim(), offset);
+  assert(actual, 'The shell offset negative controls require an existing metric');
+  const probe = (styles = sourceStyles) =>
+    page.evaluate(probeShowcaseCascade, {
+      adapter,
+      sourceStyles: styles,
+      properties: measuredProperties,
+      inherited: inheritedProperties,
+      caseId: 'button-default',
+    });
+  const baseline = await probe();
+  assert(!cascadeFailed(baseline) && baseline.shellMetrics.length === 1, 'Expected one validated Showcase shell');
+  const results = {};
+  for (const [key, target, value] of [
+    ['invalidOwnerOffset', shell, '901px'],
+    ['misplacedInlineOffset', other, actual],
+  ]) {
+    const style = await target.getAttribute('style');
+    try {
+      await target.evaluate((node, [name, value]) => node.style.setProperty(name, value), [offset, value]);
+      const measurement = await probe();
+      results[key] =
+        cascadeFailed(measurement) && measurement.inlinePaint.some(({ properties }) => properties.includes(offset));
+    } finally {
+      await target.evaluate((node, previous) => {
+        if (previous === null) node.removeAttribute('style');
+        else node.setAttribute('style', previous);
+      }, style);
+    }
+  }
+  const selectors = ['.cm-app-shell[data-cm-controller~="shell-metrics"]', '.showcase-content'];
+  const css = selectors.map((selector) => `${selector} { ${offset}: ${actual}; }`).join('\n');
+  const injected = await page.addStyleTag({ content: css });
+  try {
+    const measurement = await probe([...sourceStyles, css]);
+    results.importedOffsets = cascadeFailed(measurement) && measurement.privateOffsets.length === selectors.length;
+  } finally {
+    await injected.evaluate((node) => node.remove());
+  }
+  return results;
+}
+
 async function negativeControls(page, packed, consumer, adapter, profile, privateStyles, engine) {
   const mutation = await page.evaluate(probeShowcaseCascade, {
+    adapter,
     sourceStyles: privateStyles,
     properties: measuredProperties,
     inherited: inheritedProperties,
@@ -638,19 +961,13 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
     sample.some(({ styleChanges }) => styleChanges.some(([name]) => name === 'font-family' || name === 'color')),
   );
   const geometry = mutation.mismatches.some(({ sample }) => sample.some((entry) => entry.geometry));
-  const paint = await compareDirect(
-    page,
-    packed,
-    consumer,
-    adapter,
-    profile,
-    'button-default',
-    `${engine}-negative-painted-button`,
-    (root) =>
+  const paint = await compareDirect(page, packed, consumer, adapter, profile, 'button-default', {
+    pixelName: `${engine}-negative-painted-button`,
+    changePacked: (root) =>
       root.locator('.cm-button').evaluate((button) => {
         button.style.backgroundColor = 'magenta';
       }),
-  );
+  });
   const visual = directFailed(paint) && paint.pixels?.count > 0;
   const trigger = page.locator('[data-showcase-example="accordion-default"] .cm-accordion__trigger').first();
   await trigger.evaluate((el) =>
@@ -658,17 +975,18 @@ async function negativeControls(page, packed, consumer, adapter, profile, privat
   );
   const behavior = !(await compareInteraction(page, packed, consumer, adapter, profile, interactionCases[0])).passed;
   const missingPublicCss = directFailed(
-    await compareDirect(page, packed, consumer, adapter, profile, 'button-default', undefined, (root) =>
-      root.evaluate(() => {
-        const sheet = [...document.styleSheets].find((candidate) =>
-          [...candidate.cssRules].some((rule) => rule.cssText.includes('.cm-button')),
-        );
-        if (!sheet) throw new Error('Packed Button stylesheet not present at the start of the negative control');
-        sheet.disabled = true;
-      }),
-    ),
+    await compareDirect(page, packed, consumer, adapter, profile, 'button-default', {
+      changePacked: (root) =>
+        root.evaluate(() => {
+          const sheet = [...document.styleSheets].find((candidate) =>
+            [...candidate.cssRules].some((rule) => rule.cssText.includes('.cm-button')),
+          );
+          if (!sheet) throw new Error('Packed Button stylesheet not present at the start of the negative control');
+          sheet.disabled = true;
+        }),
+    }),
   );
-  const states = await checkButtonStates(page, privateStyles, true);
+  const states = await checkButtonStates(page, adapter, privateStyles, true);
   const interactivePaint = Object.values(states).every(
     (state) =>
       cascadeFailed(state) &&
@@ -760,25 +1078,35 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 await measure('openCore', () => ready(page, origin, '[data-showcase-example]'));
                 const selected = await page.locator('html').getAttribute('data-cm-theme');
                 assert.equal(selected, theme, 'Showcase did not use the measured theme');
-                row.core = await measure('coreCascade', () =>
-                  page.evaluate(probeShowcaseCascade, {
-                    sourceStyles: privateStyles,
-                    properties: measuredProperties,
-                    inherited: inheritedProperties,
-                  }),
-                );
+                row.core = await measure('coreCascade', async () => {
+                  const widthEditor = page.locator('details[data-showcase-width-controls]');
+                  const wasOpen = await widthEditor.evaluate((details) => details.open);
+                  // Measure the editor in its rendered state. Firefox can resolve used grid tracks
+                  // during a style flush even when the containing disclosure is closed.
+                  await widthEditor.evaluate((details) => {
+                    details.open = true;
+                  });
+                  try {
+                    return await page.evaluate(probeShowcaseCascade, {
+                      adapter,
+                      sourceStyles: privateStyles,
+                      properties: measuredProperties,
+                      inherited: inheritedProperties,
+                    });
+                  } finally {
+                    await widthEditor.evaluate((details, open) => {
+                      details.open = open;
+                    }, wasOpen);
+                  }
+                });
                 assert(row.core.compared.length > 200, 'Showcase core example inventory is incomplete');
                 row.direct = [];
                 const observed = new Set();
-                const compareCatalogue = async () => {
-                  const caseIds = await page.locator('[data-showcase-canonical]').evaluateAll((markers) => {
-                    for (const marker of markers) {
-                      const enclosing = marker.closest('details');
-                      if (enclosing) enclosing.open = true;
-                    }
-                    return markers.map((marker) => marker.dataset.showcaseCanonical);
-                  });
-                  for (const id of caseIds) {
+                const compareCatalogue = async (frames = new Map()) => {
+                  const caseIds = await page
+                    .locator('[data-showcase-canonical]')
+                    .evaluateAll((markers) => markers.map((marker) => marker.dataset.showcaseCanonical));
+                  for (const id of [...caseIds, ...frames.keys()]) {
                     const slug = casesById.get(id)?.componentSlug;
                     assert(slug, `Showcase canonical marker references unknown case ${id}`);
                     assert(!observed.has(slug), `Showcase has multiple designated canonical samples for ${slug}`);
@@ -786,26 +1114,29 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                     const fullCatalogProfile = name === 'desktop' && dir === 'ltr';
                     if (!fullCatalogProfile && !prioritySlugs.has(slug)) continue;
                     const capture = (slug === 'input' && dir === 'ltr') || (fullCatalogProfile && painted.has(slug));
+                    const frame = frames.get(id);
+                    const outerViewport = frame ? packed.viewportSize() : null;
                     try {
+                      if (frame) {
+                        const viewport = await frame.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+                        await packed.setViewportSize(viewport);
+                      }
                       row.direct.push(
-                        await compareDirect(
-                          page,
-                          packed,
-                          consumer,
-                          adapter,
-                          profile,
-                          id,
-                          capture ? identity.replaceAll('/', '-') + '-' + id : undefined,
-                        ),
+                        await compareDirect(page, packed, consumer, adapter, profile, id, {
+                          frame,
+                          pixelName: capture ? identity.replaceAll('/', '-') + '-' + id : undefined,
+                        }),
                       );
                     } catch (error) {
                       row.direct.push({ id, slug, error: error.message, mismatches: [] });
+                    } finally {
+                      if (outerViewport) await packed.setViewportSize(outerViewport);
                     }
                   }
                 };
                 await measure('directComponents', compareCatalogue);
                 if (dir === 'ltr' && name === 'desktop') {
-                  row.buttonStates = await checkButtonStates(page, privateStyles);
+                  row.buttonStates = await checkButtonStates(page, adapter, privateStyles);
                   row.interactions = [];
                   for (const contract of interactionCases) {
                     row.interactions.push(
@@ -817,6 +1148,8 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                   } catch (error) {
                     row.interactions.push({ id: 'data-table-raw-rows', error: error.message, passed: false });
                   }
+                  if (theme === 'light')
+                    row.shellControls = await checkShellOffsetControls(page, adapter, privateStyles);
                   if (theme === 'light' && adapter === 'vue') {
                     row.controls = await negativeControls(
                       page,
@@ -842,14 +1175,26 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 await measure('openLayouts', () =>
                   ready(page, new URL('layouts/', origin).href, 'iframe.layout-preview__frame'),
                 );
-                await measure('directComponents', compareCatalogue);
-                row.layouts = await measure('layoutCascade', () =>
-                  page.evaluate(probeShowcaseCascade, {
+                const frames = await layoutContractFrames(page);
+                await measure('directComponents', () => compareCatalogue(frames));
+                await measure('layoutCascade', async () => {
+                  const options = {
+                    adapter,
                     sourceStyles: privateStyles,
                     properties: measuredProperties,
                     inherited: inheritedProperties,
-                  }),
-                );
+                  };
+                  row.layouts = await page.evaluate(probeShowcaseCascade, options);
+                  row.layoutComponents = [];
+                  for (const [id, frame] of frames) {
+                    const probe = await frame.evaluate(probeShowcaseCascade, options);
+                    assert.deepEqual(
+                      probe.compared.map(([name]) => name),
+                      [`canonical:${id}`],
+                    );
+                    row.layoutComponents.push(probe);
+                  }
+                });
                 const outerViewport = packed.viewportSize();
                 try {
                   row.recipes = await measure('layoutRecipes', () =>
@@ -863,9 +1208,11 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                   0,
                   'Public component examples cannot be inside an application recipe',
                 );
+                assert.equal(await page.locator('[data-showcase-recipe] [data-showcase-contract-frame]').count(), 0);
                 await ready(page, new URL('colors/', origin).href, '#contrast-matrix');
                 row.colorComponents = await checkReferenceCascade(
                   page,
+                  adapter,
                   privateStyles,
                   colorComponents,
                   Boolean(row.controls),
@@ -944,7 +1291,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                   'Installed public icon names',
                 );
                 row.icons = await measure('iconCascade', () =>
-                  checkReferenceCascade(page, privateStyles, iconComponents, Boolean(row.controls)),
+                  checkReferenceCascade(page, adapter, privateStyles, iconComponents, Boolean(row.controls)),
                 );
                 row.catalogue = {
                   matched: [...observed].sort(),
@@ -952,6 +1299,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 };
               } catch (error) {
                 row.error = error.message;
+                if (error.readiness) row.readinessFailure = error.readiness;
                 console.error(`[showcase-consumer-parity] ${identity}: ${error.message}`);
               } finally {
                 page.off('pageerror', collectWarning);
@@ -965,9 +1313,14 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
               if (
                 row.error ||
                 row.pageErrors?.length ||
-                [row.core, row.layouts, row.colorComponents, row.icons, ...Object.values(row.buttonStates ?? {})].some(
-                  (probe) => probe && cascadeFailed(probe),
-                ) ||
+                [
+                  row.core,
+                  row.layouts,
+                  row.colorComponents,
+                  row.icons,
+                  ...(row.layoutComponents ?? []),
+                  ...Object.values(row.buttonStates ?? {}),
+                ].some((probe) => probe && cascadeFailed(probe)) ||
                 row.colorComponents?.control === false ||
                 row.icons?.control === false ||
                 row.recipes?.some(
@@ -979,6 +1332,7 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 row.direct?.some(directFailed) ||
                 row.interactions?.some(({ passed }) => !passed) ||
                 row.documentedRecipes?.some(({ passed }) => !passed) ||
+                (row.shellControls && Object.values(row.shellControls).some((observed) => !observed)) ||
                 (row.controls && Object.values(row.controls).some((observed) => !observed))
               ) {
                 reports.findings.push(identity);
@@ -1015,10 +1369,11 @@ try {
     process.env.SHOWCASE_CHROME ||
     (selectedEngines.includes('chromium') ? chromium.executablePath() : '');
   if (packedChrome) {
-    const chromeResults = await timed('canonicalPackedChrome', () =>
-      Promise.allSettled(
-        [false, true].map(async (behavior) => {
-          const file = join(artifactDirectory, `packed-${behavior ? 'behavior' : 'visual'}.json`);
+    reports.canonicalPackedChrome = await timed('canonicalPackedChrome', async () => {
+      const results = [];
+      for (const behavior of [false, true]) {
+        const file = join(artifactDirectory, `packed-${behavior ? 'behavior' : 'visual'}.json`);
+        try {
           const { stdout } = await run(process.execPath, [join(import.meta.dirname, 'check-vanilla-parity.mjs')], {
             cwd: repository,
             env: {
@@ -1030,27 +1385,49 @@ try {
             },
             maxBuffer: 8 * 1024 * 1024,
           });
-          return { file, summary: stdout.trim().split('\n').at(-1) };
-        }),
+          results.push({ file, summary: stdout.trim().split('\n').at(-1) });
+        } catch (error) {
+          results.push({
+            file,
+            failure: error.message.split('\n')[0],
+            code: error.code ?? null,
+            signal: error.signal ?? null,
+            stderr: error.stderr?.trim().slice(-4096) ?? '',
+          });
+        }
+      }
+      return results;
+    });
+    if (reports.canonicalPackedChrome.some(({ failure }) => failure)) reports.findings.push('canonicalPackedChrome');
+  }
+  const vueOutput = join(temporary, 'showcase-vue');
+  const vanillaOutput = join(temporary, 'showcase-vanilla');
+  await timed('showcaseBuilds', () =>
+    Promise.all([
+      run(
+        'npm',
+        [
+          'run',
+          'build',
+          '-w',
+          '@codemonster-ru/ui-showcase-example',
+          '--',
+          '--mode',
+          'consumer-parity',
+          '--outDir',
+          vueOutput,
+        ],
+        { cwd: repository },
       ),
-    );
-    reports.canonicalPackedChrome = chromeResults.map((run) =>
-      run.status === 'fulfilled' ? run.value : { failure: run.reason.message.split('\n')[0] },
-    );
-    if (chromeResults.some(({ status }) => status === 'rejected')) reports.findings.push('canonicalPackedChrome');
-  }
-  if (process.env.CM_SHOWCASE_PARITY_USE_BUILT !== '1') {
-    await timed('showcaseBuilds', () =>
-      Promise.all([
-        run('npm', ['run', 'build', '-w', '@codemonster-ru/ui-showcase-example'], { cwd: repository }),
-        run(process.execPath, ['scripts/build/build-vanilla.mjs'], { cwd: repository }),
-      ]),
-    );
-  }
+      run(process.execPath, ['scripts/build/build-vanilla.mjs', '--contract-fixtures', vanillaOutput], {
+        cwd: repository,
+      }),
+    ]),
+  );
   const publicIcons = await fetch(new URL('linked/icons.json', consumer.url)).then((response) => response.json());
-  const vue = await serveVisualOutput(join(repository, 'examples/ui-showcase/dist'));
+  const vue = await serveVisualOutput(vueOutput);
   services.push(vue);
-  const vanilla = await serveVisualOutput(join(repository, 'examples/vanilla/dist'));
+  const vanilla = await serveVisualOutput(vanillaOutput);
   services.push(vanilla);
   const showcases = { vue: vue.url, vanilla: vanilla.url };
   const recipeReplay = await timed('publishedRecipeReplay', () =>

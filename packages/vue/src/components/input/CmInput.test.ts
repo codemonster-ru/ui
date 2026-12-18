@@ -11,7 +11,7 @@ describe('CmInput', () => {
       props: { modelValue: 'team@example.com', type: 'email', size: 'lg' },
     });
 
-    expect(wrapper.element.tagName).toBe('INPUT');
+    expect((wrapper.element as Element).tagName).toBe('INPUT');
     expect(wrapper.attributes('class')).toBe('cm-input cm-input--lg consumer');
     expect(wrapper.attributes()).toMatchObject({
       id: 'email',

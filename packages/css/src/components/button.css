@@ -1,48 +1,17 @@
+@import '../primitives/button-base.css';
+@import './icon-button.css';
+
 .cm-button {
   --cm-button-spinner-duration: 1.4s;
 
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--cm-button-gap);
-  min-block-size: var(--cm-control-height-md);
-  padding: var(--cm-button-padding-md);
-  border: var(--cm-border-width) solid transparent;
-  border-radius: var(--cm-radius-control);
-  appearance: none;
+  max-inline-size: 100%;
   background: var(--cm-color-interactive-primary-background);
   color: var(--cm-color-interactive-primary-foreground);
-  cursor: pointer;
-  font-size: var(--cm-control-font-size-md);
-  font-weight: var(--cm-font-weight-regular);
-  line-height: var(--cm-control-line-height);
+  overflow-wrap: break-word;
   text-align: center;
   text-decoration: none;
   user-select: none;
-  white-space: nowrap;
-  transition:
-    background-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
-    border-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
-    color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
-    filter var(--cm-motion-duration-fast) var(--cm-motion-ease-standard);
-}
-
-.cm-button--sm {
-  min-block-size: var(--cm-control-height-sm);
-  padding: var(--cm-button-padding-sm);
-  font-size: var(--cm-control-font-size-sm);
-}
-
-.cm-button--md {
-  min-block-size: var(--cm-control-height-md);
-  padding: var(--cm-button-padding-md);
-  font-size: var(--cm-control-font-size-md);
-}
-
-.cm-button--lg {
-  min-block-size: var(--cm-control-height-lg);
-  padding: var(--cm-button-padding-lg);
-  font-size: var(--cm-control-font-size-lg);
+  white-space: normal;
 }
 
 .cm-button--block {
@@ -55,8 +24,7 @@
 }
 
 .cm-button--secondary {
-  border-color: var(--cm-color-border-interactive);
-  background: var(--cm-color-background-surface);
+  background: var(--cm-secondary-action-background);
   color: var(--cm-color-text-primary);
 }
 
@@ -112,17 +80,8 @@
 }
 
 .cm-button--ghost {
-  border-color: transparent;
   background: transparent;
   color: var(--cm-color-text-primary);
-}
-
-.cm-button:disabled,
-.cm-button[aria-disabled='true'] {
-  border-color: var(--cm-color-border-disabled);
-  background: var(--cm-color-background-surface-disabled);
-  color: var(--cm-color-text-disabled);
-  cursor: not-allowed;
 }
 
 .cm-button--primary:hover:not(:disabled, [aria-disabled='true']) {
@@ -145,32 +104,6 @@
     [aria-disabled='true']
   ) {
   background: var(--cm-button-active-background);
-}
-
-.cm-button--secondary:hover:where(:not(:disabled, [aria-disabled='true'])),
-.cm-button--ghost:hover:where(:not(:disabled, [aria-disabled='true'])) {
-  background: var(--cm-color-background-surface-hover);
-}
-
-.cm-button--secondary:hover:where(:not(:disabled, [aria-disabled='true'])) {
-  border-color: var(--cm-color-border-interactive);
-}
-
-.cm-button--ghost:hover:where(:not(:disabled, [aria-disabled='true'])) {
-  border-color: transparent;
-}
-
-.cm-button--secondary:active:where(:not(:disabled, [aria-disabled='true'])),
-.cm-button--ghost:active:where(:not(:disabled, [aria-disabled='true'])) {
-  background: var(--cm-color-background-surface-active);
-}
-
-.cm-button--secondary:active:where(:not(:disabled, [aria-disabled='true'])) {
-  border-color: var(--cm-color-border-strong);
-}
-
-.cm-button--ghost:active:where(:not(:disabled, [aria-disabled='true'])) {
-  border-color: transparent;
 }
 
 .cm-button--danger:hover:not(:disabled, [aria-disabled='true']) {
@@ -231,7 +164,7 @@
 .cm-button__spinner-svg {
   inline-size: 100%;
   block-size: 100%;
-  animation: cm-button-spinner-rotate var(--cm-button-spinner-duration) linear infinite;
+  animation: cm-button-spinner-rotate var(--cm-button-spinner-duration, 1.4s) linear infinite;
 }
 
 .cm-button__spinner-track {
@@ -244,7 +177,7 @@
   stroke-dasharray: 88 200;
   stroke-dashoffset: 0;
   transform-origin: center;
-  animation: cm-button-spinner-dash var(--cm-button-spinner-duration) ease-in-out infinite;
+  animation: cm-button-spinner-dash var(--cm-button-spinner-duration, 1.4s) ease-in-out infinite;
 }
 
 @keyframes cm-button-spinner-rotate {
@@ -278,15 +211,6 @@
 }
 
 @media (forced-colors: active) {
-  .cm-button {
-    border-color: ButtonText;
-  }
-
-  .cm-button:disabled,
-  .cm-button[aria-disabled='true'] {
-    border-color: GrayText;
-  }
-
   .cm-button:focus-visible {
     outline-color: CanvasText;
   }

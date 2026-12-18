@@ -7,7 +7,7 @@ import type { CmInlineElement } from './inline.types';
 defineOptions({ inheritAttrs: false });
 const elements: readonly CmInlineElement[] = ['div', 'nav', 'ul'];
 const props = defineProps({
-  as: String,
+  as: { type: String, default: undefined },
   element: {
     type: String as PropType<CmInlineElement>,
     default: 'div',

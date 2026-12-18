@@ -18,7 +18,6 @@
       "default": null,
       "description": "The initial selected leaf."
     },
-    "variant": { "type": "enum", "required": false, "default": "default", "values": ["default", "pills"] },
     "ariaLabel": { "type": "string", "required": false, "default": "Main menu" }
   },
   "slots": {
@@ -29,5 +28,5 @@
     "change": { "description": "Reports the selected leaf value.", "payloadContract": "string" },
     "openPathChange": { "description": "Reports the open branch path.", "payloadContract": "string-list" }
   },
-  "states": ["default", "open", "active", "disabled", "pills"]
+  "states": ["default", "open", "active", "disabled"]
 }

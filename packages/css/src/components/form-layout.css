@@ -23,7 +23,7 @@
 
 .cm-form-layout--horizontal > .cm-field:where(:not(.cm-field--floating)) > .cm-field__label {
   place-self: start end;
-  padding-block-start: calc(var(--cm-space-1) * 1.25);
+  padding-block-start: var(--cm-field-padding-block-md);
   overflow-wrap: anywhere;
   text-align: end;
 }
@@ -47,7 +47,7 @@
 
   .cm-form-layout--responsive > .cm-field:where(:not(.cm-field--floating)) > .cm-field__label {
     place-self: start end;
-    padding-block-start: calc(var(--cm-space-1) * 1.25);
+    padding-block-start: var(--cm-field-padding-block-md);
     overflow-wrap: anywhere;
     text-align: end;
   }

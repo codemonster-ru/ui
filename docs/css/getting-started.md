@@ -79,9 +79,9 @@ Theme boundaries can also be nested:
 </main>
 ```
 
-Load application token overrides after `tokens.css` and before `ui-css` when source order should
-make the ownership obvious. See [token and theme consumption](../tokens/getting-started.md) for the
-complete override and serialization contract.
+Load application token overrides after the shared styles. See
+[token and theme consumption](../tokens/getting-started.md) for the complete override and
+serialization contract.
 
 ## Shared primitives
 
@@ -96,8 +96,8 @@ HTML, labels, state attributes, and behavior.
 
 Available control sizes are default, `cm-control--sm`, and `cm-control--lg`. Surface modifiers are
 `cm-surface--subtle`, `cm-surface--elevated`, and `cm-surface--overlay`. The `cm-focus-ring` class
-adds the shared ring to a custom focusable element; prefer native interactive elements whenever
-they fit.
+adds the shared ring to a custom focusable element. Prefer native interactive elements whenever
+they fit. Use `cm-focus-within-ring` to highlight a container while it or its content has focus.
 
 Do not add `aria-disabled` only for styling. A custom aria-disabled control still needs platform
 behavior that prevents its action while preserving the keyboard and accessibility contract.

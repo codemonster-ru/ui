@@ -5,6 +5,8 @@ export type CmDatePickerPlacement = 'bottom-start' | 'bottom-end';
 export interface CmDatePickerLabels {
   calendar?: string;
   clear?: string;
+  chooseMonth?: string;
+  chooseYear?: string;
   previousMonth?: string;
   nextMonth?: string;
   previousYear?: string;

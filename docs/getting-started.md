@@ -68,6 +68,9 @@ In your consumer project, using the same shell, install the resulting tarballs t
 npm install "$ui_tarballs"/*.tgz
 ```
 
+For an existing application, see [migrating to the new design defaults](./migrate-design-defaults.md)
+for geometry changes and brand overrides.
+
 ## Vue quick start
 
 Use this entry as `main.ts` in an existing Vue app with an HTML element such as

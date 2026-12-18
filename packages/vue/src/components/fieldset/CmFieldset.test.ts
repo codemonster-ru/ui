@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { h } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { CmFieldsetDefaultSlotProps } from './fieldset.types';
 import CmFieldset from './CmFieldset.vue';
 
 describe('CmFieldset', () => {
@@ -11,7 +12,7 @@ describe('CmFieldset', () => {
       slots: { default: '<input name="email" type="checkbox">' },
     });
 
-    expect(wrapper.element.tagName).toBe('FIELDSET');
+    expect((wrapper.element as Element).tagName).toBe('FIELDSET');
     expect(wrapper.classes()).toEqual(['cm-fieldset']);
     expect(wrapper.attributes('id')).toBe('notifications');
     expect(wrapper.get('legend').text()).toBe('Notifications');
@@ -28,7 +29,7 @@ describe('CmFieldset', () => {
         error: 'Choose at least one method',
       },
       slots: {
-        default: ({ describedBy, invalid }) =>
+        default: ({ describedBy, invalid }: CmFieldsetDefaultSlotProps) =>
           h('input', {
             name: 'contact_method',
             'aria-describedby': describedBy,

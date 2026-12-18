@@ -7,7 +7,7 @@ import type { CmContainerElement, CmContainerSize } from './container.types';
 defineOptions({ inheritAttrs: false });
 const elements: readonly CmContainerElement[] = ['div', 'main', 'section'];
 const props = defineProps({
-  as: String,
+  as: { type: String, default: undefined },
   element: {
     type: String as PropType<CmContainerElement>,
     default: 'div',

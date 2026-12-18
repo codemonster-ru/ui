@@ -23,4 +23,7 @@ export interface CmButtonProps {
   block?: boolean;
   disabled?: boolean;
   loading?: boolean;
+  iconOnly?: boolean;
+  /** Required and nonblank when iconOnly is true. */
+  label?: string;
 }

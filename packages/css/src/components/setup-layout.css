@@ -2,10 +2,12 @@
   --cm-setup-layout-gutter: var(--cm-space-4);
   --cm-setup-layout-panel-padding: calc(var(--cm-space-6) * 1.5);
 
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  row-gap: var(--cm-space-4);
   min-block-size: 100dvb;
   padding: var(--cm-setup-layout-gutter);
   background: var(--cm-color-background-surface-subtle);
@@ -17,6 +19,7 @@
 }
 
 :is(.cm-setup-layout__panel, .cm-setup-layout__footer) {
+  box-sizing: border-box;
   inline-size: 100%;
   max-inline-size: calc(var(--cm-breakpoint-lg) - 2 * var(--cm-setup-layout-gutter));
 }
@@ -29,7 +32,7 @@
 
 .cm-setup-layout:not(.cm-setup-layout--plain) > .cm-setup-layout__panel {
   padding: var(--cm-setup-layout-panel-padding);
-  border: var(--cm-border-width) solid var(--cm-color-border-default);
+  border: var(--cm-border-width) solid var(--cm-color-border-divider);
   border-radius: var(--cm-radius-surface);
   background: var(--cm-color-background-surface);
 }
@@ -51,9 +54,10 @@
 
 .cm-setup-layout__title {
   margin: 0;
-  font-size: 1.1875rem;
+  font-family: var(--cm-font-family-heading);
+  font-size: var(--cm-font-size-2xl);
   font-weight: var(--cm-font-weight-semibold);
-  line-height: 1.35;
+  line-height: var(--cm-line-height-tight);
 }
 
 :is(.cm-setup-layout__description, .cm-setup-layout__aside, .cm-setup-layout__footer) {
@@ -89,13 +93,20 @@
 
 @media (width < 30rem) {
   .cm-setup-layout {
-    --cm-setup-layout-gutter: 0px;
     --cm-setup-layout-panel-padding: var(--cm-space-4);
+  }
+
+  .cm-setup-layout:where(:not(.cm-setup-layout--plain)) {
+    --cm-setup-layout-gutter: 0px;
   }
 
   .cm-setup-layout:not(.cm-setup-layout--plain) > .cm-setup-layout__panel {
     border: 0;
     border-radius: 0;
+  }
+
+  .cm-setup-layout:where(:not(.cm-setup-layout--plain)) > .cm-setup-layout__footer {
+    padding-inline: var(--cm-setup-layout-panel-padding);
   }
 }
 
@@ -120,7 +131,7 @@
     inset-block: 0;
     inset-inline-end: var(--cm-setup-layout-aside-width);
     inline-size: var(--cm-border-width);
-    background: color-mix(in srgb, var(--cm-color-border-default) 70%, transparent);
+    background: var(--cm-color-border-divider);
     content: '';
     pointer-events: none;
   }

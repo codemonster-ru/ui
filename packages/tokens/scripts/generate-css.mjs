@@ -23,6 +23,7 @@ const breakpointTokenNames = new Set(cmBreakpointTokenNames);
 const breakpointDeclarations = serializeDeclarations(cmBreakpointTokens, () => true);
 const lightDeclarations = serializeDeclarations(lightTokens, (name) => !breakpointTokenNames.has(name));
 const darkDeclarations = serializeDeclarations(darkTokens, (name, value) => lightTokens[name] !== value);
+const responsiveControlDeclarations = serializeDeclarations({ controlHeightMd: '2.25rem' }, () => true);
 const breakpointCss = `:root {
 ${breakpointDeclarations}
 }
@@ -47,6 +48,13 @@ ${darkDeclarations.replace(/^/gmu, '  ')}
 
 [data-cm-theme='dark'] {
 ${darkDeclarations}
+}
+
+@media (max-width: 680px), (any-pointer: coarse) {
+  :root,
+  [data-cm-theme='light'] {
+${responsiveControlDeclarations.replace(/^/gmu, '  ')}
+  }
 }
 `;
 

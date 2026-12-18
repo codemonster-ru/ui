@@ -6,8 +6,9 @@ import * as compiler from 'vue/compiler-sfc';
 import { showcasePagesPlugin } from './showcase-pages-plugin.mjs';
 import { workspaceDevelopment } from './workspace-development';
 
-export default defineConfig(({ command, isPreview }) => ({
+export default defineConfig(({ command, isPreview, mode }) => ({
   appType: isPreview ? 'mpa' : 'spa',
+  publicDir: resolve(import.meta.dirname, '../shared/public'),
   server: {
     host: '127.0.0.1',
     port: 5177,
@@ -23,6 +24,7 @@ export default defineConfig(({ command, isPreview }) => ({
       input: {
         index: resolve(import.meta.dirname, 'index.html'),
         layout: resolve(import.meta.dirname, 'layout-example.html'),
+        ...(mode === 'consumer-parity' ? { layoutContract: resolve(import.meta.dirname, 'layout-contract.html') } : {}),
       },
       output: {
         manualChunks(id) {

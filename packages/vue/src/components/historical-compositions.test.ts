@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, h, markRaw } from 'vue';
+import { defineComponent, h, markRaw, nextTick, type PropType } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 
 import { VfMenu, VfMenuItem } from '../historical';
@@ -26,7 +26,7 @@ describe('historical form and surface compositions', () => {
     await wrapper.setProps({ mode: 'responsive', labelWidth: '12rem' });
 
     expect(wrapper.classes()).toContain('cm-form-layout--responsive');
-    expect(wrapper.element.style.getPropertyValue('--cm-form-layout-label-width')).toBe('12rem');
+    expect((wrapper.element as HTMLElement).style.getPropertyValue('--cm-form-layout-label-width')).toBe('12rem');
     expect(wrapper.get('label > input').attributes('name')).toBe('email');
   });
 
@@ -48,8 +48,9 @@ describe('historical form and surface compositions', () => {
   });
 
   it('passes router destinations and link attributes through breadcrumbs', () => {
+    // eslint-disable-next-line vue/one-component-per-file -- Local fixture for this test.
     const routerLink = defineComponent({
-      props: { to: { type: Object, required: true } },
+      props: { to: { type: Object as PropType<{ params: { id: string } }>, required: true } },
       setup(props, { slots }) {
         return () => h('a', { href: `/projects/${props.to.params.id}` }, slots.default?.());
       },
@@ -96,13 +97,13 @@ describe('historical interactive compositions', () => {
     });
     expect(menu.attributes('role')).toBe('menu');
     const [open, remove] = menu.findAll('[role="menuitem"]');
-    expect(open!.attributes()).toMatchObject({ href: '/project', target: '_blank', rel: 'noopener noreferrer' });
-    expect(open!.get('svg').attributes('aria-hidden')).toBe('true');
-    expect(remove!.attributes()).toMatchObject({ tabindex: '-1', 'aria-disabled': 'true' });
-    expect(remove!.attributes('href')).toBeUndefined();
-    await remove!.trigger('click');
+    expect(open.attributes()).toMatchObject({ href: '/project', target: '_blank', rel: 'noopener noreferrer' });
+    expect(open.get('svg').attributes('aria-hidden')).toBe('true');
+    expect(remove.attributes()).toMatchObject({ tabindex: '-1', 'aria-disabled': 'true' });
+    expect(remove.attributes('href')).toBeUndefined();
+    await remove.trigger('click');
     expect(onSelect).not.toHaveBeenCalled();
-    await open!.trigger('click');
+    await open.trigger('click');
     expect(onSelect).toHaveBeenCalledOnce();
   });
 
@@ -162,7 +163,7 @@ describe('historical interactive compositions', () => {
     const content = gate.get('.cm-skeleton-gate__content');
     const button = content.get('button').element;
     expect(gate.attributes('aria-busy')).toBe('true');
-    expect(gate.element.style.minHeight).toBe('6rem');
+    expect((gate.element as HTMLElement).style.minHeight).toBe('6rem');
     expect(content.attributes('aria-hidden')).toBe('true');
     expect(content.element.hasAttribute('inert')).toBe(true);
     await gate.setProps({ ready: true, normalizeContentSpacing: true });
@@ -193,7 +194,7 @@ describe('historical interactive compositions', () => {
       Object.defineProperty(content.element, 'offsetHeight', { value: 120 });
       measure?.([], {} as ResizeObserver);
       await gate.setProps({ ready: false });
-      expect(gate.element.style.minHeight).toBe('120px');
+      expect((gate.element as HTMLElement).style.minHeight).toBe('120px');
       gate.unmount();
       expect(disconnect).toHaveBeenCalledOnce();
     } finally {
@@ -202,8 +203,9 @@ describe('historical interactive compositions', () => {
   });
 
   it('shows a skeleton while the async component loads and forwards attributes on resolution', async () => {
+    // eslint-disable-next-line vue/one-component-per-file -- Local fixture for this test.
     const resolved = defineComponent({
-      props: { height: Number },
+      props: { height: { type: Number, required: true } },
       setup(props) {
         return () => h('p', `Chart ${props.height}`);
       },
@@ -213,6 +215,7 @@ describe('historical interactive compositions', () => {
       loader: () => new Promise<typeof resolved>((resolve) => (finish = resolve)),
       radius: '1rem',
     });
+    // eslint-disable-next-line vue/one-component-per-file -- Local fixture for this test.
     const host = defineComponent({ setup: () => () => h('section', [h(component, { height: 240 })]) });
     const wrapper = mount(host);
     const placeholder = wrapper.get<HTMLDivElement>('.cm-skeleton');
@@ -231,7 +234,7 @@ describe('historical interactive compositions', () => {
       props: { teleportTo: target, open: true, description: 'This action cannot be undone.' },
     });
     try {
-      await wrapper.vm.$nextTick();
+      await nextTick();
       const dialog = target.querySelector('dialog')!;
       const description = target.querySelector('.cm-dialog__description')!;
       expect(document.activeElement?.textContent).toBe('Cancel');
@@ -256,10 +259,10 @@ describe('historical interactive compositions', () => {
       props: { disableTeleport: true, open: true, closeOnConfirm: false },
     });
     const [cancel, confirm] = wrapper.findAll('.cm-confirm-dialog__actions button');
-    await confirm!.trigger('click');
+    await confirm.trigger('click');
     expect(wrapper.emitted('confirm')).toEqual([[]]);
     expect(wrapper.emitted('update:open')).toBeUndefined();
-    await cancel!.trigger('click');
+    await cancel.trigger('click');
     expect(wrapper.emitted('cancel')).toEqual([[]]);
     expect(wrapper.emitted('update:open')).toEqual([[false]]);
   });

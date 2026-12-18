@@ -17,6 +17,7 @@ export class CmStepperController implements CmController {
   }
 
   connect(): void {
+    this.#restoreLegacyProgress();
     this.#root.addEventListener('click', this.#handleClick);
     this.#root.addEventListener('keydown', this.#handleKeydown);
   }
@@ -46,13 +47,30 @@ export class CmStepperController implements CmController {
     );
   }
 
-  #activate(value: string, focus: boolean): void {
-    const items = this.#items;
-    if (this.#activeValue === value) {
-      if (focus) this.#triggerFor(value)?.focus();
+  #restoreLegacyProgress(): void {
+    if (!this.#root.classList.contains('cm-stepper--vertical') || this.#root.querySelector('[aria-current="step"]')) {
       return;
     }
 
+    const factor = this.#root.ownerDocument.defaultView
+      ?.getComputedStyle(this.#root)
+      .getPropertyValue('--cm-stepper-progress-factor')
+      .trim();
+    if (!factor || !/^[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?$/iu.test(factor)) return;
+
+    const items = this.#items;
+    if (items.length < 2) return;
+
+    const progress = Number(factor);
+    const position = progress * (items.length - 1);
+    const index = Math.round(position);
+    const item = items[index];
+    if (progress < 0 || progress > 1 || !item || item.disabled || Math.abs(position - index) > 0.001) return;
+
+    this.#renderStepState(items, item.value);
+  }
+
+  #renderStepState(items: { disabled: boolean; value: string }[], value: string): void {
     for (const item of items) {
       const trigger = this.#triggerFor(item.value);
       const node = trigger?.closest('.cm-stepper__item');
@@ -65,6 +83,16 @@ export class CmStepperController implements CmController {
       if (state === 'current') trigger.setAttribute('aria-current', 'step');
       else trigger.removeAttribute('aria-current');
     }
+  }
+
+  #activate(value: string, focus: boolean): void {
+    const items = this.#items;
+    if (this.#activeValue === value) {
+      if (focus) this.#triggerFor(value)?.focus();
+      return;
+    }
+
+    this.#renderStepState(items, value);
 
     const index = items.findIndex((item) => item.value === value);
     if (items.length > 1 && index >= 0) {

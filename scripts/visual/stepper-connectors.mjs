@@ -63,9 +63,13 @@ export async function checkStepperConnectors({ send, evaluate, id, theme, platfo
             const state = ['complete', 'current', 'upcoming', 'disabled'].find(
               value => item.classList.contains('cm-stepper__item--' + value));
             const { x, y, width, height } = marker.getBoundingClientRect();
+            const railWidth = marker.closest('.cm-stepper__rail').getBoundingClientRect().width;
+            const spacing = 0.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+            // Narrow horizontal rails reduce the gap to leave room for the connector.
+            const gap = vertical ? spacing : Math.max(0, Math.min(spacing, (railWidth - width) / 5));
             return vertical
-              ? { axis: x + width / 2, start: y, end: y + height, state }
-              : { axis: y + height / 2, start: x, end: x + width, state };
+              ? { axis: x + width / 2, start: y, end: y + height, state, gap }
+              : { axis: y + height / 2, start: x, end: x + width, state, gap };
           });
           const textFits = [...document.querySelectorAll('.cm-stepper__label, .cm-stepper__description')].every(
             text => {
@@ -118,9 +122,23 @@ export async function checkStepperConnectors({ send, evaluate, id, theme, platfo
 
           const next = orderedMarkers[index + 1];
           if (!next) continue;
-          const start = Math.ceil(marker.end) + 2;
-          const end = Math.floor(next.start) - 2;
-          if (start >= end) failures.push(`${filename}: no visible gap after marker ${index + 1}`);
+          const start = Math.ceil(marker.end + marker.gap) + 1;
+          const end = Math.floor(next.start - next.gap) - 1;
+          if (start >= end) failures.push(`${filename}: no visible connector after marker ${index + 1}`);
+          // The intentional spacing must be clear on both ends, excluding fractional edge pixels.
+          for (let position = Math.ceil(marker.end) + ring; position < Math.floor(marker.end + marker.gap) - 1; position++) {
+            if (changed(axis, position)) {
+              failures.push(`${filename}: connector enters the gap after marker ${index + 1}`);
+              break;
+            }
+          }
+          const nextRing = next.state === 'current' ? 1 : 0;
+          for (let position = Math.ceil(next.start - next.gap) + 1; position < Math.floor(next.start) - nextRing; position++) {
+            if (changed(axis, position)) {
+              failures.push(`${filename}: connector enters the gap before marker ${index + 2}`);
+              break;
+            }
+          }
           for (let position = start; position < end; position++) {
             if (!changed(axis, position)) {
               failures.push(`${filename}: connector is interrupted after marker ${index + 1}`);
@@ -134,7 +152,7 @@ export async function checkStepperConnectors({ send, evaluate, id, theme, platfo
           for (const position of [Math.floor(first.start) - 4, Math.ceil(last.end) + 4]) {
             if (changed(axis, position)) failures.push(`${filename}: rail extends past its endpoint marker`);
           }
-          const end = Math.floor(current.start) - 4;
+          const end = Math.floor(current.start - current.gap) - 2;
           const pixel = (end * visible.width + axis) * 4;
           if (!progressColor.every((channel, index) => Math.abs(channel - visible.data[pixel + index]) <= 1)) {
             failures.push(`${filename}: completed rail does not reach the active marker after a wrapped row`);

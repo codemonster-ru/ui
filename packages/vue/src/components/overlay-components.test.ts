@@ -148,7 +148,7 @@ describe('Vue overlay components', () => {
     await wrapper.get('.cm-popover__trigger').trigger('keydown', { key: 'ArrowDown' });
     expect(wrapper.get('.cm-popover__panel').attributes('hidden')).toBeUndefined();
     outside.click();
-    await wrapper.vm.$nextTick();
+    await nextTick();
     expect(wrapper.get('.cm-popover__panel').attributes('hidden')).toBe('');
     expect(wrapper.emitted('openChange')).toEqual([[true], [false]]);
     wrapper.unmount();

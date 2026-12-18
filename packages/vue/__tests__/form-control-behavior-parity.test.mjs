@@ -33,40 +33,44 @@ const scenarios = [
 ];
 
 for (const [componentSlug, component, scenarioFile] of scenarios) {
-  test(`matches Vue and Razor behavior for ${componentSlug}/${scenarioFile}`, async () => {
+  test(`matches Vue and enhanced canonical HTML form behavior for ${componentSlug}/${scenarioFile}`, async () => {
     const scenario = await readScenario(componentSlug, scenarioFile);
     const definition = await readCase(componentSlug, scenario.case);
-    const razorHtml = await readRazorCase(componentSlug, scenario.case);
+    const fixtureHtml = await readFixtureHtml(componentSlug, scenario.case);
     const vue = mount(component, {
       attachTo: browser.window.document.body,
       attrs: definition.attributes,
       props: definition.props,
     });
     const vueForm = createForm(browser.window, vue.element);
-    const razorDom = new JSDOM('<!doctype html><html><body></body></html>');
-    const razorForm = createForm(razorDom.window, razorHtml);
+    const fixtureDom = new JSDOM('<!doctype html><html><body></body></html>');
+    const fixtureForm = createForm(fixtureDom.window, fixtureHtml);
     const runtime = createRuntime(componentSlug);
-    runtime?.start(razorDom.window.document);
+    runtime?.start(fixtureDom.window.document);
     const vueControl = resolveTarget(vueForm, 'control');
-    const razorControl = resolveTarget(razorForm, 'control');
+    const fixtureControl = resolveTarget(fixtureForm, 'control');
     const vueEvents = countEvents(vueControl, scenario);
-    const razorEvents = countEvents(razorControl, scenario);
+    const fixtureEvents = countEvents(fixtureControl, scenario);
 
     for (const step of scenario.steps) {
       if (step.action) {
         activate(browser.window, vueForm, vueControl, step);
-        activate(razorDom.window, razorForm, razorControl, step);
+        activate(fixtureDom.window, fixtureForm, fixtureControl, step);
         await nextTick();
       } else {
         const vueObservation = observe(vueForm, resolveTarget(vueForm, step.target), vueEvents, step);
-        const razorObservation = observe(razorForm, resolveTarget(razorForm, step.target), razorEvents, step);
-        assert.deepEqual(vueObservation, razorObservation, `${scenarioFile}: Vue and Razor diverged at ${step.expect}`);
+        const fixtureObservation = observe(fixtureForm, resolveTarget(fixtureForm, step.target), fixtureEvents, step);
+        assert.deepEqual(
+          vueObservation,
+          fixtureObservation,
+          `${scenarioFile}: Vue and the enhanced HTML fixture diverged at ${step.expect}`,
+        );
         assert.deepEqual(vueObservation, expectedObservation(step), `${scenarioFile}: contract expectation failed`);
       }
     }
 
     vue.unmount();
-    razorDom.window.close();
+    fixtureDom.window.close();
   });
 }
 
@@ -81,7 +85,7 @@ async function readCase(componentSlug, caseId) {
   );
 }
 
-async function readRazorCase(componentSlug, caseId) {
+async function readFixtureHtml(componentSlug, caseId) {
   const caseName = caseId.slice(`${componentSlug}-`.length);
   return readFile(resolve(contractsDirectory, componentSlug, 'cases', `${caseName}.html`), 'utf8');
 }

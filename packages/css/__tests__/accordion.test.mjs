@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { URL } from 'node:url';
+import { readCssForContract } from './read-css-for-contract.mjs';
 
-const css = await readFile(new URL('../dist/components/accordion.css', import.meta.url), 'utf8');
+const css = await readCssForContract(new URL('../dist/components/accordion.css', import.meta.url));
 
 test('styles every canonical Accordion region and native state', () => {
   for (const region of ['item', 'heading', 'trigger', 'panel']) {
@@ -16,10 +16,14 @@ test('styles every canonical Accordion region and native state', () => {
   assert.doesNotMatch(css, /pointer-events:\s*none|--(?:vf|vueforge)-|\.vf-/);
 });
 
-test('preserves the frozen Accordion surface and trigger geometry', () => {
+test('uses the common surface border and preserves the Accordion trigger geometry', () => {
   assert.match(
     css,
-    /\.cm-accordion\s*\{[^}]*border: var\(--cm-border-width\) solid var\(--cm-color-border-default\);/s,
+    /\.cm-accordion\s*\{[^}]*border: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/s,
+  );
+  assert.match(
+    css,
+    /\.cm-accordion__item \+ \.cm-accordion__item\s*\{[^}]*border-block-start: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/s,
   );
   assert.match(css, /\.cm-accordion\s*\{[^}]*color: var\(--cm-color-text-secondary\);/s);
   assert.match(css, /\.cm-accordion__trigger\s*\{[^}]*min-block-size: var\(--cm-control-height-md\);/s);
@@ -51,7 +55,7 @@ test('maps frozen expanded, focus, icon, and panel visuals onto canonical region
     css,
     /\.cm-accordion__panel\s*\{[^}]*border-block-start: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/s,
   );
-  assert.match(css, /\.cm-accordion__panel\s*\{[^}]*font-size: var\(--cm-font-size-xl\);/s);
+  assert.match(css, /\.cm-accordion__panel\s*\{[^}]*font-size: var\(--cm-text-body-font-size\);/s);
   assert.match(
     css,
     /\.cm-accordion__item:last-child \.cm-accordion__panel[^}]*border-end-end-radius: var\(--cm-radius-surface\);/s,

@@ -3,7 +3,7 @@
 /* stylelint-disable no-descending-specificity -- State rules mirror the frozen interaction matrix. */
 
 .cm-radio {
-  --cm-radio-control-size: 1.25rem;
+  --cm-radio-control-size: var(--cm-space-5);
   --cm-radio-control-offset: 0.125rem;
   --cm-radio-dot-size: 0.5rem;
 
@@ -19,7 +19,7 @@
 
 /* The medium size restates the base control metrics so the canonical modifier owns a rule. */
 .cm-radio--md {
-  --cm-radio-control-size: 1.25rem;
+  --cm-radio-control-size: var(--cm-space-5);
   --cm-radio-control-offset: 0.125rem;
   --cm-radio-dot-size: 0.5rem;
 }
@@ -33,22 +33,9 @@
 }
 
 .cm-radio--lg {
-  --cm-radio-control-size: 1.375rem;
+  --cm-radio-control-size: calc(var(--cm-space-5) + 0.125rem);
   --cm-radio-control-offset: 0.0625rem;
   --cm-radio-dot-size: 0.5625rem;
-}
-
-.cm-radio__input {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
-  border: 0;
-  clip-path: inset(50%);
-  opacity: 0;
-  white-space: nowrap;
 }
 
 .cm-radio__control {
@@ -88,7 +75,7 @@
   inline-size: var(--cm-radio-dot-size);
   block-size: var(--cm-radio-dot-size);
   border-radius: var(--cm-radius-round);
-  background: var(--cm-color-interactive-primary-border);
+  background: var(--cm-color-interactive-primary-background);
   opacity: 0;
   transform: scale(0.35);
   transition:
@@ -108,6 +95,7 @@
   .cm-radio__input:where(:not(:checked))
   + .cm-radio__control {
   border-color: var(--cm-color-interactive-primary-border);
+  background: var(--cm-color-background-surface-hover);
 }
 
 .cm-radio:active:where(:has(.cm-radio__input:not(:disabled)))

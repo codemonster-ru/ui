@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { URL } from 'node:url';
+import { readCssForContract } from './read-css-for-contract.mjs';
 
-const resetCss = await readFile(new URL('../dist/foundation/reset.css', import.meta.url), 'utf8');
-const documentCss = await readFile(new URL('../dist/foundation/document.css', import.meta.url), 'utf8');
-const focusCss = await readFile(new URL('../dist/foundation/focus.css', import.meta.url), 'utf8');
-const preferencesCss = await readFile(new URL('../dist/foundation/preferences.css', import.meta.url), 'utf8');
+const resetCss = await readCssForContract(new URL('../dist/foundation/reset.css', import.meta.url));
+const documentCss = await readCssForContract(new URL('../dist/foundation/document.css', import.meta.url));
+const focusCss = await readCssForContract(new URL('../dist/foundation/focus.css', import.meta.url));
+const preferencesCss = await readCssForContract(new URL('../dist/foundation/preferences.css', import.meta.url));
 
 test('ships a small predictable document reset', () => {
   assert.match(resetCss, /box-sizing: border-box;/);
@@ -19,7 +19,14 @@ test('uses semantic tokens for document colors and typography', () => {
   assert.match(documentCss, /background: var\(--cm-color-background-canvas\);/);
   assert.match(documentCss, /color: var\(--cm-color-text-primary\);/);
   assert.match(documentCss, /font-family: var\(--cm-font-family-base\);/);
-  assert.match(documentCss, /font-size: 100%;/);
+  assert.match(documentCss, /:root\s*\{[^}]*font-size: 100%;/u);
+  assert.match(documentCss, /body\s*\{[^}]*font-size: var\(--cm-text-body-font-size\);/u);
+  assert.match(documentCss, /body\s*\{[^}]*line-height: var\(--cm-text-body-line-height\);/u);
+  assert.match(documentCss, /a:hover:where\(:not\(\.cm-button\)\)\s*\{[^}]*color: var\(--cm-color-text-link-hover\);/u);
+  assert.match(
+    documentCss,
+    /a:active:where\(:not\(\.cm-button\)\)\s*\{[^}]*color: var\(--cm-color-text-link-active\);/u,
+  );
   assert.doesNotMatch(documentCss, /:root\s*\{[^}]*font-size: var\(--cm-font-size-/s);
   assert.match(documentCss, /\[data-cm-theme='dark'\]\s*\{\s*color-scheme: dark;/u);
   assert.match(documentCss, /\[data-cm-theme='light'\]\s*\{\s*color-scheme: light;/u);

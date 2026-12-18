@@ -1,5 +1,5 @@
 .cm-progress-spinner {
-  --cm-progress-spinner-size: 2rem;
+  --cm-progress-spinner-size: var(--cm-space-8);
   --cm-progress-spinner-value-color: var(--cm-color-interactive-primary-background);
 
   display: inline-flex;
@@ -14,7 +14,7 @@
 }
 
 .cm-progress-spinner--md {
-  --cm-progress-spinner-size: 2rem;
+  --cm-progress-spinner-size: var(--cm-space-8);
 }
 
 .cm-progress-spinner--lg {

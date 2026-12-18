@@ -183,7 +183,7 @@ describe('CmDatePicker', () => {
     await trigger.trigger('click');
     outside.focus();
     outside.click();
-    await wrapper.vm.$nextTick();
+    await nextTick();
     expect(trigger.attributes('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(outside);
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
@@ -291,6 +291,36 @@ describe('CmDatePicker', () => {
 
     await wrapper.setProps({ modelValue: ['2026-08-13', '2026-08-20'] });
     expect(new FormData(form).getAll('release_dates')).toEqual(['2026-08-13', '2026-08-20']);
+    wrapper.unmount();
+  });
+
+  it('opens month and year choices from the header without committing an intermediate date', async () => {
+    const wrapper = mount(CmDatePicker, {
+      attachTo: document.body,
+      props: { id: 'launch', modelValue: '2026-08-13', min: '2026-04-11', max: '2027-09-15' },
+    });
+    const trigger = wrapper.get('button.cm-date-picker');
+    const choose = (view: string) => wrapper.get(`[data-cm-date-picker-view="${view}"]`);
+    const date = (value: string) => wrapper.get(`[data-cm-date-picker-value="${value}"]`);
+
+    await trigger.trigger('click');
+    await choose('month').trigger('click');
+    expect(wrapper.findAll('[role="gridcell"]')).toHaveLength(12);
+    expect(date('2026-03').attributes('disabled')).toBe('');
+    expect(document.activeElement).toBe(date('2026-08').element);
+
+    await choose('year').trigger('click');
+    expect(date('2028').attributes('disabled')).toBe('');
+    await date('2027').trigger('click');
+    expect(wrapper.findAll('[role="gridcell"]')).toHaveLength(12);
+    await date('2027-09').trigger('click');
+    expect(date('2027-09-16').attributes('disabled')).toBe('');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(trigger.attributes('aria-expanded')).toBe('true');
+
+    await date('2027-09-15').trigger('click');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['2027-09-15']]);
+    expect(document.activeElement).toBe(trigger.element);
     wrapper.unmount();
   });
 

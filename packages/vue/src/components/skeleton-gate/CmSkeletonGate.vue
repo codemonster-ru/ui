@@ -13,7 +13,7 @@ const props = withDefaults(
     radius?: string;
     fadeDuration?: number;
   }>(),
-  { minHeight: undefined, reserveHeight: undefined, radius: undefined, fadeDuration: 220 },
+  { minHeight: undefined, reserveHeight: undefined, radius: undefined, fadeDuration: undefined },
 );
 
 const content = ref<HTMLElement>();
@@ -30,7 +30,7 @@ const minHeight = computed(() => {
 const style = computed(() => ({
   minHeight: minHeight.value,
   borderRadius: props.radius,
-  '--cm-skeleton-gate-fade-duration': `${props.fadeDuration}ms`,
+  '--cm-skeleton-gate-fade-duration': props.fadeDuration === undefined ? undefined : `${props.fadeDuration}ms`,
 }));
 const placeholderStyle = computed(() => ({
   minHeight: typeof props.minHeight === 'number' ? `${props.minHeight}px` : props.minHeight,

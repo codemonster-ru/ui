@@ -33,12 +33,15 @@ implemented; do not commit empty directories or speculative component placeholde
 
 Every component directory contains:
 
-- `contract.md` for normative semantics, constraints, and allowed platform deviations;
 - `manifest.json` for the machine-readable public API and externally observable states;
 - `cases/` with at least one paired `*.case.json` input and canonical `*.html` result.
 
-Interactive components also contain `behavior/` with one or more `*.scenario.json` files. Static
-components do not add an empty behavior directory.
+Use the [component reference](../docs/components/index.md) to find the guide and canonical Vanilla
+source for a component. Where the directory includes `contract.md`, that file explains normative
+semantics, constraints, and allowed platform deviations. Entries without a dedicated narrative link
+directly to canonical HTML. The adjacent manifest and cases define their public surface and markup.
+
+Where present, `behavior/` contains `*.scenario.json` interaction scenarios.
 
 ## Naming
 

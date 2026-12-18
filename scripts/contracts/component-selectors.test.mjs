@@ -7,13 +7,14 @@ const repositoryRoot = resolve(import.meta.dirname, '../..');
 const buttonContractDirectory = resolve(repositoryRoot, 'contracts/button');
 const manifest = JSON.parse(readFileSync(resolve(buttonContractDirectory, 'manifest.json'), 'utf8'));
 const buttonCss = readFileSync(resolve(repositoryRoot, 'packages/css/src/components/button.css'), 'utf8');
+const buttonBaseCss = readFileSync(resolve(repositoryRoot, 'packages/css/src/primitives/button-base.css'), 'utf8');
 const cardContractDirectory = resolve(repositoryRoot, 'contracts/card');
 const cardManifest = JSON.parse(readFileSync(resolve(cardContractDirectory, 'manifest.json'), 'utf8'));
 const cardCss = readFileSync(resolve(repositoryRoot, 'packages/css/src/components/card.css'), 'utf8');
 
 function componentClasses(slug) {
   const classes = new Set();
-  const casesDirectory = resolve(repositoryRoot, `contracts/${slug}/cases`);
+  const casesDirectory = resolve(repositoryRoot, `contracts/${slug === 'icon-button' ? 'button' : slug}/cases`);
 
   for (const fileName of readdirSync(casesDirectory).filter((name) => name.endsWith('.html'))) {
     const html = readFileSync(resolve(casesDirectory, fileName), 'utf8');
@@ -71,9 +72,7 @@ test('keeps Button selectors aligned with its manifest and canonical HTML', () =
     'cm-button__spinner-track',
     'cm-button__spinner-value',
   ]);
-  const cssClasses = new Set(
-    [...buttonCss.matchAll(/\.(cm-button(?:--|__)[a-z0-9-]+|cm-button)\b/g)].map((match) => match[1]),
-  );
+  const buttonClasses = cssClasses('button');
   const canonicalClasses = canonicalButtonClasses();
 
   assert.deepEqual(
@@ -81,23 +80,29 @@ test('keeps Button selectors aligned with its manifest and canonical HTML', () =
     [],
   );
   assert.deepEqual(
-    [...cssClasses].filter((name) => !approvedClasses.has(name)),
+    [...buttonClasses].filter((name) => !approvedClasses.has(name)),
     [],
   );
   for (const className of canonicalClasses) {
-    assert.ok(cssClasses.has(className), `Canonical Button class has no CSS selector: ${className}`);
+    assert.ok(buttonClasses.has(className), `Canonical Button class has no CSS selector: ${className}`);
   }
 });
 
 test('preserves Button focus and disabled accessibility hooks', () => {
   assert.match(buttonCss, /\.cm-button:focus-visible[\s\S]*var\(--cm-color-focus-ring\)/);
-  assert.match(buttonCss, /\.cm-button:disabled,/);
-  assert.match(buttonCss, /\.cm-button\[aria-disabled='true'\]/);
+  assert.match(
+    buttonBaseCss,
+    /:is\(\.cm-button, \.cm-icon-button, \.cm-dropdown__trigger, \.cm-popover__trigger\):disabled/u,
+  );
+  assert.match(buttonBaseCss, /:is\(\.cm-button, \.cm-icon-button\)\[aria-disabled='true'\]/);
   assert.match(
     buttonCss,
     /@media \(forced-colors: active\)[\s\S]*\.cm-button:focus-visible\s*{[^}]*outline-color: CanvasText;/,
   );
-  assert.match(buttonCss, /border-color: GrayText;/);
+  assert.match(
+    buttonBaseCss,
+    /:is\(\.cm-button, \.cm-icon-button\)\[aria-disabled='true'\] \{[^}]*border-color: GrayText;/u,
+  );
   assert.doesNotMatch(buttonCss, /pointer-events:\s*none/);
   assert.doesNotMatch(buttonCss, /cm-button--(?:disabled|loading)|data-cm-state/);
 });
@@ -288,6 +293,7 @@ for (const [slug, approved] of [
       'cm-date-picker__grid--period',
       'cm-date-picker__header',
       'cm-date-picker__month',
+      'cm-date-picker__period',
       'cm-date-picker__navigation',
       'cm-date-picker__navigation-icon',
       'cm-date-picker__weekdays',
@@ -351,7 +357,18 @@ for (const [slug, approved] of [
       'cm-breadcrumbs__separator',
     ],
   ],
-  ['tabs', ['cm-tabs', 'cm-tabs__list', 'cm-tabs__tab', 'cm-tabs__panel', 'cm-tabs__scroll', 'cm-tabs__indicator']],
+  [
+    'tabs',
+    [
+      'cm-tabs',
+      'cm-tabs--underline',
+      'cm-tabs__list',
+      'cm-tabs__tab',
+      'cm-tabs__panel',
+      'cm-tabs__scroll',
+      'cm-tabs__indicator',
+    ],
+  ],
   [
     'menu',
     [
@@ -587,6 +604,7 @@ for (const [slug, approved] of [
       'cm-data-table__sort-indicator',
       'cm-data-table__sort-priority',
       'cm-data-table__column-resizer',
+      'cm-data-table__width-editor',
       'cm-data-table__reorder-status',
       'cm-data-table__row--selected',
       'cm-data-table__state',

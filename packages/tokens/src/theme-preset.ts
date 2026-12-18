@@ -35,7 +35,10 @@ export interface CmThemePreset {
   readonly tokens: CmThemeTokens;
 }
 
-function createThemeTokens(semanticColorTokens: CmSemanticColorTokens): CmThemeTokens {
+function createThemeTokens(
+  semanticColorTokens: CmSemanticColorTokens,
+  shadowOverlay: CmShadowTokens['shadowOverlay'] = cmShadowTokens.shadowOverlay,
+): CmThemeTokens {
   return Object.freeze({
     ...cmPrimitiveColorTokens,
     ...semanticColorTokens,
@@ -46,6 +49,7 @@ function createThemeTokens(semanticColorTokens: CmSemanticColorTokens): CmThemeT
     ...cmBorderTokens,
     ...cmRadiusTokens,
     ...cmShadowTokens,
+    shadowOverlay,
     ...cmMotionTokens,
     ...cmBreakpointTokens,
   });
@@ -60,5 +64,5 @@ export const cmLightThemePreset: CmThemePreset = Object.freeze({
 export const cmDarkThemePreset: CmThemePreset = Object.freeze({
   mode: 'dark',
   name: 'codemonster-dark',
-  tokens: createThemeTokens(cmSemanticDarkColorTokens),
+  tokens: createThemeTokens(cmSemanticDarkColorTokens, '0 12px 30px rgb(0 0 0 / 44%), 0 2px 6px rgb(0 0 0 / 24%)'),
 });

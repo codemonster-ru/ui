@@ -4,26 +4,62 @@ import test from 'node:test';
 import { URL } from 'node:url';
 
 const readComponent = (slug) => readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8');
+const readFieldControl = () => readFile(new URL('../src/primitives/field-control.css', import.meta.url), 'utf8');
 
-test('preserves the reference Input size geometry and typography', async () => {
-  const input = await readComponent('input');
+test('preserves the Input and Textarea sizes through shared field typography', async () => {
+  const [input, field, textarea] = await Promise.all([
+    readComponent('input'),
+    readFieldControl(),
+    readComponent('textarea'),
+  ]);
 
-  assert.match(input, /padding: 0\.3125rem var\(--cm-space-3\);/u);
-  assert.match(input, /font-size: var\(--cm-font-size-xl\);/u);
-  assert.match(input, /\.cm-input--sm[\s\S]*padding: var\(--cm-space-1\) var\(--cm-space-2\);/u);
-  assert.match(input, /\.cm-input--sm[\s\S]*font-size: var\(--cm-font-size-md\);/u);
-  assert.match(input, /\.cm-input--lg[\s\S]*padding: var\(--cm-space-2\) 0\.875rem;/u);
-  assert.match(input, /\.cm-input--lg[\s\S]*font-size: var\(--cm-font-size-2xl\);/u);
+  for (const css of [input, textarea]) {
+    assert.match(css, /@import '\.\.\/primitives\/field-control\.css';/u);
+  }
+  assert.match(field, /padding: var\(--cm-field-padding-md\);/u);
+  assert.match(
+    field,
+    /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*--cm-field-font-size: var\(--cm-control-font-size-md\);/u,
+  );
+  assert.match(
+    field,
+    /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*font-size: var\(--cm-field-font-size\);/u,
+  );
+  assert.match(field, /\.cm-input--sm[^}]*padding: var\(--cm-field-padding-sm\);/u);
+  assert.match(
+    field,
+    /\.cm-input--sm, \.cm-select--sm, \.cm-date-picker--sm, \.cm-textarea--sm\)\s*\{\s*--cm-field-font-size: var\(--cm-control-font-size-sm\);/u,
+  );
+  assert.match(field, /\.cm-input--lg[^}]*padding: var\(--cm-field-padding-lg\);/u);
+  assert.match(
+    field,
+    /\.cm-input--lg, \.cm-select--lg, \.cm-date-picker--lg, \.cm-textarea--lg\)\s*\{\s*--cm-field-font-size: var\(--cm-control-font-size-lg\);/u,
+  );
+  assert.match(
+    field,
+    /@media \(width <= 680px\), \(any-pointer: coarse\)\s*\{\s*:is\(\.cm-input, \.cm-textarea\)\s*\{\s*font-size: max\(16px, var\(--cm-field-font-size\)\);/u,
+  );
+  assert.match(textarea, /\.cm-textarea\s*\{[^}]*min-block-size: 6rem;[^}]*resize: vertical;/u);
+  assert.match(textarea, /\.cm-textarea--sm\s*\{[^}]*min-block-size: 4\.5rem;/u);
+  assert.match(textarea, /\.cm-textarea--lg\s*\{[^}]*min-block-size: 7rem;/u);
 });
 
 test('preserves the reference Input state matrix and adornment geometry', async () => {
-  const input = await readComponent('input');
+  const [input, field] = await Promise.all([readComponent('input'), readFieldControl()]);
 
-  assert.match(input, /border: var\(--cm-border-width\) solid var\(--cm-color-border-interactive\);/u);
-  assert.match(input, /\.cm-input__action:focus-visible \{[^}]*outline:/u);
+  assert.match(
+    field,
+    /border: var\(--cm-border-width\) solid\s+color-mix\(in srgb, var\(--cm-color-border-interactive\) 91%, var\(--cm-color-background-canvas\)\);/u,
+  );
+  assert.match(
+    field,
+    /background: color-mix\(in srgb, var\(--cm-color-background-surface\) 40%, var\(--cm-color-background-canvas\)\);/u,
+  );
+  assert.match(field, /\.cm-input__action,[^}]*:focus-visible \{[^}]*outline:/u);
   assert.match(input, /\.cm-input:read-only:where\(:not\(:disabled\)\)::placeholder/u);
   assert.match(input, /\.cm-input-wrap:has\(\.cm-input__leading\) \.cm-input/u);
-  assert.match(input, /padding-inline-start: 2\.125rem;/u);
+  assert.match(input, /--cm-input-adornment-padding: 2\.125rem;/u);
+  assert.match(input, /padding-inline-start: var\(--cm-input-adornment-padding\);/u);
   assert.match(input, /\.cm-input__action:has\(\+ \.cm-input__action:not\(\[hidden\]\)\)/u);
 });
 
@@ -56,11 +92,12 @@ test('preserves the reference Field and Fieldset text rhythm', async () => {
     assert.match(css, /box-sizing: border-box;/u);
     assert.match(css, /inline-size: 100%;/u);
     assert.match(css, /row-gap: var\(--cm-space-2\);/u);
-    assert.match(css, /font-weight: var\(--cm-font-weight-medium\);/u);
+    assert.match(css, /font-weight: var\(--cm-text-label-font-weight\);/u);
+    assert.match(css, /font-size: var\(--cm-text-caption-font-size\);/u);
   }
-  assert.match(field, /\.cm-field__label[\s\S]*font-size: var\(--cm-font-size-xl\);/u);
+  assert.match(field, /\.cm-field__label\s*\{[^}]*font-size: var\(--cm-text-label-font-size\);/u);
   assert.match(field, /\.cm-field__control[\s\S]*display: grid;/u);
-  assert.match(fieldset, /\.cm-fieldset__legend[\s\S]*font-size: var\(--cm-font-size-md\);/u);
+  assert.match(fieldset, /\.cm-fieldset__legend\s*\{[^}]*font-size: var\(--cm-text-label-font-size\);/u);
   assert.match(field, /\.cm-field--invalid \.cm-field__label[\s\S]*color: var\(--cm-color-text-primary\);/u);
   assert.match(fieldset, /\.cm-fieldset--invalid \.cm-fieldset__legend[\s\S]*color: var\(--cm-color-text-primary\);/u);
 });

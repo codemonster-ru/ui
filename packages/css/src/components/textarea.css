@@ -1,62 +1,34 @@
+@import '../primitives/field-control.css';
 @import '../primitives/form-validation.css';
 
 /* stylelint-disable no-descending-specificity -- State rules mirror the frozen interaction matrix. */
 
 .cm-textarea {
   display: block;
-  box-sizing: border-box;
-  inline-size: 100%;
   min-block-size: 6rem;
   padding: var(--cm-field-padding-md);
-  border: var(--cm-border-width) solid var(--cm-color-border-interactive);
-  border-radius: var(--cm-radius-control);
-  background: var(--cm-color-background-surface);
-  color: var(--cm-color-text-primary);
-  font-size: var(--cm-control-font-size-md);
-  font-weight: var(--cm-font-weight-regular);
   line-height: var(--cm-line-height-normal);
   resize: vertical;
-  transition:
-    background-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
-    border-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
-    color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard);
 }
 
 /* The medium size restates the base metrics so the canonical modifier owns a rule. */
 .cm-textarea--md {
   min-block-size: 6rem;
   padding: var(--cm-field-padding-md);
-  font-size: var(--cm-control-font-size-md);
 }
 
 .cm-textarea--sm {
   min-block-size: 4.5rem;
   padding: var(--cm-field-padding-sm);
-  font-size: var(--cm-control-font-size-sm);
 }
 
 .cm-textarea--lg {
   min-block-size: 7rem;
   padding: var(--cm-field-padding-lg);
-  font-size: var(--cm-control-font-size-lg);
 }
 
 .cm-textarea::placeholder {
   color: var(--cm-color-text-placeholder);
-}
-
-.cm-textarea:disabled {
-  border-color: var(--cm-color-border-disabled);
-  background: var(--cm-color-background-surface-disabled);
-  color: var(--cm-color-text-disabled);
-  cursor: not-allowed;
-}
-
-.cm-textarea:read-only:where(:not(:disabled, .cm-textarea--invalid, [aria-invalid='true'])) {
-  border-color: var(--cm-color-border-default);
-  background: var(--cm-color-background-surface-subtle);
-  color: var(--cm-color-text-secondary);
-  cursor: default;
 }
 
 .cm-textarea:read-only:not(:disabled, .cm-textarea--invalid, [aria-invalid='true'])::placeholder {

@@ -34,6 +34,7 @@ The approved families are:
 - Border color: `cm-border-subtle`, `cm-border-default`, `cm-border-strong`, and `cm-border-divider`.
 - Border and radius: `cm-border`, `cm-border-thick`, `cm-border-0`, and the
   `cm-rounded-{value}` family.
+- The `cm-skip-link` pattern keeps a native skip link in the Tab order and reveals it on focus.
 
 `{space}` is the complete spacing suffix set `0`, `1`, `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`,
 and `16`. Directional spacing uses logical block and inline properties: `s` and `e` mean inline
@@ -43,8 +44,8 @@ utilities are not included.
 ## Naming and generation
 
 - Every class begins with `cm-`; no unprefixed or `vf-` alias is emitted.
-- Names are stable kebab case and describe one CSS declaration, except paired-axis spacing and
-  square icon sizing.
+- Names are stable kebab case and describe one CSS declaration, except paired-axis spacing,
+  square icon sizing, and the skip-link pattern.
 - Token-backed families reference public `--cm-*` custom properties. Generated CSS does not copy
   token values.
 - Static layout values such as `display: flex`, `width: 100%`, and grid column counts are allowed
@@ -65,10 +66,10 @@ scope to avoid a speculative class explosion.
 
 ## Limitations
 
-- Utilities do not target component internals or encode hover, focus, disabled, theme, or ARIA
-  states.
-- There are no arbitrary values, negative spacing, order, positioning, z-index, overflow, shadow,
-  opacity, or animation utilities in the initial release.
+- Utilities may reveal a focused skip link. Component internals and other interaction or ARIA
+  states stay within component contracts.
+- There are no arbitrary values, negative spacing, order, overflow, shadow, opacity, or animation
+  utilities. Positioning and stacking apply only within the skip-link pattern.
 - Consumers may combine utilities on application wrappers and component roots, but stable component
   structure and accessibility remain owned by component APIs and contracts.
 - Adding a family, suffix, responsive breakpoint, or compatibility alias is a public contract

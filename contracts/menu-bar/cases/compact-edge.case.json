@@ -22,8 +22,7 @@
         ]
       }
     ],
-    "openPath": ["reports", "recent"],
-    "variant": "pills"
+    "openPath": ["reports", "recent"]
   },
   "slots": {}
 }

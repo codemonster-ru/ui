@@ -35,9 +35,8 @@ export async function checkErrorLayout(page, base, adapter, theme) {
       const action = panel.querySelector('.cm-error-layout__actions a');
       const themeProbe = document.createElement('span');
       themeProbe.style.color = 'var(--cm-color-text-muted)';
-      themeProbe.style.backgroundColor = 'var(--cm-color-background-surface)';
       description.append(themeProbe);
-      const { color: muted, backgroundColor: backdrop } = getComputedStyle(themeProbe);
+      const { color: muted } = getComputedStyle(themeProbe);
       themeProbe.remove();
       const layoutBox = layout.getBoundingClientRect();
       const panelBox = panel.getBoundingClientRect();
@@ -58,7 +57,7 @@ export async function checkErrorLayout(page, base, adapter, theme) {
         panelOffset: [panelBox.top - layoutBox.top, layoutBox.bottom - panelBox.bottom],
         actionCenter: actionBox.left + actionBox.width / 2,
         surface: [backgroundColor, borderBlockStartWidth, boxShadow],
-        backdrop: [layoutBackground, backdrop],
+        backdrop: layoutBackground,
         textAlign,
         code: [code.textContent.trim(), codeWeight],
         codeSize: Number.parseFloat(codeSize),
@@ -79,7 +78,7 @@ export async function checkErrorLayout(page, base, adapter, theme) {
     assert.deepEqual(geometry.panelOffset, [48, 48], `${context}: the preview uses its intrinsic height`);
     align(geometry.actionCenter, width / 2, 'recovery link is centered');
     assert.deepEqual(geometry.surface, ['rgba(0, 0, 0, 0)', '0px', 'none'], `${context}: transparent panel`);
-    assert.equal(...geometry.backdrop, `${context}: the showcase uses the surface backdrop`);
+    assert.equal(geometry.backdrop, 'rgba(0, 0, 0, 0)', `${context}: the layout keeps its public transparent backdrop`);
     assert.equal(geometry.textAlign, 'center', `${context}: centered copy`);
     assert.deepEqual(geometry.code, ['404', '700'], `${context}: emphasized 404 code`);
     align(geometry.codeSize, Math.min(88, Math.max(36, width * 0.08)), 'responsive code font size');

@@ -1,7 +1,6 @@
 {
   "shared": [
     "examples/ui-showcase/README.md",
-    "examples/shared/showcase-layout-example.css",
     "examples/shared/showcase-layout-source.json",
     "examples/shared/showcase-layout-data.mts",
     "examples/shared/showcase-layout-recipes.js",
@@ -9,13 +8,6 @@
     "examples/shared/showcase-theme.js",
     "examples/shared/annabel-logo-icon.svg",
     "examples/shared/vueforge-logo-icon.svg"
-  ],
-  "states": [
-    "examples/shared/showcase-cases.mts",
-    "examples/shared/showcase-render.mts",
-    "examples/shared/showcase-inline.mjs",
-    "examples/ui-showcase/src/ConfirmDialogExamples.vue",
-    "examples/vanilla/showcase.js"
   ],
   "vue": [
     "examples/ui-showcase/layout-example.html",

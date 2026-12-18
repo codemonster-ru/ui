@@ -239,19 +239,19 @@ for (const [slug, suite] of Object.entries(suites)) {
   const scenarioFiles = (await readdir(behaviorDirectory)).filter((file) => file.endsWith('.scenario.json')).sort();
 
   for (const scenarioFile of scenarioFiles) {
-    test(`Vue and Razor agree for ${slug}/${scenarioFile}`, async () => {
+    test(`Vue and enhanced canonical HTML agree for ${slug}/${scenarioFile}`, async () => {
       const scenario = JSON.parse(await readFile(resolve(behaviorDirectory, scenarioFile), 'utf8'));
       const basename = scenario.case.slice(`${slug}-`.length);
       const casePath = resolve(contractsDirectory, slug, 'cases', basename);
       const definition = JSON.parse(await readFile(`${casePath}.case.json`, 'utf8'));
-      const razorHtml = await readFile(`${casePath}.html`, 'utf8');
+      const fixtureHtml = await readFile(`${casePath}.html`, 'utf8');
 
-      const razorDom = new JSDOM(`<!doctype html><html><body>${razorHtml}</body></html>`);
-      const razorRoot = razorDom.window.document.querySelector(suite.root);
-      assert.ok(razorRoot, `Canonical fixture has no ${suite.root}.`);
+      const fixtureDom = new JSDOM(`<!doctype html><html><body>${fixtureHtml}</body></html>`);
+      const fixtureRoot = fixtureDom.window.document.querySelector(suite.root);
+      assert.ok(fixtureRoot, `Canonical fixture has no ${suite.root}.`);
       const enhancement = new runtime.CmRuntime().register(...suite.controller);
       if (suite.additionalController) enhancement.register(...suite.additionalController);
-      enhancement.start(razorDom.window.document);
+      enhancement.start(fixtureDom.window.document);
 
       const slots = Object.fromEntries(
         Object.entries(definition.slots ?? {}).map(([name, content]) => [name, () => slotContent(content)]),
@@ -280,38 +280,38 @@ for (const [slug, suite] of Object.entries(suites)) {
             : undefined,
       });
 
-      const razorCounts = new Map();
+      const fixtureCounts = new Map();
       for (const [name, mapping] of Object.entries(suite.events ?? {})) {
-        razorCounts.set(name, 0);
-        razorRoot.addEventListener(mapping.dom, () => razorCounts.set(name, razorCounts.get(name) + 1));
+        fixtureCounts.set(name, 0);
+        fixtureRoot.addEventListener(mapping.dom, () => fixtureCounts.set(name, fixtureCounts.get(name) + 1));
       }
       const vueCounts = {
         get: (name) => (vue.emitted(suite.events?.[name]?.vue ?? name) ?? []).length,
       };
 
-      assert.deepEqual(suite.snapshot(vue.element), suite.snapshot(razorRoot), 'initial state differs');
+      assert.deepEqual(suite.snapshot(vue.element), suite.snapshot(fixtureRoot), 'initial state differs');
 
       const consumed = new Map();
       for (const step of scenario.steps) {
         if (step.browserOnly) continue;
         if (step.action) {
-          activate(razorDom.window, resolveTarget(razorRoot, suite, step.target), step);
+          activate(fixtureDom.window, resolveTarget(fixtureRoot, suite, step.target), step);
           activate(browser.window, resolveTarget(vue.element, suite, step.target), step);
           await nextTick();
           await syncModels(vue, consumed);
           assert.deepEqual(
             suite.snapshot(vue.element),
-            suite.snapshot(razorRoot),
+            suite.snapshot(fixtureRoot),
             `${scenarioFile}: diverged after ${step.action} ${step.target}`,
           );
           continue;
         }
 
         const vueObservation = observe(vue.element, suite, step, vueCounts);
-        const razorObservation = observe(razorRoot, suite, step, razorCounts);
+        const fixtureObservation = observe(fixtureRoot, suite, step, fixtureCounts);
         assert.deepEqual(
           vueObservation,
-          razorObservation,
+          fixtureObservation,
           `${scenarioFile}: diverged at ${step.expect} ${step.target}`,
         );
         assert.deepEqual(vueObservation, expected(step), `${scenarioFile}: contract expectation failed`);
@@ -319,7 +319,7 @@ for (const [slug, suite] of Object.entries(suites)) {
 
       vue.unmount();
       enhancement.stop();
-      razorDom.window.close();
+      fixtureDom.window.close();
     });
   }
 }

@@ -3,9 +3,10 @@ import { layoutExamples } from '../../shared/showcase-layout-data.mts';
 import { enableAuthPreview, revealLayoutPreview } from '../../shared/showcase-layout-recipes.js';
 import { followShowcaseFrameTheme } from '../../shared/showcase-theme.js';
 import '@codemonster-ru/ui-tokens/tokens.css';
+import '@codemonster-ru/ui-tokens/breakpoints.css';
 import '@codemonster-ru/ui-css/fonts.css';
 import '@codemonster-ru/ui-css/styles.css';
-import '../../shared/showcase-layout-example.css';
+import '@codemonster-ru/ui-utilities/utilities.css';
 import LayoutExample from './LayoutExample.vue';
 
 const requested = new URLSearchParams(location.search).get('layout');

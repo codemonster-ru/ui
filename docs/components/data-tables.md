@@ -184,6 +184,12 @@ within their `minWidth` and `maxWidth` limits. The final column and boundaries t
 with `resizable: false` have no separator.
 Hovering, focusing with the keyboard, or dragging a separator shows its guide through the body.
 
+Open **Column widths** above the table, choose a column, and enter a whole-pixel width. **Apply**
+commits the width and clamps it to the displayed range. Escape closes the editor without applying
+the draft. Both actions return focus to the disclosure. The editor uses the same adjacent column and
+width limits as the separator and appears after enhancement when there is at least one resizable
+boundary.
+
 Use `defaultColumnWidths` for initial widths or `v-model:column-widths` to own the width map.
 `column-resize-end` reports the final widths once per completed interaction. Localize the separator
 name with `resizeColumnLabelTemplate` and the `{column}` placeholder.
@@ -191,7 +197,18 @@ name with `resizeColumnLabelTemplate` and the `{column}` placeholder.
 In Vanilla, use the [resizable fixture](../../contracts/data-table/cases/resizable.html) and the
 DataTable controller. It updates the header and body cell widths and dispatches
 `cm:data-table-column-widths-change` and `cm:data-table-column-resize-end`, each with
-`detail.columnWidths`.
+`detail.columnWidths`. To localize the editor in Vanilla, set the following optional attributes on
+the DataTable controller root.
+
+| Attribute                                      | Default       |
+| ---------------------------------------------- | ------------- |
+| `data-cm-data-table-width-editor-label`        | Column widths |
+| `data-cm-data-table-width-editor-column-label` | Column        |
+| `data-cm-data-table-width-editor-value-label`  | Width (px)    |
+| `data-cm-data-table-width-editor-apply-label`  | Apply         |
+
+The column options use the separators’ accessible names. Existing resizable HTML gains the editor
+when it uses the updated controller. Read-only markup requires no changes.
 
 ### Action labels in Vue
 
@@ -200,7 +217,9 @@ Each receives a one-based row position on the displayed page. `labels.sortAscend
 `labels.sortDescending`, `labels.clearSort`, and `labels.resizeColumn` receive the column's
 header text or its key when the header is omitted. Sort labels describe the next action.
 Omitted callbacks use the built-in labels. `CmDataTable` accepts the same optional callbacks
-through `actionLabels`, with its label templates as fallbacks.
+through `actionLabels`, with its label templates as fallbacks. Localize the width editor with
+`actionLabels.widthEditor` on `CmDataTable` or `labels.widthEditor` on `VfDataTable`. It accepts
+optional `trigger`, `column`, `width`, and `apply` labels with the defaults shown above.
 
 ### Reordering columns in Vue
 
@@ -290,8 +309,9 @@ Keep server-paged tables in manual mode. Without JavaScript, the authored row or
   executable accessors, unknown cell keys, duplicate identifiers, and non-finite numbers.
 - Supply rich cell and header content as trusted Vue slots or authored Vanilla markup. The
   Vanilla table controller leaves expanded content and its state to the application.
-- Multi-sort query semantics and interactive column pinning, resizing, and reordering remain
-  application-owned policy. `visibleColumnKeys` covers the stable shared visibility/order state.
+- The shared DataTable supports logical column pinning and opt-in resizing. Applications decide
+  which columns are pinned and how to persist widths and visibility. `visibleColumnKeys` sets the
+  shared visibility and order. Interactive reordering and multi-sort are VueForge compatibility features.
 - Vanilla templates can render skeleton rows with `.cm-skeleton` markup and a loading status
   announcement. The standard portable loading state uses a visible status row.
 - Do not initialize shared runtime over Vue-owned DataTable markup.
