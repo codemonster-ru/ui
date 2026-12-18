@@ -11,6 +11,7 @@ export const ShowcaseExampleGroup = defineComponent({
     heading: { type: String as PropType<'h2' | 'h3' | 'h4'>, default: 'h3' },
     headingId: String,
     focusHeading: Boolean,
+    unframed: Boolean,
   },
 
   setup(props, { attrs, slots }) {
@@ -21,7 +22,8 @@ export const ShowcaseExampleGroup = defineComponent({
           ...attrs,
           as: props.title ? 'fieldset' : 'div',
           class: [
-            'cm-surface cm-border-default cm-rounded-control cm-min-w-0 cm-m-0 cm-p-2 cm-gap-2',
+            'cm-min-w-0 cm-m-0 cm-p-2 cm-gap-2',
+            props.unframed ? 'cm-border-0' : 'cm-surface cm-border-default cm-rounded-control',
             props.title && 'cm-pt-3',
             attrs.class,
           ],

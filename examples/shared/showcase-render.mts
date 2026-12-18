@@ -598,7 +598,6 @@ const Example = defineComponent({
           id: example.buttonStyle || modal ? id : undefined,
           class: [
             'showcase-demo cm-min-w-0',
-            example.slug === 'tabs' && example.props.variant !== 'underline' && 'showcase-framed-tabs',
             example.buttonStyle && 'cm-flex cm-items-center cm-justify-center cm-h-control-lg',
             compact && 'cm-flex cm-justify-center',
             compact && sampleSize && 'cm-items-center',
@@ -684,6 +683,7 @@ const Example = defineComponent({
               heading,
               headingId: headingId ?? (heading === 'h3' ? variantHeadingId(example.id) : undefined),
               focusHeading: heading === 'h3',
+              unframed: example.slug === 'tabs' && example.props.variant !== 'underline',
               class: 'showcase-variant',
             },
             demo,

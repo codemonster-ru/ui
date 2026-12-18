@@ -18,7 +18,7 @@
 }
 
 /* At enlarged text sizes the Core columns can be narrower than a word in a Link legend. */
-.showcase-shell .showcase-core #demo-link .showcase-variants {
+.showcase-shell .showcase-core #demo-link .showcase-variant-title {
   overflow-wrap: anywhere;
 }
 
@@ -56,11 +56,6 @@
   .showcase-shell .showcase-tabs-width {
     grid-template-columns: minmax(0, 25%);
   }
-}
-
-/* Framed Tabs comparison, scoped to the Showcase specimen. */
-.showcase-shell .showcase-framed-tabs > .cm-tabs {
-  border-width: 0;
 }
 
 .showcase-disclosure-toggle::-webkit-details-marker {

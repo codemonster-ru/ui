@@ -175,22 +175,18 @@ async function checkPublicShowcaseStyles(page, label) {
             rule.style.gridTemplateColumns === 'minmax(0px, 4.5rem)' &&
             rule.style.length === 1) ||
             (rule.selectorText === '.showcase-shell .showcase-inline-scroll' &&
-            rule.style.gridTemplateColumns === 'max-content' &&
-            rule.style.justifyContent === 'safe center' &&
-            rule.style.length === 2) ||
+              rule.style.gridTemplateColumns === 'max-content' &&
+              rule.style.justifyContent === 'safe center' &&
+              rule.style.length === 2) ||
             (rule.selectorText === '.showcase-shell .showcase-tabs-width, .showcase-shell .showcase-menu-bar-width' &&
               rule.style.gridTemplateColumns === 'minmax(0px, 50%)' &&
               rule.style.length === 1) ||
             (rule.selectorText === '.showcase-shell .showcase-tabs-width' &&
               rule.style.gridTemplateColumns === 'minmax(0px, 25%)' &&
               rule.style.length === 1));
-        const tabsFrameComposition =
-          rule.selectorText === '.showcase-shell .showcase-framed-tabs > .cm-tabs' &&
-          rule.style.cssText === 'border-width: 0px;';
         const changesDemoStyle =
           demoMatches.length > 0 &&
           !previewComposition &&
-          !tabsFrameComposition &&
           Array.from(rule.style).some((property) => property !== 'scroll-margin-block-start');
         if (!documentationRules.has(rule.cssText) || changesDemoStyle) matched.privateSelectors.push(rule.selectorText);
         else if (rule.selectorText === '.showcase-shell') matched.documentationShell = true;
@@ -3034,13 +3030,13 @@ async function checkInlineExamples(page, base, adapter) {
           .filter((entry) => {
             const legend = entry.querySelector(':scope > legend.showcase-variant-title');
             const { borderTopStyle, borderTopWidth } = getComputedStyle(entry);
+            const framedTabs = entry.querySelector('.showcase-demo > .cm-tabs:not(.cm-tabs--underline)');
+            const wrongFrame = framedTabs
+              ? parseFloat(borderTopWidth) !== 0 || parseFloat(getComputedStyle(framedTabs).borderTopWidth) === 0
+              : borderTopStyle !== 'solid' || parseFloat(borderTopWidth) === 0;
             return (
               !entry.matches('.cm-stack.showcase-variant') ||
-              borderTopStyle !== 'solid' ||
-              parseFloat(borderTopWidth) === 0 ||
-              [...entry.querySelectorAll('.showcase-framed-tabs > .cm-tabs')].some(
-                (tabs) => parseFloat(getComputedStyle(tabs).borderTopWidth) !== 0,
-              ) ||
+              wrongFrame ||
               (untitled.includes(entry.id)
                 ? entry.localName !== 'div' || legend !== null
                 : entry.localName !== 'fieldset' || entry.firstElementChild !== legend || !legend?.textContent?.trim())

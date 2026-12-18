@@ -1078,14 +1078,27 @@ async function checkEngine(engine, consumer, showcases, replayOrigin, privateSty
                 await measure('openCore', () => ready(page, origin, '[data-showcase-example]'));
                 const selected = await page.locator('html').getAttribute('data-cm-theme');
                 assert.equal(selected, theme, 'Showcase did not use the measured theme');
-                row.core = await measure('coreCascade', () =>
-                  page.evaluate(probeShowcaseCascade, {
-                    adapter,
-                    sourceStyles: privateStyles,
-                    properties: measuredProperties,
-                    inherited: inheritedProperties,
-                  }),
-                );
+                row.core = await measure('coreCascade', async () => {
+                  const widthEditor = page.locator('details[data-showcase-width-controls]');
+                  const wasOpen = await widthEditor.evaluate((details) => details.open);
+                  // Measure the editor in its rendered state. Firefox can resolve used grid tracks
+                  // during a style flush even when the containing disclosure is closed.
+                  await widthEditor.evaluate((details) => {
+                    details.open = true;
+                  });
+                  try {
+                    return await page.evaluate(probeShowcaseCascade, {
+                      adapter,
+                      sourceStyles: privateStyles,
+                      properties: measuredProperties,
+                      inherited: inheritedProperties,
+                    });
+                  } finally {
+                    await widthEditor.evaluate((details, open) => {
+                      details.open = open;
+                    }, wasOpen);
+                  }
+                });
                 assert(row.core.compared.length > 200, 'Showcase core example inventory is incomplete');
                 row.direct = [];
                 const observed = new Set();

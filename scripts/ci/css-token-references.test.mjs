@@ -123,10 +123,8 @@ test('showcase sources restrict local CSS to documentation composition', async (
   sheet.walkAtRules((rule) => {
     assert.equal(rule.name, 'media', 'Only responsive rules may wrap documentation composition');
   });
-  const tabsFrameComposition = '.showcase-shell .showcase-framed-tabs > .cm-tabs';
   sheet.walkRules((rule) => {
     for (const selector of rule.selectors) {
-      if (selector === tabsFrameComposition) continue;
       assert.match(
         selector,
         /^\.showcase-(?:shell|navigation(?:-disclosure)?|sections(?:-disclosure)?|aside-label|disclosure-toggle)(?![\w-])/u,
@@ -139,10 +137,6 @@ test('showcase sources restrict local CSS to documentation composition', async (
     }
   });
   sheet.walkDecls((declaration) => {
-    if (declaration.parent.selector === tabsFrameComposition) {
-      assert.equal(declaration.toString(), 'border-width: 0');
-      return;
-    }
     const compactNavMenuComposition =
       declaration.parent.selector === '.showcase-shell .showcase-nav-menu-compact' &&
       declaration.prop === 'grid-template-columns' &&
