@@ -184,6 +184,14 @@ export function probeShowcaseCascade({
       declarations.some((property) => stickyProperties.includes(property)) && verifyShellMetrics(node);
     const properties = declarations.filter((property) => {
       if (stickyProperties.includes(property)) return !validShellMetrics;
+      // The size comparison grid uses the published minimum-track composition token.
+      if (
+        property === '--cm-grid-min-item-width' &&
+        node.matches('[data-showcase-size-group] > .cm-grid') &&
+        node.style.getPropertyValue(property).trim() === 'calc(16rem - var(--cm-space-2))' &&
+        !node.style.getPropertyPriority(property)
+      )
+        return false;
       return (
         ((outsideComponent || component) && inlinePaintProperties.test(property)) ||
         (outsideComponent && property.startsWith('--cm-'))
