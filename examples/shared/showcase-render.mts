@@ -25,6 +25,7 @@ import {
   createStaticVNode,
   defineComponent,
   h,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   reactive,
@@ -47,16 +48,32 @@ import {
   isShowcaseValueValid,
   modalExamples,
   mountShowcasePaginationAnnouncement,
+  mountShowcaseWidthControls,
   scopeShowcaseAttribute,
   showcaseExamplePrefix,
   skeletonLoadDelay,
 } from './showcase-inline.mjs';
 
+import { ShowcaseExampleGroup, showcaseSampleCaptionClass } from './ShowcaseExampleGroup.mts';
+
 const registry = { ...components, ...layouts } as Record<string, unknown>;
 const componentTitleClass = 'showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight';
-const variantTitleClass = 'showcase-variant-title cm-text-xs cm-font-medium cm-text-muted';
 const exampleSectionTitleClass = 'showcase-variant-title cm-text-lg cm-font-semibold cm-leading-tight';
-const exampleSampleLabelClass = 'showcase-api-label cm-font-mono cm-text-sm cm-text-muted';
+const compactExamples = new Set([
+  'avatar',
+  'badge',
+  'breadcrumbs',
+  'checkbox',
+  'dropdown',
+  'icon',
+  'link',
+  'popover',
+  'progress-spinner',
+  'radio',
+  'switch',
+  'theme-switch',
+  'tooltip',
+]);
 const fullWidthVariants = new Set([
   'container',
   'data-table',
@@ -318,37 +335,15 @@ function usesPortal(content: DemoContent): boolean {
   return Boolean(content.props?.teleportTo) || Object.values(content.slots ?? {}).some(usesPortal);
 }
 
-function renderVariant(
-  title: string,
-  content: () => VNodeChild,
-  attrs: Record<string, unknown> = {},
-  heading: 'h3' | 'h4' = 'h4',
-  headingId?: string,
-) {
-  return h(components.CmStack, { ...attrs, class: ['showcase-variant cm-min-w-0', attrs.class] }, () => [
-    title
-      ? h(
-          heading,
-          {
-            class: heading === 'h3' ? exampleSectionTitleClass : variantTitleClass,
-            id: headingId,
-            tabindex: headingId ? -1 : undefined,
-          },
-          title,
-        )
-      : null,
-    content(),
-  ]);
-}
-
 const Example = defineComponent({
   name: 'ShowcaseExample',
   props: {
     example: { type: Object as PropType<ShowcaseExample>, required: true },
     options: { type: Object as PropType<ShowcaseRenderOptions>, required: true },
     heading: { type: String as PropType<'h3' | 'h4'>, default: 'h4' },
+    headingId: String,
   },
-  setup({ example, options, heading }) {
+  setup({ example, options, heading, headingId }) {
     const prefix = showcaseExamplePrefix(example.id);
     const fieldError = invalidFieldMessages[example.id];
     const controlId = example.props.id ?? 'control';
@@ -373,6 +368,80 @@ const Example = defineComponent({
       });
       onBeforeUnmount(() => disconnect?.());
     }
+    const resizeDemo = example.id === 'data-table-resizable';
+    const resizeDemoRoot = resizeDemo && !options.staticPreview ? ref<HTMLElement>() : undefined;
+    const resizeControls = ref<HTMLElement>();
+    if (resizeDemoRoot) {
+      let disconnect: (() => void) | undefined;
+      onMounted(async () => {
+        await nextTick();
+        if (resizeDemoRoot.value) disconnect = mountShowcaseWidthControls(resizeDemoRoot.value);
+      });
+      onBeforeUnmount(() => disconnect?.());
+    }
+    const columns = resizeDemo ? (example.props.columns as { key: string; header: string; resizable?: boolean }[]) : [];
+    const resizeOptions = columns
+      .slice(0, -1)
+      .filter((column, index) => column.resizable !== false && columns[index + 1].resizable !== false)
+      .map((column, index) => ({ value: String(index), label: `Resize ${column.header} column` }));
+    const resizeSelection = ref(resizeOptions[0]?.value);
+    const resizeControlId = `${prefix}-width-value`;
+    const renderWidthControls = () =>
+      h(
+        'details',
+        {
+          hidden: true,
+          class: 'cm-mb-2',
+          ref: resizeControls,
+          'data-showcase-width-controls': '',
+        },
+        [
+          h('summary', { class: 'cm-button cm-button--ghost cm-button--sm' }, [
+            h(components.CmIcon, { icon: chevronDown, 'aria-hidden': true }),
+            'Column widths',
+          ]),
+          h('div', { class: 'cm-flex cm-flex-col cm-gap-2 cm-pt-2' }, [
+            h(components.CmSelect, {
+              id: `${prefix}-width-column`,
+              'aria-label': 'Column',
+              size: 'sm',
+              options: resizeOptions,
+              modelValue: resizeSelection.value,
+              'onUpdate:modelValue': (value: string) => {
+                resizeSelection.value = value;
+                resizeControls.value?.dispatchEvent(
+                  new CustomEvent('cm:select-value-change', { bubbles: true, detail: { value } }),
+                );
+              },
+            }),
+            h(
+              components.CmField,
+              { controlId: resizeControlId },
+              {
+                label: () => h('span', { 'data-showcase-width-label': '' }, 'Width (px)'),
+                default: () =>
+                  h(components.CmInput, {
+                    id: resizeControlId,
+                    size: 'sm',
+                    inputmode: 'numeric',
+                    'data-showcase-width-value': '',
+                  }),
+              },
+            ),
+            h('span', [
+              h(
+                components.CmButton,
+                {
+                  variant: 'secondary',
+                  size: 'sm',
+                  'data-showcase-width-apply': '',
+                },
+                () => 'Apply',
+              ),
+            ]),
+          ]),
+        ],
+      );
     const contactMethod = example.id === 'fieldset-help-error' ? ref<string>() : undefined;
     const { props, render } = prepareComponent(node, prefix, options, contactMethod);
     const fieldSlot = example.id === 'field-help-error' ? example.slots.default : undefined;
@@ -447,7 +516,7 @@ const Example = defineComponent({
         : chooserWithTable
           ? () =>
               h(components.CmStack, () => [
-                h(components.CmInline, () => render()),
+                h('div', { class: 'cm-flex cm-flex-wrap cm-justify-center' }, [render()]),
                 h(components.CmDataTable, {
                   id: `${prefix}-projects`,
                   caption: 'Projects',
@@ -462,7 +531,7 @@ const Example = defineComponent({
           : skeletonGate
             ? () =>
                 h(components.CmStack, () => [
-                  h(components.CmInline, () =>
+                  h('div', { class: 'cm-flex cm-flex-wrap cm-justify-center' }, [
                     h(
                       components.CmButton,
                       {
@@ -472,7 +541,7 @@ const Example = defineComponent({
                       },
                       () => 'Load invoice',
                     ),
-                  ),
+                  ]),
                   h(
                     components.CmContainer,
                     { size: 'md', 'data-showcase-application-content': 'invoice-viewport' },
@@ -480,6 +549,7 @@ const Example = defineComponent({
                   ),
                 ])
             : render;
+    const compact = compactExamples.has(example.slug) || example.id === 'column-chooser-disabled';
     const renderExample = () =>
       validationError
         ? h(
@@ -495,16 +565,26 @@ const Example = defineComponent({
                 ? h(components.CmField, props, fieldInput.render)
                 : h(
                     components.CmField,
-                    { controlId: String(props.id), error: props.invalid ? fieldError : undefined },
-                    renderContent,
+                    {
+                      controlId: String(props.id),
+                      error: props.invalid ? fieldError : undefined,
+                    },
+                    compact
+                      ? () => h('div', { class: 'cm-flex cm-flex-wrap cm-justify-center' }, [renderContent()])
+                      : renderContent,
                   ),
-              h(components.CmInline, () =>
-                h(components.CmButton, { type: 'reset', variant: 'secondary', size: 'sm' }, () => 'Reset'),
-              ),
+              compact
+                ? h('div', { class: 'cm-flex cm-justify-center' }, [
+                    h(components.CmButton, { type: 'reset', variant: 'secondary', size: 'sm' }, () => 'Reset'),
+                  ])
+                : h(components.CmInline, {}, () => [
+                    h(components.CmButton, { type: 'reset', variant: 'secondary', size: 'sm' }, () => 'Reset'),
+                  ]),
             ],
           )
         : renderContent();
     const modal = modalExamples.has(example.slug);
+    const sampleSize = example.sizeGroup?.size;
     const inlineScroll = example.id === 'inline-nowrap';
     const title = showcaseComponentTitle(example.slug);
     const id = `preview-${example.id}`;
@@ -518,15 +598,19 @@ const Example = defineComponent({
           id: example.buttonStyle || modal ? id : undefined,
           class: [
             'showcase-demo cm-min-w-0',
+            example.slug === 'tabs' && example.props.variant !== 'underline' && 'showcase-framed-tabs',
             example.buttonStyle && 'cm-flex cm-items-center cm-justify-center cm-h-control-lg',
-            example.id === 'divider-vertical' && 'cm-flex cm-h-control-sm',
-            example.id === 'tabs-overflow' && 'cm-sm-grid cm-sm-grid-cols-2 cm-lg-grid-cols-4',
-            example.id === 'menu-bar-compact-edge' && 'cm-sm-grid cm-sm-grid-cols-2',
-            inlineScroll && 'cm-table__scroll',
+            compact && 'cm-flex cm-justify-center',
+            compact && sampleSize && 'cm-items-center',
+            example.id === 'divider-vertical' && 'cm-flex cm-justify-center cm-h-control-sm',
+            example.id === 'nav-menu-compact' && 'showcase-nav-menu-compact cm-grid cm-justify-center',
+            example.id === 'tabs-overflow' && 'showcase-tabs-width cm-sm-grid cm-justify-center',
+            example.id === 'menu-bar-compact-edge' && 'showcase-menu-bar-width cm-sm-grid cm-justify-center',
+            inlineScroll && 'showcase-inline-scroll cm-grid cm-table__scroll',
           ],
           'data-showcase-example': example.id,
           ...(inlineScroll ? { role: 'region', tabindex: 0, 'aria-label': 'Non-wrapping actions' } : {}),
-          ref: paginationDemo,
+          ref: paginationDemo ?? resizeDemoRoot,
           onClick: (event: MouseEvent) => handleShowcaseDemoClick(event.currentTarget as HTMLElement, event),
           onChange:
             example.id === 'fieldset-invalid' || contactMethod
@@ -555,37 +639,63 @@ const Example = defineComponent({
                 () => h(ShowcaseLauncherLabel, { label: example.label }),
               )
             : null,
-          renderExample(),
+          resizeDemo ? renderWidthControls() : null,
+          example.slug === 'breadcrumbs'
+            ? h('div', { class: 'cm-min-w-0' }, renderExample())
+            : renderExample(),
         ],
       );
-    const sampleSize = example.sizeGroup?.size;
     if (sampleSize) {
       const labelId = heading === 'h3' ? variantHeadingId(example.id) : `example-label-${example.id}`;
       return () =>
-        h(components.CmStack, { id, class: 'cm-min-w-0', role: 'group', 'aria-labelledby': labelId }, () => [
-          h(
-            'span',
-            { id: labelId, class: exampleSampleLabelClass, tabindex: heading === 'h3' ? -1 : undefined },
-            sampleSize,
-          ),
-          demo(),
-        ]);
+        h(
+          components.CmStack,
+          {
+            id,
+            class: ['cm-min-w-0', compact && 'showcase-compact-size-sample'],
+            role: 'group',
+            'aria-labelledby': labelId,
+          },
+          () => [
+            h(
+              'span',
+              {
+                id: labelId,
+                class: [
+                  showcaseSampleCaptionClass,
+                  (compact || example.slug === 'container') && 'cm-flex cm-justify-center',
+                ],
+                tabindex: heading === 'h3' ? -1 : undefined,
+              },
+              sampleSize,
+            ),
+            demo(),
+          ],
+        );
     }
     return () =>
       example.buttonStyle || modal
         ? demo()
-        : renderVariant(
-            example.label,
+        : h(
+            ShowcaseExampleGroup,
+            {
+              id,
+              title: example.label,
+              heading,
+              headingId: headingId ?? (heading === 'h3' ? variantHeadingId(example.id) : undefined),
+              focusHeading: heading === 'h3',
+              class: 'showcase-variant',
+            },
             demo,
-            { id },
-            heading,
-            heading === 'h3' ? variantHeadingId(example.id) : undefined,
           );
   },
 });
 
 function buttonStyleGroups(examples: ShowcaseExample[]) {
-  const groups = new Map<string, { title: string; samples: { label: string; example: ShowcaseExample }[] }>();
+  const groups = new Map<
+    string,
+    { axis: string; iconOnly: boolean; title: string; samples: { label: string; example: ShowcaseExample }[] }
+  >();
   for (const example of examples) {
     const style = example.buttonStyle;
     if (!style) continue;
@@ -595,9 +705,16 @@ function buttonStyleGroups(examples: ShowcaseExample[]) {
         : style.axis === 'variant'
           ? ['Variants', style.variant]
           : ['States', style.state];
-    const group = groups.get(style.axis) ?? { title, samples: [] };
+    const iconOnly = example.props.iconOnly === true;
+    const key = iconOnly ? `icon-only-${style.axis}` : style.axis;
+    const group = groups.get(key) ?? {
+      axis: style.axis,
+      iconOnly,
+      title: iconOnly ? `Icon only · ${title}` : title,
+      samples: [],
+    };
     group.samples.push({ label, example });
-    groups.set(style.axis, group);
+    groups.set(key, group);
   }
 
   return [...groups];
@@ -625,26 +742,42 @@ function renderButtonStyles(
   options: ShowcaseRenderOptions,
   heading: 'h3' | 'h4',
 ) {
-  return buttonStyleGroups(examples).map(([axis, { title, samples }]) =>
-    renderVariant(
-      title,
+  return buttonStyleGroups(examples).map(([id, { axis, iconOnly, title, samples }]) => {
+    const headingId = heading === 'h3' ? variantHeadingId(`${slug}-${id}`) : undefined;
+    return h(
+      ShowcaseExampleGroup,
+      {
+        key: id,
+        title,
+        heading,
+        headingId,
+        focusHeading: Boolean(headingId),
+        class: 'showcase-variant showcase-button-variant',
+        'data-button-axis': axis,
+        'data-button-mode': iconOnly ? 'icon-only' : 'text',
+      },
       () =>
         h(
           'div',
-          { class: 'showcase-button-samples cm-flex cm-flex-wrap cm-items-start cm-gap-2' },
+          {
+            class: [
+              'showcase-button-samples cm-flex cm-flex-wrap cm-items-start cm-justify-center cm-row-gap-6',
+              heading === 'h4' && axis === 'variant' ? 'cm-column-gap-1' : 'cm-column-gap-2',
+            ],
+          },
           samples.map(({ label, example }) =>
             h(
               components.CmStack,
               { key: example.id, class: 'showcase-button-sample', role: 'group', 'aria-label': label },
-              () => [h('span', { class: exampleSampleLabelClass }, label), h(Example, { example, options })],
+              () => [
+                h('span', { class: [showcaseSampleCaptionClass, 'cm-flex cm-justify-center'] }, label),
+                h(Example, { example, options }),
+              ],
             ),
           ),
         ),
-      { key: axis, class: 'showcase-button-variant', 'data-button-axis': axis },
-      heading,
-      heading === 'h3' ? variantHeadingId(`${slug}-${axis}`) : undefined,
-    ),
-  );
+    );
+  });
 }
 
 function modalExampleGroups(slug: string, examples: ShowcaseExample[]) {
@@ -666,16 +799,25 @@ function renderModalExamples(
   options: ShowcaseRenderOptions,
   heading: 'h3' | 'h4',
 ) {
-  const row = (buttons: VNodeChild[]) => h(components.CmInline, { class: 'showcase-modal-launchers' }, () => buttons);
+  const row = (buttons: VNodeChild[]) =>
+    h(
+      'div',
+      { class: 'showcase-modal-launchers cm-flex cm-flex-wrap cm-items-center cm-justify-center cm-gap-4' },
+      buttons,
+    );
   const launcher = (example: ShowcaseExample) => h(Example, { example, options, key: example.id });
   if (slug !== 'drawer') {
-    if (heading === 'h4') return row(examples.map(launcher));
-    return modalExampleGroups(slug, examples).map(([id, group]) =>
-      renderVariant(group.label, () => row(group.examples.map(launcher)), { key: id }, heading, variantHeadingId(id)),
-    );
+    if (heading === 'h4') return h(ShowcaseExampleGroup, () => row(examples.map(launcher)));
+    return modalExampleGroups(slug, examples).map(([id, group]) => {
+      const headingId = variantHeadingId(id);
+      return h(ShowcaseExampleGroup, { key: id, title: group.label, heading, headingId, focusHeading: true }, () =>
+        row(group.examples.map(launcher)),
+      );
+    });
   }
 
   const groupedIds = new Set(drawerExampleGroups.flatMap(({ ids }) => ids));
+  const otherLaunchers = examples.filter(({ id }) => !groupedIds.has(id)).map(launcher);
   return [
     ...drawerExampleGroups.map(({ label, ids }) => {
       const buttons = examples.filter(({ id }) => ids.includes(id)).map(launcher);
@@ -708,20 +850,14 @@ function renderModalExamples(
           ),
         );
       }
-      return h(components.CmStack, { key: label, role: 'group', 'aria-label': label }, () => [
-        h(
-          heading,
-          {
-            class: heading === 'h3' ? exampleSectionTitleClass : variantTitleClass,
-            id: heading === 'h3' ? variantHeadingId(`${ids[0]}-group`) : undefined,
-            tabindex: heading === 'h3' ? -1 : undefined,
-          },
-          label,
-        ),
-        row(buttons),
-      ]);
+      const headingId = heading === 'h3' ? variantHeadingId(`${ids[0]}-group`) : undefined;
+      return h(
+        ShowcaseExampleGroup,
+        { key: label, title: label, heading, headingId, focusHeading: Boolean(headingId) },
+        () => row(buttons),
+      );
     }),
-    row(examples.filter(({ id }) => !groupedIds.has(id)).map(launcher)),
+    otherLaunchers.length ? h(ShowcaseExampleGroup, () => row(otherLaunchers)) : null,
   ];
 }
 
@@ -762,46 +898,69 @@ export function renderShowcasePanel(
 ) {
   const label = `component-${slug}`;
   const dedicatedPage = heading === 'h2';
+  const panelHeadingInLegend = !dedicatedPage && examples.length === 1 && examples[0].id === 'theme-switch-default';
+  const layoutPrimitive = !dedicatedPage && ['container', 'grid', 'inline', 'section', 'stack'].includes(slug);
   const variantHeading = dedicatedPage ? 'h3' : 'h4';
-  const buttonMatrix = !dedicatedPage && (slug === 'button' || slug === 'icon-button');
-  const linkMatrix = !dedicatedPage && slug === 'link';
   const variantContainer =
     dedicatedPage || fullWidthVariants.has(slug) || slug.endsWith('-area') ? components.CmStack : components.CmGrid;
-  const variantClass = [
-    'showcase-variants cm-min-w-0',
-    dedicatedPage && 'cm-gap-8',
-    buttonMatrix && 'cm-flex cm-flex-col cm-lg-grid cm-lg-grid-cols-3 cm-gap-4',
-    linkMatrix && 'cm-flex cm-flex-col cm-md-grid cm-md-grid-cols-3 cm-lg-grid-cols-6 cm-gap-4',
-  ];
-  const sizeContainer: Component =
-    slug === 'container'
-      ? components.CmStack
-      : slug === 'avatar' || slug === 'progress-spinner'
-        ? components.CmInline
-        : components.CmGrid;
+  const variantClass = ['showcase-variants cm-min-w-0', dedicatedPage && 'cm-gap-8'];
+  const compactSizeRow = slug === 'avatar' || slug === 'progress-spinner';
+  const sizeContainer: Component = slug === 'container' ? components.CmStack : components.CmGrid;
   const renderExample = (example: ShowcaseExample) =>
-    h(Example, { example, options, heading: variantHeading, key: example.id });
+    h(Example, {
+      example,
+      options,
+      heading: panelHeadingInLegend ? 'h3' : variantHeading,
+      headingId: panelHeadingInLegend ? label : undefined,
+      key: example.id,
+    });
+  const underlineTabs = dedicatedPage ? examples.find(({ id }) => id === 'tabs-underline') : undefined;
   const renderVariants = () => [
     ...renderButtonStyles(slug, examples, options, variantHeading),
-    ...variantGroups(examples).map(([id, { label, samples }]) => {
+    ...variantGroups(examples.filter((example) => example !== underlineTabs)).map(([id, { label, samples }]) => {
       const [first] = samples;
+      if (underlineTabs && first.id === 'tabs-default') {
+        return h('div', { key: id, class: 'cm-grid cm-md-grid-cols-2 cm-gap-4' }, [
+          renderExample(first),
+          renderExample(underlineTabs),
+        ]);
+      }
       if (!first.sizeGroup) return renderExample(first);
-      return renderVariant(
-        label,
-        () =>
-          h(sizeContainer, { class: slug === 'container' ? undefined : 'cm-items-start' }, () =>
-            samples.map(renderExample),
-          ),
+      const headingId = variantHeadingId(id);
+      return h(
+        ShowcaseExampleGroup,
         {
           key: id,
+          title: label,
+          heading: variantHeading,
+          headingId,
+          focusHeading: true,
+          class: 'showcase-variant',
           'data-showcase-size-group': first.sizeGroup.id,
           style:
-            variantContainer === components.CmGrid && sizeContainer === components.CmGrid
+            !compactSizeRow && variantContainer === components.CmGrid && sizeContainer === components.CmGrid
               ? { gridColumn: '1 / -1' }
               : undefined,
         },
-        variantHeading,
-        dedicatedPage ? variantHeadingId(id) : undefined,
+        () =>
+          compactSizeRow
+            ? h(
+                'div',
+                { class: 'cm-flex cm-flex-wrap cm-items-stretch cm-justify-center cm-gap-4' },
+                samples.map(renderExample),
+              )
+            : h(
+                sizeContainer,
+                {
+                  class: ['cm-row-gap-6', slug !== 'container' && 'cm-items-start'],
+                  // Leave room for the frame in three-column comparisons.
+                  style:
+                    sizeContainer === components.CmGrid
+                      ? { '--cm-grid-min-item-width': 'calc(16rem - var(--cm-space-2))' }
+                      : undefined,
+                },
+                () => samples.map(renderExample),
+              ),
       );
     }),
   ];
@@ -809,7 +968,7 @@ export function renderShowcasePanel(
     components.CmStack,
     {
       as: 'section',
-      class: 'showcase-contracts cm-min-w-0',
+      class: ['showcase-contracts cm-min-w-0', layoutPrimitive && 'cm-gap-2'],
       id: `demo-${slug}`,
       'aria-labelledby': label,
       'data-showcase-component': slug,
@@ -817,13 +976,16 @@ export function renderShowcasePanel(
       tabindex: -1,
     },
     () => [
-      h('header', [
-        h(
-          heading,
-          { id: label, class: componentTitleClass, tabindex: dedicatedPage ? -1 : undefined },
-          dedicatedPage ? 'Examples' : showcaseComponentTitle(slug),
-        ),
-      ]),
+      layoutPrimitive && slug !== 'container' ? h(components.CmDivider, { 'aria-hidden': 'true' }) : null,
+      panelHeadingInLegend
+        ? null
+        : h('header', [
+            h(
+              heading,
+              { id: label, class: componentTitleClass, tabindex: dedicatedPage ? -1 : undefined },
+              dedicatedPage ? 'Examples' : showcaseComponentTitle(slug),
+            ),
+          ]),
       before && dedicatedPage
         ? h('h3', { id: `${slug}-live-preview`, class: exampleSectionTitleClass, tabindex: -1 }, 'Live preview')
         : null,
@@ -835,9 +997,7 @@ export function renderShowcasePanel(
             )
           : renderModalExamples(slug, examples, options, variantHeading)
         : examples.length
-          ? buttonMatrix || linkMatrix
-            ? h('div', { class: variantClass }, renderVariants())
-            : h(variantContainer, { class: variantClass }, renderVariants)
+          ? h(variantContainer, { class: variantClass }, renderVariants)
           : null,
       canonical?.(),
     ],

@@ -8,10 +8,10 @@ import {
   staticShowcaseContent,
 } from '../../shared/showcase-render.mts';
 
-const manifests = import.meta.glob<Parameters<typeof showcaseComponentCases>[2] & { description?: string }>(
-  '../../../contracts/*/manifest.json',
-  { eager: true, import: 'default' },
-);
+const manifests = import.meta.glob<Parameters<typeof showcaseComponentCases>[2]>('../../../contracts/*/manifest.json', {
+  eager: true,
+  import: 'default',
+});
 const fixtures = import.meta.glob<ShowcaseCase>('../../../contracts/*/cases/*.case.json', {
   eager: true,
   import: 'default',
@@ -37,10 +37,6 @@ export function renderCanonicalVueSample(slug: string) {
 
 export function renderContractFixture(slug: string) {
   return includeContractFixtures ? renderCanonicalVueSample(slug) : null;
-}
-
-export function componentShowcaseDescription(slug: string) {
-  return manifests[`../../../contracts/${slug}/manifest.json`]?.description;
 }
 
 export function componentShowcaseExamples(slug: string) {

@@ -34,7 +34,10 @@ test('preserves the fd793696 layout geometry through CodeMonster tokens', async 
   );
 
   assert.match(container, /inline-size: 100%/u);
-  assert.match(container, /\.cm-container \{[^}]*max-inline-size: var\(--cm-container-max-width, 80rem\)/u);
+  assert.match(
+    container,
+    /\.cm-container \{[^}]*max-inline-size: var\(--cm-container-max-width, var\(--cm-breakpoint-xl\)\)/u,
+  );
   assert.match(container, /\.cm-container--xl \{[^}]*max-inline-size: var\(--cm-breakpoint-xl\)/u);
   assert.match(container, /padding-inline: var\(--cm-container-padding, var\(--cm-space-4\)\)/u);
   assert.match(grid, /minmax\(min\(100%, var\(--cm-grid-min-item-width, calc\(var\(--cm-space-16\) \* 4\)\)\), 1fr\)/u);

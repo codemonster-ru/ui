@@ -16,10 +16,14 @@ test('styles every canonical Accordion region and native state', () => {
   assert.doesNotMatch(css, /pointer-events:\s*none|--(?:vf|vueforge)-|\.vf-/);
 });
 
-test('preserves the frozen Accordion surface and trigger geometry', () => {
+test('uses the common surface border and preserves the Accordion trigger geometry', () => {
   assert.match(
     css,
-    /\.cm-accordion\s*\{[^}]*border: var\(--cm-border-width\) solid var\(--cm-color-border-default\);/s,
+    /\.cm-accordion\s*\{[^}]*border: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/s,
+  );
+  assert.match(
+    css,
+    /\.cm-accordion__item \+ \.cm-accordion__item\s*\{[^}]*border-block-start: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/s,
   );
   assert.match(css, /\.cm-accordion\s*\{[^}]*color: var\(--cm-color-text-secondary\);/s);
   assert.match(css, /\.cm-accordion__trigger\s*\{[^}]*min-block-size: var\(--cm-control-height-md\);/s);

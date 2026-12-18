@@ -9,7 +9,7 @@ describe('CmButton', () => {
       slots: { default: 'Save' },
     });
 
-    expect(wrapper.element.tagName).toBe('BUTTON');
+    expect((wrapper.element as Element).tagName).toBe('BUTTON');
     expect(wrapper.classes()).toEqual(['cm-button', 'cm-button--primary', 'cm-button--md']);
     expect(wrapper.attributes('type')).toBe('button');
     expect(wrapper.find('.cm-button__label').text()).toBe('Save');
@@ -46,6 +46,33 @@ describe('CmButton', () => {
       'featured',
     ]);
     expect(wrapper.attributes()).toMatchObject({ id: 'save', 'data-testid': 'save-button' });
+  });
+
+  it('uses square icon geometry and owns the accessible name in icon-only mode', async () => {
+    const wrapper = mount(CmButton, {
+      props: { iconOnly: true, label: 'Settings', size: 'sm', block: true },
+      attrs: {
+        role: 'menuitem',
+        'aria-label': 'Other name',
+        'aria-labelledby': 'external',
+        '^aria-labelledby': 'forced-external',
+        '.ariaLabelledByElements': [document.createElement('span')],
+      },
+      slots: { default: '<svg />', leading: 'Ignored', trailing: 'Ignored' },
+    });
+    expect(wrapper.classes()).toEqual(['cm-icon-button', 'cm-icon-button--primary', 'cm-icon-button--sm']);
+    expect(wrapper.attributes('aria-label')).toBe('Settings');
+    expect(wrapper.attributes('role')).toBe('menuitem');
+    expect(wrapper.attributes('aria-labelledby')).toBeUndefined();
+    expect(wrapper.get('.cm-icon-button__icon').attributes('aria-hidden')).toBe('true');
+    expect(wrapper.text()).toBe('');
+    await wrapper.setProps({ loading: true });
+    expect(wrapper.get('.cm-icon-button__icon').classes()).toContain('cm-button__spinner');
+    expect(wrapper.attributes()).toMatchObject({ 'aria-label': 'Settings', 'aria-busy': 'true', disabled: '' });
+  });
+
+  it.each([undefined, '   '])('rejects a missing or blank icon-only label (%s)', (label) => {
+    expect(() => mount(CmButton, { props: { iconOnly: true, label } })).toThrow('non-empty label');
   });
 
   it('renders named icon regions around the label', () => {
@@ -106,7 +133,7 @@ describe('CmButton', () => {
       slots: { default: 'Documentation' },
     });
 
-    expect(wrapper.element.tagName).toBe('A');
+    expect((wrapper.element as Element).tagName).toBe('A');
     expect(wrapper.attributes()).toMatchObject({ href: '/docs' });
     expect(wrapper.attributes('type')).toBeUndefined();
 
@@ -122,7 +149,7 @@ describe('CmButton', () => {
       slots: { default: 'Documentation' },
     });
 
-    expect(wrapper.element.tagName).toBe('A');
+    expect((wrapper.element as Element).tagName).toBe('A');
     expect(wrapper.attributes()).toMatchObject({ role: 'link', 'aria-disabled': 'true' });
     expect(wrapper.attributes('href')).toBeUndefined();
 
@@ -135,7 +162,7 @@ describe('CmButton', () => {
       props: { href: '' },
     });
 
-    expect(wrapper.element.tagName).toBe('BUTTON');
+    expect((wrapper.element as Element).tagName).toBe('BUTTON');
     expect(wrapper.attributes('type')).toBe('button');
   });
 

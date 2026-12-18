@@ -50,7 +50,6 @@ export { default as VfDrawer } from './components/drawer/VfDrawer.vue';
 export type { VfDrawerPlacement, VfDrawerProps } from './components/drawer/drawer.types';
 export { default as VfPopover } from './components/popover/VfPopover.vue';
 export type { VfPopoverProps } from './components/popover/popover.types';
-export { default as VfIconButton } from './components/icon-button/VfIconButton.vue';
 export { default as VfInput } from './components/input/VfInput.vue';
 export type { VfInputProps } from './components/input/input.types';
 export { default as VfMenu } from './components/menu/VfMenu.vue';

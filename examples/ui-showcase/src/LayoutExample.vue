@@ -41,7 +41,6 @@ import {
   CmField,
   CmGrid,
   CmIcon,
-  CmIconButton,
   CmProgressBar,
   CmButton,
   CmCard,
@@ -202,14 +201,16 @@ function moveStep(offset: number) {
     </template>
     <template #header="{ isSidebarCollapsed }">
       <div class="cm-hidden cm-lg-block">
-        <CmIconButton
+        <CmButton
+          icon-only
+          variant="ghost"
           :label="isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
           aria-controls="showcase-admin-layout"
           :aria-expanded="!isSidebarCollapsed"
           data-cm-sidebar-toggle
         >
           <CmIcon :icon="bars" />
-        </CmIconButton>
+        </CmButton>
       </div>
     </template>
     <CmStack class="cm-p-4">
@@ -245,8 +246,9 @@ function moveStep(offset: number) {
     >
       <template #brand>
         <CmInline class="cm-gap-2">
-          <CmIconButton
+          <CmButton
             id="warehouse-navigation-toggle"
+            icon-only
             :data-warehouse-navigation-toggle="cmBreakpoints.lg"
             variant="contrast"
             label="Open navigation"
@@ -257,7 +259,7 @@ function moveStep(offset: number) {
             @click="openWarehouseNavigation"
           >
             <CmIcon :icon="bars" />
-          </CmIconButton>
+          </CmButton>
           <CmInline class="cm-gap-1">
             <img :src="annabelLogo" alt="" width="24" height="24" />
             <strong>Annabel</strong>

@@ -23,7 +23,7 @@ const props = withDefaults(
       <slot name="breadcrumbs">
         <CmBreadcrumbs :items="props.breadcrumbs">
           <template #separator>
-            <CmIcon :icon="chevronRight" />
+            <CmIcon :icon="chevronRight" class="cm-page-header__breadcrumb-chevron" />
           </template>
         </CmBreadcrumbs>
       </slot>

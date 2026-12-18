@@ -18,8 +18,7 @@ for (const caseFile of caseFiles) {
     const definition = JSON.parse(await readFile(resolve(casesDirectory, caseFile), 'utf8'));
     const expected = await readFile(resolve(casesDirectory, `${basename}.html`), 'utf8');
 
-    // A case names its icon; Vue takes the geometry itself, so the name is resolved here rather than
-    // the component carrying a registry the Razor adapter would have to mirror.
+    // Fixtures name the icon. Resolve the name before passing the geometry to Vue.
     const props = { ...definition.props, icon: iconGeometry[definition.props.icon] };
     assert.ok(props.icon, `Unknown icon in fixture: ${definition.props.icon}.`);
 

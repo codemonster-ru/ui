@@ -136,7 +136,8 @@ test('makes reveal and safe exit motion available in each standalone anchored ov
     assert.match(css, /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*:is\(/u);
     assert.match(css, new RegExp(`:is\\([^)]*\\.cm-${slug}__${part}[^)]*\\)\\s*\\{[^{}]*@starting-style`, 'u'));
     assert.match(css, /@supports \(interactivity: inert\)[\s\S]*?transition-behavior: allow-discrete/u);
-    assert.match(css, /transition-property: opacity, translate, scale, display/u);
+    assert.match(css, /transition-property: opacity, translate, display/u);
+    assert.doesNotMatch(css, /@starting-style\s*\{[^{}]*\bscale:/u);
     assert.match(css, /&\[hidden\]\s*\{[^{}]*interactivity: inert/u);
   }
 });
@@ -182,7 +183,7 @@ test('uses the shared secondary action fill for standalone Dropdown and Popover 
   }
 });
 
-test('preserves the fd793696 overlay geometry through CodeMonster tokens', async () => {
+test('uses CodeMonster tokens for overlay geometry and surfaces', async () => {
   const [dialog, drawer, dropdown, popover, tooltip] = await Promise.all(
     ['dialog', 'drawer', 'dropdown', 'popover', 'tooltip'].map(readBuiltStyles),
   );
@@ -192,7 +193,7 @@ test('preserves the fd793696 overlay geometry through CodeMonster tokens', async
   for (const css of [dialog, drawer]) {
     const surface = css.match(modalSurface)?.[0];
     assert.ok(surface);
-    assert.doesNotMatch(surface, /box-shadow/u);
+    assert.match(surface, /box-shadow: var\(--cm-shadow-overlay\);/u);
   }
 
   assert.match(dialog, /max-block-size: min\(85vh, calc\(var\(--cm-space-16\) \* 12\)\)/u);
@@ -217,13 +218,15 @@ test('preserves the fd793696 overlay geometry through CodeMonster tokens', async
     /min-inline-size: min\(var\(--cm-dropdown-viewport-width\), var\(--cm-dropdown-anchor-width, 100%\)\);/u,
   );
   assert.match(dropdownMenu, /max-inline-size: var\(--cm-dropdown-viewport-width\);/u);
+  assert.match(dropdownMenu, /--cm-menu-border-color: var\(--cm-color-border-default\);/u);
+  assert.match(dropdownMenu, /border-radius: var\(--cm-radius-overlay\);/u);
   assert.match(
     dropdown,
     /\.cm-dropdown__menu\.cm-menu:has\(> \.cm-icon-button\):not\(:has\(> :not\(\.cm-icon-button\)\)\)\s*\{\s*min-inline-size: 0;/u,
   );
   assert.match(popover, /\.cm-popover__trigger[\s\S]*padding: var\(--cm-button-padding-md\);/u);
   assert.match(popover, /padding: var\(--cm-space-3\) var\(--cm-space-4\)/u);
-  assert.match(popover, /border-radius: var\(--cm-radius-surface\)/u);
+  assert.match(popover, /border-radius: var\(--cm-radius-overlay\)/u);
   assert.match(tooltip, /padding-block: var\(--cm-space-2\)/u);
   assert.match(tooltip, /padding-inline: var\(--cm-space-3\)/u);
   assert.match(tooltip, /border: var\(--cm-border-width\) solid var\(--cm-color-border-inverse\)/u);

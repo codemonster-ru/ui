@@ -16,7 +16,7 @@ const sourceFiles = new Map(
 
 const sectionPages = showcaseSectionRedirects.map(({ section, route }) => ({
   path: `/${section}`,
-  source: renderShowcaseSectionRedirect(route),
+  source: renderShowcaseSectionRedirect(route, section),
 }));
 
 export function showcasePagesPlugin() {
@@ -28,7 +28,7 @@ export function showcasePagesPlugin() {
         const redirect = sectionPages.find(({ path }) => [path, `${path}/`, `${path}/index.html`].includes(pathname));
         if (redirect) {
           if (pathname === redirect.path) {
-            response.writeHead(302, { Location: `.${redirect.path}/` }).end();
+            response.writeHead(302, { Location: `./${redirect.path.split('/').at(-1)}/` }).end();
           } else {
             response.setHeader('Content-Type', 'text/html; charset=utf-8');
             response.end(redirect.source);

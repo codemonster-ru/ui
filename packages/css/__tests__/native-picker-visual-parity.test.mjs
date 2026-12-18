@@ -16,21 +16,18 @@ test('preserves reference Select and DatePicker control geometry', async () => {
     field,
     /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\) \{[^}]*box-sizing: border-box;/u,
   );
-  assert.match(field, /padding: 0\.3125rem var\(--cm-space-3\);/u);
+  assert.match(field, /padding: var\(--cm-field-padding-md\);/u);
   assert.match(
     field,
     /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*--cm-field-font-size: var\(--cm-control-font-size-md\);/u,
   );
   assert.match(field, /font-size: var\(--cm-field-font-size\);/u);
-  assert.match(
-    field,
-    /\.cm-select--sm, \.cm-date-picker--sm\) \{[^}]*padding: var\(--cm-space-1\) var\(--cm-space-2\);/u,
-  );
+  assert.match(field, /\.cm-select--sm, \.cm-date-picker--sm\) \{[^}]*padding: var\(--cm-field-padding-sm\);/u);
   assert.match(
     field,
     /\.cm-select--sm, \.cm-date-picker--sm, \.cm-textarea--sm\) \{[^}]*--cm-field-font-size: var\(--cm-control-font-size-sm\);/u,
   );
-  assert.match(field, /\.cm-select--lg, \.cm-date-picker--lg\) \{[^}]*padding: var\(--cm-space-2\) 0\.875rem;/u);
+  assert.match(field, /\.cm-select--lg, \.cm-date-picker--lg\) \{[^}]*padding: var\(--cm-field-padding-lg\);/u);
   assert.match(
     field,
     /\.cm-select--lg, \.cm-date-picker--lg, \.cm-textarea--lg\) \{[^}]*--cm-field-font-size: var\(--cm-control-font-size-lg\);/u,

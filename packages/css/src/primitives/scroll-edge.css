@@ -17,11 +17,11 @@
   display: none;
 }
 
-:is(.cm-tabs__scroll, .cm-scroll-edge):hover:enabled {
+.cm-scroll-edge:enabled:hover {
   background: var(--cm-color-background-surface-hover);
 }
 
-:is(.cm-tabs__scroll, .cm-scroll-edge):active:enabled {
+.cm-scroll-edge:enabled:active {
   background: var(--cm-color-background-surface-active);
 }
 

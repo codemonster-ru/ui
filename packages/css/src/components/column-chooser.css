@@ -9,12 +9,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--cm-space-2);
-  min-inline-size: 12rem;
 }
 
 .cm-column-chooser__all {
   padding-block-end: var(--cm-space-2);
-  border-block-end: var(--cm-border-width) solid var(--cm-color-border-subtle);
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-column-chooser__options {

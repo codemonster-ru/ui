@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { URL } from 'node:url';
 import postcss from 'postcss';
+import { formatFeatureQueries, formatSelectorDelimiters, formatValueSeparators } from './read-css-for-contract.mjs';
 
 const source = new URL('../src/', import.meta.url);
 const output = new URL('../dist/', import.meta.url);
@@ -15,12 +16,13 @@ async function listStylesheets(directory) {
 function cssStructure({ type, selectors, name, params, prop, value, important, nodes, raws }) {
   return {
     type,
-    selectors,
+    selectors: raws.selector ? selectors : selectors?.map(formatSelectorDelimiters),
     selectorWithComments: raws.selector?.raw,
     name,
-    params,
+    params: type === 'atrule' ? formatFeatureQueries({ name, params, raws }) : params,
     prop,
-    value,
+    value: prop ? formatValueSeparators({ prop, value, raws }) : value,
+    rawValue: raws.value?.raw,
     important,
     nodes: nodes?.filter((node) => node.type !== 'comment').map(cssStructure),
   };
@@ -35,4 +37,15 @@ test('packaged CSS keeps the source selectors, values and cascade order', async 
     );
     assert.deepEqual(cssStructure(postcss.parse(packaged)), cssStructure(postcss.parse(authored)), file);
   }
+});
+
+test('CSS contract selector formatting preserves strings while normalizing boolean state identifiers', () => {
+  assert.equal(
+    formatSelectorDelimiters(':is([aria-selected=true],[data-cm-open=false])'),
+    ":is([aria-selected='true'], [data-cm-open='false'])",
+  );
+  assert.equal(
+    formatSelectorDelimiters('[data-label="[aria-selected=true]"][aria-selected="true" i]'),
+    '[data-label="[aria-selected=true]"][aria-selected="true" i]',
+  );
 });

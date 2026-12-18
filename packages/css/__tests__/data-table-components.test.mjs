@@ -50,10 +50,15 @@ test('uses the shared type and spacing roles and retains intrinsic table layout'
   assert.match(tableBase, /font-variant-numeric: tabular-nums/u);
   assert.match(tableBase, /font-weight: var\(--cm-font-weight-regular\)/u);
 
-  assert.match(table, /\.cm-table__body > tr \+ tr > :where\(th, td\)/u);
-  assert.match(table, /\.cm-table__foot > tr > :where\(th, td\)/u);
-  assert.match(dataTable, /\.cm-data-table__body > tr \+ tr > :where\(th, td\)/u);
-  assert.match(dataTable, /\.cm-data-table__table > tfoot > tr > :where\(th, td\)/u);
+  assert.match(
+    tableBase,
+    /:is\(\.cm-table__body, \.cm-data-table__body, \.cm-table__foot, \.cm-data-table__table > tfoot\) > tr > :where\(th, td\)/u,
+  );
+  assert.match(
+    tableBase,
+    /:is\(\.cm-table__body, \.cm-data-table__body\) > tr:nth-child\(1 of :not\(\[hidden\]\)\) > :where\(th, td\) \{[^}]*border-block-start-color: transparent/u,
+  );
+  assert.match(table, /\.cm-table--compact \.cm-table__caption\s*\{[^}]*padding: var\(--cm-field-padding-md\)/u);
   assert.match(dataTable, /inline-size: calc\(var\(--cm-space-4\) \+ var\(--cm-space-1\)\)/u);
   assert.doesNotMatch(tableBase, /:is\(\.cm-table, \.cm-data-table__table\)\s*\{[^}]*min-inline-size:/u);
   assert.match(
@@ -63,6 +68,10 @@ test('uses the shared type and spacing roles and retains intrinsic table layout'
   assert.match(dataTable, /\.cm-data-table__row--selected\s*\{[^}]*var\(--cm-color-background-surface-selected\)/u);
   assert.match(
     dataTable,
-    /min-block-size: calc\(var\(--cm-control-height-sm\) \+ var\(--cm-field-padding-block-lg\) \* 2\)/u,
+    /\.cm-data-table__table :where\(th, td\),\s*\.cm-data-table__pagination\s*\{\s*padding: var\(--cm-field-padding-lg\)/u,
+  );
+  assert.match(
+    dataTable,
+    /\.cm-data-table--compact :is\([^\n]*\.cm-data-table__pagination\)\s*\{\s*padding: var\(--cm-field-padding-md\)/u,
   );
 });

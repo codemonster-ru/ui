@@ -19,10 +19,10 @@ const approvedAliases = {
 };
 const approvedComputedValues = {
   '--cm-control-font-size-md': '0.875rem',
-  '--cm-radius-control': '0.5625rem',
-  '--cm-radius-control-tight': '0.4375rem',
-  '--cm-radius-surface': '0.6875rem',
-  '--cm-radius-overlay': '0.9375rem',
+  '--cm-radius-control': '0.5rem',
+  '--cm-radius-control-tight': '0.375rem',
+  '--cm-radius-surface': '0.625rem',
+  '--cm-radius-overlay': '0.875rem',
 };
 
 function resolveCssValue(name, variables, seen = new Set()) {

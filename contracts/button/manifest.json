@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "Button",
   "slug": "button",
-  "description": "A native button or explicit link action with shared variants, sizes, content regions, and busy semantics.",
+  "description": "A native button or explicit link action with shared variants, sizes, content regions, an icon-only mode, and busy semantics.",
   "props": {
     "variant": {
       "type": "enum",
@@ -31,6 +31,17 @@
       "default": null,
       "description": "A non-empty link destination switches the semantic root to an anchor."
     },
+    "iconOnly": {
+      "type": "boolean",
+      "required": false,
+      "default": false,
+      "description": "Renders a square button with an icon in the default slot. Requires a non-blank label."
+    },
+    "label": {
+      "type": "string",
+      "required": false,
+      "description": "Accessible name required when iconOnly is true."
+    },
     "block": {
       "type": "boolean",
       "required": false,
@@ -53,7 +64,7 @@
   "slots": {
     "default": {
       "required": true,
-      "description": "Accessible action label and primary content."
+      "description": "Visible action label and primary content, or the decorative icon in icon-only mode."
     },
     "leading": {
       "required": false,

@@ -7,10 +7,12 @@
   z-index: 2;
   inset-block-start: calc(100% + var(--cm-space-2) + var(--cm-border-width-thick));
   inset-inline-start: 0;
-  inline-size: min(calc(100vw - 2 * var(--cm-space-4)), calc(var(--cm-space-16) * 5 + var(--cm-space-4) * 2));
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 2 * var(--cm-space-4));
+  overflow-wrap: anywhere;
   padding: var(--cm-space-3) var(--cm-space-4);
   border: var(--cm-border-width) solid var(--cm-color-border-default);
-  border-radius: var(--cm-radius-surface);
+  border-radius: var(--cm-radius-overlay);
   background: var(--cm-color-background-surface-elevated);
   color: var(--cm-color-text-primary);
   box-shadow: var(--cm-shadow-overlay);

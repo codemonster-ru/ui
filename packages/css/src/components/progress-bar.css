@@ -1,5 +1,5 @@
 .cm-progress-bar {
-  --cm-progress-bar-height: 0.5rem;
+  --cm-progress-bar-height: var(--cm-space-2);
   --cm-progress-bar-value-color: var(--cm-color-interactive-primary-background);
   --cm-progress-bar-label-color: var(--cm-color-text-secondary);
 
@@ -17,7 +17,8 @@
   justify-content: center;
   block-size: 100%;
   inline-size: 0%;
-  border-radius: var(--cm-radius-round) 0 0 var(--cm-radius-round);
+  border-start-start-radius: var(--cm-radius-round);
+  border-end-start-radius: var(--cm-radius-round);
   background: var(--cm-progress-bar-value-color);
   transition: inline-size 160ms ease;
 }
@@ -25,10 +26,13 @@
 .cm-progress-bar--striped .cm-progress-bar__value {
   background-image: repeating-linear-gradient(
     135deg,
-    var(--cm-progress-bar-value-color) 0,
-    var(--cm-progress-bar-value-color) 0.5rem,
-    color-mix(in srgb, var(--cm-progress-bar-value-color) 82%, var(--cm-color-background-canvas)) 0.5rem,
-    color-mix(in srgb, var(--cm-progress-bar-value-color) 82%, var(--cm-color-background-canvas)) 1rem
+    var(--cm-progress-bar-value-color) 0 var(--cm-space-2),
+    color-mix(
+        in srgb,
+        var(--cm-progress-bar-value-color) 82%,
+        var(--cm-progress-bar-stripe-tint, var(--cm-color-text-primary))
+      )
+      var(--cm-space-2) var(--cm-space-4)
   );
   background-size: 1.4375rem 1.4375rem;
 }
@@ -58,6 +62,7 @@
 }
 
 .cm-progress-bar--contrast {
+  --cm-progress-bar-stripe-tint: var(--cm-color-background-canvas);
   --cm-progress-bar-value-color: var(--cm-color-background-inverse);
 }
 

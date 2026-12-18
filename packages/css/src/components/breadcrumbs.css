@@ -50,7 +50,6 @@
 
 .cm-breadcrumbs__current {
   color: var(--cm-color-text-primary);
-  font-weight: var(--cm-font-weight-medium);
 }
 
 .cm-breadcrumbs__current--disabled {

@@ -8,6 +8,7 @@ import {
   handleShowcaseDemoClick,
   isShowcaseValueValid,
   mountShowcasePaginationAnnouncement,
+  mountShowcaseWidthControls,
   selectShowcaseNavItem,
 } from './showcase-inline.mjs';
 
@@ -42,6 +43,9 @@ catalog.addEventListener('click', (event) => {
 fillContrastTable(catalog);
 mountLayoutPreviews(catalog);
 createRuntime().start(shell);
+for (const demo of catalog.querySelectorAll('[data-showcase-example="data-table-resizable"]')) {
+  mountShowcaseWidthControls(demo);
+}
 mountShowcaseNavigation(shell);
 
 const columnChooserExample = catalog.querySelector('[data-showcase-example="column-chooser-default"]');

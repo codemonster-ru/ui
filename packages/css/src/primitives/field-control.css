@@ -19,8 +19,8 @@
 
 :is(.cm-input, .cm-select, .cm-date-picker) {
   min-block-size: var(--cm-control-height-md);
-  padding: 0.3125rem var(--cm-space-3);
-  line-height: var(--cm-line-height-tight);
+  padding: var(--cm-field-padding-md);
+  line-height: var(--cm-control-line-height);
 }
 
 :is(.cm-select, .cm-date-picker) {
@@ -37,7 +37,7 @@
 
 :is(.cm-input--sm, .cm-select--sm, .cm-date-picker--sm) {
   min-block-size: var(--cm-control-height-sm);
-  padding: var(--cm-space-1) var(--cm-space-2);
+  padding: var(--cm-field-padding-sm);
 }
 
 :is(.cm-input--md, .cm-select--md, .cm-date-picker--md) {
@@ -50,7 +50,7 @@
 
 :is(.cm-input--lg, .cm-select--lg, .cm-date-picker--lg) {
   min-block-size: var(--cm-control-height-lg);
-  padding: var(--cm-space-2) 0.875rem;
+  padding: var(--cm-field-padding-lg);
 }
 
 /* Keep editable native controls readable without focus zoom on touch browsers. */

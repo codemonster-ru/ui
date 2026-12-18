@@ -22,6 +22,7 @@ export function mountDataTableWidthEditor(
   const create = <Tag extends keyof HTMLElementTagNameMap>(tag: Tag) => table.ownerDocument.createElement(tag);
   const editor = create('details');
   const summary = create('summary');
+  const controls = create('div');
   const select = create('select');
   const bounds = create('span');
   const label = create('label');
@@ -35,7 +36,9 @@ export function mountDataTableWidthEditor(
   apply.className = 'cm-button cm-button--secondary cm-button--sm';
   apply.type = 'button';
   label.append(bounds, input);
-  editor.append(summary, select, label, apply);
+  controls.append(select, label);
+  controls.appendChild(create('span')).append(apply);
+  editor.append(summary, controls);
   (table.closest('.cm-data-table__scroll') ?? table).before(editor);
   const stopGuide = observeDataTableResizeGuide(table);
 

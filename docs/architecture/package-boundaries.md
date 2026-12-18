@@ -30,14 +30,17 @@ become a public runtime package until at least two concrete consumers need the s
 
 ## Integration ownership
 
-| Integration | Owns |
-| --- | --- |
-| `ui-vue` | Vue components, props, events, slots, and SSR rendering |
-| `ui-layouts` | Vue page layouts, shells, their regions, and responsive behavior |
+| Integration  | Owns                                                                             |
+| ------------ | -------------------------------------------------------------------------------- |
+| `ui-vue`     | Vue components, props, events, slots, and SSR rendering                          |
+| `ui-layouts` | Vue page layouts, shells, their regions, and responsive behavior                 |
 | Vanilla HTML | Template markup and application state, with optional enhancement by `ui-runtime` |
 
 Both integrations implement the same significant DOM, shared classes, native attributes, ARIA
 state, and behavior contract. Use the platform's normal bindings to connect application state.
+
+The JavaScript parity tests compare Vue with the canonical HTML fixtures in `contracts/`. Behavior
+tests enhance those fixtures with `ui-runtime`.
 
 [CodeMonster UI Razor](https://github.com/codemonster-ru/ui-razor) is an independent Composer
 consumer. Its PHP adapter renders the public canonical HTML. Razor builds its asset bundle from

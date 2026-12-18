@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { resolveShowcaseRoute } from '../../shared/showcase-catalog.mts';
-import ContractExamples, {
-  componentShowcaseDescription,
-  componentShowcaseExamples,
-  renderContractFixture,
-} from './ContractExamples';
+import ContractExamples, { componentShowcaseExamples, renderContractFixture } from './ContractExamples';
 import ConfirmDialogExamples from './ConfirmDialogExamples.vue';
 import ColorsShowcase from './ColorsShowcase.vue';
 import { renderShowcaseTypography, typographyShowcaseSections } from '../../shared/showcase-typography.mts';
@@ -15,7 +11,7 @@ import { showcaseExampleSections } from '../../shared/showcase-render.mts';
 import { defineAsyncComponent, type Component } from 'vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import LayoutShowcase from './LayoutShowcase.vue';
-import { CmIcon, CmIconButton, useCmTheme } from '@codemonster-ru/ui-vue';
+import { CmButton, CmIcon, useCmTheme } from '@codemonster-ru/ui-vue';
 import { coreShowcaseGroups } from '../../shared/showcase-navigation.mts';
 import { ShowcaseGroup, ShowcaseShell } from '../../shared/showcase-shell.mts';
 
@@ -52,13 +48,13 @@ const { resolvedTheme, toggleTheme } = useCmTheme();
     adapter="Vue"
     :current="layoutComponent ? 'layouts' : page.kind"
     :label="page.label"
-    :description="page.slug ? componentShowcaseDescription(page.slug) : undefined"
     :path="path"
     :sections="sections"
     base=""
   >
     <template #theme>
-      <CmIconButton
+      <CmButton
+        icon-only
         class="showcase-theme"
         :label="resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
         variant="ghost"
@@ -66,13 +62,13 @@ const { resolvedTheme, toggleTheme } = useCmTheme();
         @click="toggleTheme"
       >
         <CmIcon :icon="resolvedTheme === 'dark' ? moon : sun" />
-      </CmIconButton>
+      </CmButton>
     </template>
 
     <template v-if="page.kind === 'core'">
-      <template v-for="{ id, title, components } in coreShowcaseGroups" :key="id">
+      <template v-for="({ id, title, components }, index) in coreShowcaseGroups" :key="id">
         <Typography v-if="id === 'actions'" />
-        <ShowcaseGroup :id="id" :title="title">
+        <ShowcaseGroup :id="id" :title="title" :divider="index > 0">
           <ContractExamples v-for="slug in components" :key="slug" :slug="slug" />
           <ConfirmDialogExamples v-if="id === 'modals'" />
         </ShowcaseGroup>

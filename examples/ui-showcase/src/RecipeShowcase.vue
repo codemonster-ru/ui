@@ -5,6 +5,7 @@ import playground from '../../vanilla/playground-example.html?raw';
 import { connectCodeBlock } from '../../vanilla/code-block-example.mjs';
 import { connectPlayground } from '../../vanilla/playground-example.mjs';
 import { showcaseRecipeBody } from '../../shared/showcase-recipes.mts';
+import { ShowcaseExampleGroup } from '../../shared/ShowcaseExampleGroup.mts';
 
 const { slug } = defineProps<{ slug: string }>();
 const isCodeBlock = slug === 'code-block';
@@ -26,10 +27,11 @@ onBeforeUnmount(() => disconnect?.());
 </script>
 
 <template>
-  <section aria-labelledby="recipe-example" class="cm-stack cm-min-w-0">
-    <h2 id="recipe-example" class="showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight">Example</h2>
-    <!-- The fixed source is the same first-party fixture served by Vanilla. -->
-    <!-- eslint-disable-next-line vue/no-v-html -->
-    <div ref="example" class="cm-min-w-0" v-html="html"></div>
+  <section aria-labelledby="recipe-example" class="cm-min-w-0">
+    <ShowcaseExampleGroup title="Example" heading="h2" heading-id="recipe-example" focus-heading>
+      <!-- The fixed source is the same first-party fixture served by Vanilla. -->
+      <!-- eslint-disable-next-line vue/no-v-html -->
+      <div ref="example" class="cm-min-w-0" v-html="html"></div>
+    </ShowcaseExampleGroup>
   </section>
 </template>

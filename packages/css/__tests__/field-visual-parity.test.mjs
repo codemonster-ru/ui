@@ -16,7 +16,7 @@ test('preserves the Input and Textarea sizes through shared field typography', a
   for (const css of [input, textarea]) {
     assert.match(css, /@import '\.\.\/primitives\/field-control\.css';/u);
   }
-  assert.match(field, /padding: 0\.3125rem var\(--cm-space-3\);/u);
+  assert.match(field, /padding: var\(--cm-field-padding-md\);/u);
   assert.match(
     field,
     /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*--cm-field-font-size: var\(--cm-control-font-size-md\);/u,
@@ -25,12 +25,12 @@ test('preserves the Input and Textarea sizes through shared field typography', a
     field,
     /:is\(\.cm-input, \.cm-select, \.cm-date-picker, \.cm-textarea\)\s*\{[^}]*font-size: var\(--cm-field-font-size\);/u,
   );
-  assert.match(field, /\.cm-input--sm[^}]*padding: var\(--cm-space-1\) var\(--cm-space-2\);/u);
+  assert.match(field, /\.cm-input--sm[^}]*padding: var\(--cm-field-padding-sm\);/u);
   assert.match(
     field,
     /\.cm-input--sm, \.cm-select--sm, \.cm-date-picker--sm, \.cm-textarea--sm\)\s*\{\s*--cm-field-font-size: var\(--cm-control-font-size-sm\);/u,
   );
-  assert.match(field, /\.cm-input--lg[^}]*padding: var\(--cm-space-2\) 0\.875rem;/u);
+  assert.match(field, /\.cm-input--lg[^}]*padding: var\(--cm-field-padding-lg\);/u);
   assert.match(
     field,
     /\.cm-input--lg, \.cm-select--lg, \.cm-date-picker--lg, \.cm-textarea--lg\)\s*\{\s*--cm-field-font-size: var\(--cm-control-font-size-lg\);/u,

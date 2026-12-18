@@ -28,7 +28,6 @@ const vueEntries = {
   fieldset: ['historical', 'VfFieldset'],
   'form-layout': ['index', 'VfFormLayout'],
   'group-box': ['index', 'VfGroupBox', ['button', 'icon']],
-  'icon-button': ['historical', 'VfIconButton', ['icon']],
   input: ['historical', 'VfInput', ['icon']],
   link: ['index', 'VfLink'],
   'menu-bar': ['historical', 'VfMenuBar', ['icon']],

@@ -18,7 +18,7 @@ test('styles every IconButton variant and square size from shared tokens', () =>
 });
 
 test('styles the decorative icon hook and native button states', () => {
-  assert.match(css, /\.cm-icon-button:disabled/);
+  assert.match(css, /\.cm-icon-button:is\(:disabled, \[aria-disabled='true'\]\)/);
   assert.match(css, /\.cm-icon-button:focus-visible/);
   assert.match(css, /\.cm-icon-button__icon/);
   assert.match(css, /pointer-events: none/);
@@ -29,7 +29,10 @@ test('styles the decorative icon hook and native button states', () => {
 test('preserves the reference IconButton geometry and shared variant states', () => {
   assert.match(css, /flex-shrink: 0;/);
   assert.match(css, /color: var\(--cm-color-icon-primary\);/);
-  assert.match(css, /\.cm-icon-button:disabled[\s\S]*color: var\(--cm-color-icon-disabled\);/);
+  assert.match(
+    css,
+    /\.cm-icon-button:is\(:disabled, \[aria-disabled='true'\]\)[\s\S]*color: var\(--cm-color-icon-disabled\);/,
+  );
   assert.match(
     css,
     /\.cm-icon-button:focus-visible\s*\{[^}]*outline: var\(--cm-focus-ring-width\) solid var\(--cm-icon-button-focus-color, var\(--cm-color-focus-ring\)\);\s*outline-offset: var\(--cm-border-width-thick\);/u,

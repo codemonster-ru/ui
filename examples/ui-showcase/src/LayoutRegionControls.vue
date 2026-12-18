@@ -27,6 +27,7 @@ function setOption(key: string, checked: boolean) {
       :id="slug + '-regions'"
       :model-value="layout"
       :items="shellTabs"
+      variant="underline"
       scroll-controls
       @update:model-value="setLayout"
     />

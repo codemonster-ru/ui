@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { vDevPreview } from './dev-previews';
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
-import { CmFieldset, CmInline, CmRadio } from '@codemonster-ru/ui-vue';
+import { CmFieldset, CmRadio } from '@codemonster-ru/ui-vue';
 import {
   initialShellLayout,
   layoutExamples,
@@ -47,7 +47,7 @@ function setLayout(value: ShellLayout) {
 <template>
   <LayoutRecipe :slug="slug">
     <CmFieldset :id="`${slug}-preview-width`" class="layout-preview__sizes" label="Width">
-      <CmInline class="layout-preview__width-options">
+      <div class="layout-preview__width-options cm-flex cm-flex-wrap cm-items-center cm-justify-center cm-gap-4">
         <CmRadio
           v-for="{ value, label } in layoutPreviewChoices"
           :key="value"
@@ -57,10 +57,10 @@ function setLayout(value: ShellLayout) {
           :label="label"
           size="sm"
         />
-      </CmInline>
+      </div>
     </CmFieldset>
     <CmFieldset v-if="slug === 'setup-layout'" id="setup-preview-aside" label="Aside position">
-      <CmInline>
+      <div class="cm-flex cm-flex-wrap cm-items-center cm-justify-center cm-gap-4">
         <CmRadio
           v-for="{ value, label } in setupAsideChoices"
           :key="value"
@@ -70,7 +70,7 @@ function setLayout(value: ShellLayout) {
           :label="label"
           size="sm"
         />
-      </CmInline>
+      </div>
     </CmFieldset>
     <LayoutRegionControls
       v-if="slug === 'app-shell' || slug === 'document-layout'"

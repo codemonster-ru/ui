@@ -7,7 +7,7 @@ Component: `Container`
 ## Purpose and semantics
 
 Container centers content, applies responsive inline gutters, and limits readable page width to
-`80rem` by default. Its finite `element` choices are `div`, `main`, and `section`, with `div` as the
+the XL breakpoint (1280px in the default theme). Its finite `element` choices are `div`, `main`, and `section`, with `div` as the
 default. Use at most one `main` landmark in a document and name a `section` when its context requires
 an accessible name.
 

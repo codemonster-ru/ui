@@ -44,7 +44,8 @@ test('preserves frozen selection-control geometry and typography', async () => {
     assert.match(css, /border-color: var\(--cm-color-interactive-primary-border\);/u);
   }
 
-  assert.match(checkbox, /--cm-checkbox-control-size: 1\.25rem;/u);
+  assert.match(checkbox, /--cm-checkbox-control-size: var\(--cm-space-5\);/u);
+  assert.match(radio, /--cm-radio-control-size: var\(--cm-space-5\);/u);
   assert.match(checkbox, /--cm-checkbox-control-offset: 0\.125rem;/u);
   assert.match(checkbox, /border-radius: calc\(var\(--cm-radius-control-tight\) - 0\.0625rem\);/u);
   assert.match(checkbox, /\.cm-checkbox__input:disabled:indeterminate \+ \.cm-checkbox__control \.cm-checkbox__mark/u);
@@ -68,7 +69,7 @@ test('preserves frozen switch and textarea dimensions', async () => {
   );
 
   assert.match(switchCss, /--cm-switch-track-inline-size: 2\.375rem;/u);
-  assert.match(switchCss, /--cm-switch-track-block-size: 1\.375rem;/u);
+  assert.match(switchCss, /--cm-switch-track-block-size: calc\(var\(--cm-space-5\) \+ 0\.125rem\);/u);
   assert.match(switchCss, /--cm-switch-thumb-size: 1rem;/u);
   assert.match(switchCss, /\.cm-switch:dir\(rtl\)/u);
   assert.match(switchCss, /border-color: var\(--cm-color-interactive-primary-border\);/u);

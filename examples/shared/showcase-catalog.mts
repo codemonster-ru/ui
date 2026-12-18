@@ -20,7 +20,7 @@ const layoutOverview: ShowcaseRoute = { kind: 'layouts', label: 'Layouts', path:
 const foundations: ShowcaseRoute[] = [
   { kind: 'colors', label: 'Colors', path: '/colors/' },
   { kind: 'typography', label: 'Typography', path: '/foundations/typography/' },
-  { kind: 'icons', label: 'Icons', path: '/icons/', slug: 'icon' },
+  { kind: 'icons', label: 'Icons', path: '/icons/' },
 ];
 const recipes: ShowcaseRoute[] = [
   { kind: 'recipe', label: 'Code Block', path: '/recipes/code-block/', slug: 'code-block' },
@@ -97,10 +97,11 @@ export const showcaseSectionRedirects = [
   { section: 'components', route: overview },
   { section: 'foundations', route: foundations[0] },
   { section: 'recipes', route: recipes[0] },
+  { section: 'components/icon-button', route: componentRoute('button', 'components') },
 ];
 
-export function renderShowcaseSectionRedirect({ label, path }: ShowcaseRoute) {
-  const href = `..${path}`;
+export function renderShowcaseSectionRedirect({ label, path }: ShowcaseRoute, section: string) {
+  const href = `${'../'.repeat(section.split('/').length)}${path.slice(1)}`;
   return `<!doctype html>
 <html lang="en">
 <head>

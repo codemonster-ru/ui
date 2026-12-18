@@ -21,7 +21,7 @@ const regions = layoutSlugs.filter((slug) => slug.endsWith('-area'));
   </ContractExamples>
   <ContractExamples v-else-if="componentSlug" :slug="componentSlug" heading="h2" />
   <div v-else class="layout-guide cm-flex cm-flex-col cm-gap-6">
-    <ShowcaseGroup id="layout-shells" title="Application shells">
+    <ShowcaseGroup id="layout-shells" title="Application shells" :divider="false">
       <ContractExamples v-for="{ slug: layoutSlug, title } in layoutExamples" :key="layoutSlug" :slug="layoutSlug">
         <LayoutPreview :slug="layoutSlug" :title="title" />
       </ContractExamples>

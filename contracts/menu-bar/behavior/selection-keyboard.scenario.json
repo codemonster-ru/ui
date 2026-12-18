@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "menu-bar-pills-keyboard",
-  "case": "menu-bar-pills",
+  "id": "menu-bar-selection-keyboard",
+  "case": "menu-bar-default",
   "steps": [
     { "expect": "attribute", "target": "help", "name": "aria-current", "value": "page" },
     { "action": "focus", "target": "branch-first" },

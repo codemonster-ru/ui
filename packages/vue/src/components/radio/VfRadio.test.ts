@@ -56,7 +56,7 @@ it('restores the original typed model on native reset without reporting a change
         h(
           'form',
           [1, '1'].map((value, index) =>
-            h(VfRadio, {
+            h(VfRadio as import('vue').Component, {
               value,
               name: 'option',
               id: `option-${index}`,

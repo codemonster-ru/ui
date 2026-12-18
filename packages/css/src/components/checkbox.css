@@ -3,7 +3,7 @@
 /* stylelint-disable no-descending-specificity -- State rules mirror the frozen interaction matrix. */
 
 .cm-checkbox {
-  --cm-checkbox-control-size: 1.25rem;
+  --cm-checkbox-control-size: var(--cm-space-5);
   --cm-checkbox-control-offset: 0.125rem;
   --cm-checkbox-mark-width: 0.25rem;
   --cm-checkbox-mark-height: 0.5rem;
@@ -21,7 +21,7 @@
 
 /* The medium size restates the base control metrics so the canonical modifier owns a rule. */
 .cm-checkbox--md {
-  --cm-checkbox-control-size: 1.25rem;
+  --cm-checkbox-control-size: var(--cm-space-5);
   --cm-checkbox-control-offset: 0.125rem;
   --cm-checkbox-mark-width: 0.25rem;
   --cm-checkbox-mark-height: 0.5rem;
@@ -37,7 +37,7 @@
 }
 
 .cm-checkbox--lg {
-  --cm-checkbox-control-size: 1.375rem;
+  --cm-checkbox-control-size: calc(var(--cm-space-5) + 0.125rem);
   --cm-checkbox-control-offset: 0.0625rem;
   --cm-checkbox-mark-width: 0.3125rem;
   --cm-checkbox-mark-height: 0.625rem;
@@ -77,6 +77,7 @@
 }
 
 .cm-checkbox__mark {
+  direction: ltr;
   inline-size: var(--cm-checkbox-mark-width);
   block-size: var(--cm-checkbox-mark-height);
   border-inline-end: var(--cm-border-width-thick) solid transparent;
@@ -101,6 +102,7 @@
   .cm-checkbox__input:where(:not(:checked, :indeterminate))
   + .cm-checkbox__control {
   border-color: var(--cm-color-interactive-primary-border);
+  background: var(--cm-color-background-surface-hover);
 }
 
 .cm-checkbox:active:where(:has(.cm-checkbox__input:not(:disabled)))
@@ -123,17 +125,13 @@
 }
 
 .cm-checkbox__input:indeterminate + .cm-checkbox__control .cm-checkbox__mark {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  box-sizing: border-box;
   inline-size: var(--cm-checkbox-mark-height);
   block-size: var(--cm-border-width-thick);
   border: 0;
   border-radius: var(--cm-radius-control-tight);
   background: var(--cm-form-validation-ink, var(--cm-color-interactive-primary-foreground));
   opacity: 1;
-  transform: translate(-50%, -50%);
+  transform: none;
 }
 
 .cm-checkbox:hover:where(:not(:active))

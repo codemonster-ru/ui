@@ -166,11 +166,32 @@ async function checkPublicShowcaseStyles(page, label) {
       visit(sheet.cssRules, (rule) => {
         if (rule.selectorText.includes('.cm-button')) matched.packageButton = true;
         if (!/\.(?:showcase-|layout-example__|color-system__|catalog-)/u.test(rule.selectorText)) return;
-        const affectsDemo = [...document.querySelectorAll(rule.selectorText)].some((element) =>
+        const demoMatches = Array.from(document.querySelectorAll(rule.selectorText)).filter((element) =>
           element.closest('.showcase-demo'),
         );
+        const previewComposition =
+          demoMatches.every((element) => element.matches('.showcase-demo')) &&
+          ((rule.selectorText === '.showcase-shell .showcase-nav-menu-compact' &&
+            rule.style.gridTemplateColumns === 'minmax(0px, 4.5rem)' &&
+            rule.style.length === 1) ||
+            (rule.selectorText === '.showcase-shell .showcase-inline-scroll' &&
+            rule.style.gridTemplateColumns === 'max-content' &&
+            rule.style.justifyContent === 'safe center' &&
+            rule.style.length === 2) ||
+            (rule.selectorText === '.showcase-shell .showcase-tabs-width, .showcase-shell .showcase-menu-bar-width' &&
+              rule.style.gridTemplateColumns === 'minmax(0px, 50%)' &&
+              rule.style.length === 1) ||
+            (rule.selectorText === '.showcase-shell .showcase-tabs-width' &&
+              rule.style.gridTemplateColumns === 'minmax(0px, 25%)' &&
+              rule.style.length === 1));
+        const tabsFrameComposition =
+          rule.selectorText === '.showcase-shell .showcase-framed-tabs > .cm-tabs' &&
+          rule.style.cssText === 'border-width: 0px;';
         const changesDemoStyle =
-          affectsDemo && Array.from(rule.style).some((property) => property !== 'scroll-margin-block-start');
+          demoMatches.length > 0 &&
+          !previewComposition &&
+          !tabsFrameComposition &&
+          Array.from(rule.style).some((property) => property !== 'scroll-margin-block-start');
         if (!documentationRules.has(rule.cssText) || changesDemoStyle) matched.privateSelectors.push(rule.selectorText);
         else if (rule.selectorText === '.showcase-shell') matched.documentationShell = true;
       });
@@ -280,15 +301,24 @@ async function checkInitialExampleLayout(page, base, adapter) {
   }
 }
 
+async function checkExampleGroupFrame(group, label) {
+  const framed = await group.evaluate((element) => {
+    const { borderTopStyle, borderTopWidth } = getComputedStyle(element);
+    return borderTopStyle === 'solid' && parseFloat(borderTopWidth) > 0;
+  });
+  assert(framed, `${label}: examples share a visible frame`);
+}
+
 async function checkButtonVariants(page, adapter) {
   await page.evaluate(() => document.fonts.ready);
   for (const slug of ['button', 'icon-button']) {
-    const panel = page.locator(`#demo-${slug}`);
+    const panel = page.locator('#demo-button');
+    const mode = slug === 'button' ? 'text' : 'icon-only';
     assert.equal(await panel.locator('table').count(), 0);
     assert.equal(await panel.locator('form, [data-showcase-example="button-icon-slots"], a.cm-button').count(), 0);
     assert.equal(await panel.locator('.cm-button--block').count(), 0);
-    const { props } = manifests.find((entry) => entry.slug === slug).manifest;
-    const axis = (name) => panel.locator(`[data-button-axis="${name}"]`);
+    const { props } = manifests.find((entry) => entry.slug === 'button').manifest;
+    const axis = (name) => panel.locator(`[data-button-mode="${mode}"][data-button-axis="${name}"]`);
     const variants = axis('variant').getByRole('group');
     const sizes = axis('size').getByRole('group');
     const states = axis('state').getByRole('group');
@@ -296,7 +326,7 @@ async function checkButtonVariants(page, adapter) {
 
     assert.deepEqual(
       await labels(variants),
-      props.variant.values.filter((value) => value !== props.variant.default),
+      props.variant.values.filter((value) => value !== (mode === 'icon-only' ? 'ghost' : props.variant.default)),
     );
     assert.deepEqual(await labels(sizes), props.size.values);
     assert.deepEqual(await labels(states), slug === 'button' ? ['loading', 'disabled'] : ['disabled']);
@@ -306,13 +336,18 @@ async function checkButtonVariants(page, adapter) {
     assert.equal(await stateButtons.count(), slug === 'button' ? 2 : 1);
     assert(await stateButtons.last().isDisabled());
     assert.equal(await axis('state').locator('[aria-busy="true"]').count(), slug === 'button' ? 1 : 0);
-    for (const group of await panel.locator('[data-button-axis]').all()) {
+    if (slug === 'button' && page.viewportSize().width >= 1440) {
+      const rows = await variants.evaluateAll((samples) => new Set(samples.map((sample) => sample.offsetTop)).size);
+      assert.equal(rows, 2, `${adapter}: Button variants stay comparable in two rows on desktop`);
+    }
+    for (const group of await panel.locator(`[data-button-mode="${mode}"][data-button-axis]`).all()) {
+      await checkExampleGroupFrame(group, `${adapter}: ${slug}`);
       assert(
         await group.evaluate((element) => element.scrollWidth <= element.clientWidth),
         `${adapter}: ${slug} samples fit`,
       );
     }
-    const axes = await panel.locator('[data-button-axis]').evaluateAll((groups) =>
+    const axes = await panel.locator(`[data-button-mode="${mode}"][data-button-axis]`).evaluateAll((groups) =>
       groups.map((group) => {
         const { top, bottom, left, right } = group.getBoundingClientRect();
         return { top, bottom, left, right };
@@ -456,6 +491,17 @@ async function checkPopoverExamples(page, adapter) {
     await trigger.click();
     const popover = sample.getByRole('dialog');
     await popover.getByText('Press S to save.', { exact: true }).waitFor();
+    const widthDifference = await popover.evaluate((panel) => {
+      const range = document.createRange();
+      range.selectNodeContents(panel);
+      const style = getComputedStyle(panel);
+      const horizontalInsets = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce(
+        (total, property) => total + parseFloat(style[property]),
+        0,
+      );
+      return panel.getBoundingClientRect().width - range.getBoundingClientRect().width - horizontalInsets;
+    });
+    assert(Math.abs(widthDifference) <= 1, `${adapter}: short popover fits its content`);
     if (page.viewportSize().width >= 1440) {
       const panel = await popover.boundingBox();
       const anchor = await trigger.boundingBox();
@@ -552,6 +598,24 @@ async function checkCorePopupLayers(page, adapter) {
 }
 
 async function checkSurfaceExamples(page, adapter) {
+  for (const id of ['table-scroll-region', 'data-table-scroll-region']) {
+    const sample = exampleDemo(page, id);
+    const region = sample.getByRole('region', { name: 'Invoice columns' });
+    await region.waitFor();
+    assert.equal(await region.locator('tbody > tr').count(), 2, `${adapter}: ${id} shows both invoices`);
+    await region.getByText('$12,400.00', { exact: true }).waitFor();
+    assert.equal(await region.getAttribute('tabindex'), '0');
+    assert(
+      await region.evaluate((element) => element.scrollWidth > element.clientWidth + 32),
+      `${adapter}: ${id} demonstrates horizontal scrolling`,
+    );
+    await region.press('ArrowRight');
+    await page.waitForFunction((element) => element.scrollLeft > 0, await region.elementHandle());
+    await region.evaluate((element) => {
+      element.scrollLeft = 0;
+    });
+    await checkViewport(page, `${adapter}: ${id}`);
+  }
   for (const [slug, expected] of [
     ['card', ['Default', 'Compact', 'Header & footer']],
     ['group-box', ['Collapsible', 'Static', 'Toggle disabled']],
@@ -655,7 +719,16 @@ async function checkFeedbackExamples(page, adapter) {
     `${adapter}: filled Badge uses the divider border`,
   );
   assert.equal(outline.color, filled.color, `${adapter}: the Badge tone controls both text colors`);
-  assert(outline.padding > filled.padding, `${adapter}: outlined Badge has wider inline padding`);
+  const labelPadding = await exampleDemo(page, 'badge-outline').locator('.cm-badge--outline').evaluate((badge) => {
+    const probe = document.createElement('span');
+    probe.style.paddingInlineStart = 'var(--cm-space-1)';
+    badge.append(probe);
+    const padding = Number.parseFloat(getComputedStyle(probe).paddingInlineStart);
+    probe.remove();
+    return padding;
+  });
+  assert.equal(outline.padding, labelPadding, `${adapter}: outlined Badge uses the shared inline spacing token`);
+  assert.equal(filled.padding, outline.padding, `${adapter}: filled and outlined Badge share inline padding`);
   const progress = page.locator('#demo-progress-bar .showcase-variant-title');
   assert.deepEqual(await progress.allTextContents(), [...palette, 'Indeterminate', 'Moving stripes', 'Static stripes']);
   const bar = (id) => exampleDemo(page, id).locator('.cm-progress-bar__value');
@@ -775,6 +848,15 @@ async function checkDisclosureNavigation(page, adapter) {
   const chooserTrigger = chooser.getByRole('button', { name: 'Configure columns' });
   await chooserTrigger.press('Enter');
   assert(await chooser.getByRole('checkbox', { name: 'Name', exact: true }).isDisabled());
+  assert(
+    await chooser
+      .getByRole('dialog')
+      .evaluate(
+        (panel) =>
+          panel.getBoundingClientRect().width < 12 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+      ),
+    `${adapter}: short column list fits without the old minimum width`,
+  );
   const owner = chooser.getByRole('checkbox', { name: 'Owner', exact: true });
   const allColumns = chooser.getByRole('checkbox', { name: 'All columns' });
   const ownerHeading = chooser.getByRole('columnheader', { name: 'Owner', exact: true });
@@ -795,11 +877,23 @@ async function checkDisclosureNavigation(page, adapter) {
   await menu.getByRole('menuitem', { name: 'Open project' }).press('ArrowDown');
   await menu.getByRole('menuitem', { name: 'Details' }).and(page.locator(':focus')).waitFor();
 
-  const menuBar = exampleDemo(page, 'menu-bar-pills');
+  const menuBar = exampleDemo(page, 'menu-bar-default');
   assert.equal(await menuBar.getByRole('menuitem', { name: 'Help' }).getAttribute('aria-current'), 'page');
   const file = menuBar.getByRole('menuitem', { name: 'File' });
   await file.press('ArrowDown');
   await menuBar.getByRole('menuitem', { name: 'New' }).and(page.locator(':focus')).waitFor();
+  if (page.viewportSize().width >= 1440) {
+    await menuBar.getByRole('menuitem', { name: 'Recent' }).press('ArrowRight');
+    const report = menuBar.getByRole('menuitem', { name: 'Report' });
+    await report.and(page.locator(':focus')).waitFor();
+    const intrinsic = await report.evaluate((item) => {
+      const panel = item.closest('.cm-menu-bar__submenu');
+      const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return panel.getBoundingClientRect().width < 10 * rootFontSize;
+    });
+    assert(intrinsic, `${adapter}: short nested submenu fits without the old minimum width`);
+    await report.press('Escape');
+  }
   await file.press('Escape');
   const constrained = exampleDemo(page, 'menu-bar-compact-edge');
   const reports = constrained.getByRole('menuitem', { name: 'Available reports' });
@@ -1158,6 +1252,43 @@ async function checkExampleInteractions(page, base, adapter) {
   assert(Math.abs(after[1] - before[1] + delta) <= 2, `${adapter}: Status narrows (${before[1]} → ${after[1]})`);
   assert.equal(Number(await handle.getAttribute('aria-valuenow')), Math.round(after[0]));
 
+  const widthEditor = resizable.locator('[data-showcase-width-controls]');
+  const summary = widthEditor.locator('summary');
+  await summary.press('Enter');
+  const column = widthEditor.getByRole('combobox', { name: 'Column', exact: true });
+  await column.press('ArrowDown');
+  const options = widthEditor.getByRole('listbox');
+  const nameOption = options.getByRole('option', { name: 'Resize Name column', exact: true });
+  await nameOption.waitFor();
+  await nameOption.press('Escape');
+  await options.waitFor({ state: 'hidden' });
+  assert.equal(await widthEditor.getAttribute('open'), '', `${adapter}: closing Select keeps the editor open`);
+  const widthInput = widthEditor.getByRole('textbox', { name: /Width \(px\)/u });
+  await widthInput.waitFor();
+  const apply = widthEditor.getByRole('button', { name: 'Apply', exact: true });
+  assert(
+    await widthInput.evaluate((input) => {
+      const bounds = input.labels[0].getBoundingClientRect();
+      return input.getBoundingClientRect().top - bounds.bottom >= 4;
+    }),
+    `${adapter}: width input is spaced below its label`,
+  );
+  assert(
+    await apply.evaluate((button) => {
+      const input = button.closest('details').querySelector('[data-showcase-width-value]');
+      return button.getBoundingClientRect().top - input.getBoundingClientRect().bottom >= 4;
+    }),
+    `${adapter}: Apply is spaced below the width field`,
+  );
+  await widthInput.fill('invalid');
+  await apply.press('Enter');
+  await widthInput.and(page.locator('[aria-invalid="true"]:focus')).waitFor();
+  await widthInput.fill(String(Math.round(before[0])));
+  await apply.press('Enter');
+  assert.equal(await widthEditor.getAttribute('open'), null);
+  await summary.and(page.locator(':focus')).waitFor();
+  assert(Math.abs((await measureColumns())[0] - before[0]) <= 2, `${adapter}: width editor applies the entered size`);
+
   await checkModalExamples(page, adapter);
 }
 
@@ -1297,6 +1428,18 @@ async function checkLayoutViewport(page, base, adapter) {
     });
     assert.equal(geometry.width, geometry.availableWidth, `${adapter}: ${slug} preview fills its section`);
     assert(geometry.borderWidth > 0 && geometry.radius > 0, `${adapter}: ${slug} has a visible rounded preview border`);
+
+    const frame = viewport.locator('iframe.layout-preview__frame');
+    await sizes.getByRole('radio', { name: 'min · 320 px', exact: true }).press('Space');
+    await expectPreviewWidth(frame, 320);
+    const offset = await frame.evaluate((element) => {
+      const preview = element.getBoundingClientRect();
+      const viewport = element.parentElement;
+      const innerStart = viewport.getBoundingClientRect().left + viewport.clientLeft;
+      return preview.left + preview.width / 2 - innerStart - viewport.clientWidth / 2;
+    });
+    assert(Math.abs(offset) < 1, `${adapter}: the fixed-width ${slug} preview is centered when it fits`);
+    await sizes.getByRole('radio', { name: 'Fit', exact: true }).press('Space');
   }
   await checkAppShellViewport(page, adapter);
 
@@ -1304,6 +1447,10 @@ async function checkLayoutViewport(page, base, adapter) {
   const frame = admin.locator('iframe.layout-preview__frame');
   await admin.getByRole('radio', { name: 'xl · 1280 px', exact: true }).press('Space');
   await expectPreviewWidth(frame, 1280);
+  assert(
+    await frame.evaluate((element) => element.parentElement.scrollWidth > element.parentElement.clientWidth),
+    `${adapter}: a wider Admin Layout preview remains horizontally scrollable`,
+  );
   const preview = frame.contentFrame();
   await preview.locator('.cm-page-header').getByRole('heading', { name: 'Dashboard', level: 1, exact: true }).waitFor();
   assert(
@@ -1429,20 +1576,21 @@ async function checkAppShellViewport(page, adapter) {
   await expectPreviewWidth(frame, 1280);
   await aside.waitFor({ state: 'visible' });
   assert.equal(await tab.getAttribute('aria-selected'), 'true', `${adapter}: resizing preserves layout selection`);
-
   await example.getByRole('radio', { name: '2xl · 1536 px' }).press('Space');
   await expectPreviewWidth(frame, 1536);
   await checkAppShellRegions(preview, example, adapter);
 
   const fit = example.getByRole('radio', { name: 'Fit', exact: true });
   const pageSize = page.viewportSize();
+  const originalViewportWidth = await frame.evaluate((iframe) => iframe.parentElement.clientWidth);
+  let viewportWidth = originalViewportWidth;
   try {
     for (const width of [768, 360, 320]) {
       await page.setViewportSize({ ...pageSize, width });
       await contentTab.click();
       await sidebar.waitFor({ state: 'hidden' });
       await fit.press('Space');
-      await expectPreviewWidth(frame, await frame.evaluate((element) => element.parentElement.clientWidth));
+      viewportWidth = await expectFittedPreviewWidth(frame, width, viewportWidth);
       assert(await fit.isChecked(), `${adapter}: App Shell starts in Fit at ${width} px`);
       await tab.click();
       await expectVisibleAppShellAside(frame, `${adapter} at ${width} px`);
@@ -1452,7 +1600,12 @@ async function checkAppShellViewport(page, adapter) {
     await page.setViewportSize(pageSize);
   }
   await fit.press('Space');
-  await expectPreviewWidth(frame, await frame.evaluate((element) => element.parentElement.clientWidth));
+  const restoredWidth = await expectFittedPreviewWidth(frame, pageSize.width, viewportWidth);
+  assert.equal(
+    restoredWidth,
+    originalViewportWidth,
+    `${adapter}: restoring the page also restores the App Shell width`,
+  );
   assert.equal(
     await previewDocument.evaluate(() => performance.timeOrigin),
     frameTimeOrigin,
@@ -1535,7 +1688,7 @@ async function checkAppShellRegions(preview, example, adapter) {
   assert.equal(normal.body.width, 1280, `${adapter}: App Shell body caps its width`);
   align(normal.centering, 0, 'App Shell body stays centered');
   assert.equal(normal.sidebar.width, 288, `${adapter}: App Shell sidebar width`);
-  assert.equal(normal.aside.width, 320, `${adapter}: App Shell aside width`);
+  assert.equal(normal.aside.width, normal.sidebar.width, `${adapter}: App Shell has equal expanded side columns`);
   align(normal.content.left, normal.sidebar.right, 'App Shell sidebar abuts content');
   align(normal.aside.left, normal.content.right, 'App Shell aside abuts content');
   align(normal.content.bottom, normal.aside.bottom, 'App Shell surfaces extend through the row');
@@ -1728,7 +1881,31 @@ async function checkWarehouse(page, base, adapter) {
   await pagination.getByRole('button', { name: 'Go to page 2' }).press('Enter');
   await pagination.getByText('11-15 of 15', { exact: true }).waitFor();
   assert.deepEqual(await available.allTextContents(), secondPage);
-  assert.equal(await available.first().evaluate((cell) => getComputedStyle(cell).borderBlockStartWidth), '0px');
+  const borders = await available.evaluateAll((cells) => {
+    const probe = document.createElement('span');
+    probe.style.borderBlockStart = 'var(--cm-border-width) solid var(--cm-color-border-divider)';
+    cells[0].append(probe);
+    const expected = getComputedStyle(probe);
+    const width = expected.borderBlockStartWidth;
+    const color = expected.borderBlockStartColor;
+    probe.remove();
+    return {
+      width,
+      color,
+      rows: cells.map((cell) => {
+        const style = getComputedStyle(cell);
+        return { width: style.borderBlockStartWidth, color: style.borderBlockStartColor };
+      }),
+    };
+  });
+  assert.deepEqual(
+    borders.rows,
+    secondPage.map((_, index) => ({
+      width: borders.width,
+      color: index === 0 ? 'rgba(0, 0, 0, 0)' : borders.color,
+    })),
+    `${adapter}: the first visible row reserves the divider width without painting it`,
+  );
   await page.waitForFunction(
     ({ firstPageHeight }) => {
       const frame = document.querySelector('#demo-admin-shell iframe.layout-preview__frame');
@@ -1854,6 +2031,44 @@ async function expectPreviewWidth(frame, width) {
     }
   }, width);
   assert.equal(await frame.evaluate((iframe) => iframe.contentWindow.innerWidth), width);
+}
+
+async function expectFittedPreviewWidth(frame, pageWidth, previousViewportWidth) {
+  const widths = await frame.evaluate(
+    async (iframe, { pageWidth, previousViewportWidth }) => {
+      // Both frame and container can still report the old width after the page has resized.
+      const measure = () => ({
+        page: window.innerWidth,
+        viewport: iframe.parentElement.clientWidth,
+        preview: iframe.contentWindow.innerWidth,
+        fit: iframe.hasAttribute('data-fit'),
+      });
+
+      let current = measure();
+      for (let attempt = 0; attempt < 20; attempt++) {
+        if (
+          current.page === pageWidth &&
+          current.fit &&
+          current.viewport > 0 &&
+          current.viewport !== previousViewportWidth &&
+          current.preview === current.viewport
+        ) {
+          break;
+        }
+        await new Promise(requestAnimationFrame);
+        current = measure();
+      }
+      return current;
+    },
+    { pageWidth, previousViewportWidth },
+  );
+
+  assert.equal(widths.page, pageWidth, 'App Shell page reaches the requested width');
+  assert(widths.fit, 'App Shell preview is in Fit mode');
+  assert(widths.viewport > 0, 'App Shell preview viewport has a positive width');
+  assert.notEqual(widths.viewport, previousViewportWidth, 'App Shell viewport responds to resizing');
+  assert.equal(widths.preview, widths.viewport, 'App Shell iframe fills its viewport');
+  return widths.viewport;
 }
 
 async function checkLayoutReload(page, base) {
@@ -2045,6 +2260,21 @@ async function checkIconSearch(page, base) {
   await search.fill('left arrow');
   const arrow = system.locator('tr[data-icon-name="arrowLeft"]');
   await arrow.getByRole('button', { name: 'Copy arrowLeft', exact: true }).waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const captionOffsets = await arrow.evaluate((row) => {
+    const center = (rect) => rect.left + rect.width / 2;
+    return [...row.querySelectorAll('td')].map((cell) => {
+      const columnId = cell.getAttribute('headers').split(' ').at(-1);
+      const range = document.createRange();
+      range.selectNodeContents(document.getElementById(columnId));
+      return center(range.getBoundingClientRect()) - center(cell.querySelector('.cm-icon').getBoundingClientRect());
+    });
+  });
+  assert.equal(captionOffsets.length, 8, 'Each icon variant has a column label');
+  assert(
+    captionOffsets.every((offset) => Math.abs(offset) < 1),
+    'Variant labels are centered over their icons',
+  );
   const forms = await arrow.locator('td .cm-icon').evaluateAll((glyphs) =>
     glyphs.map((glyph) =>
       [...glyph.classList]
@@ -2091,10 +2321,10 @@ async function checkAuthForm(page, base, adapter) {
   const layout = frame.locator('.cm-auth-layout');
   const form = frame.locator('[data-layout-auth]:not([inert])');
   await form.waitFor();
-  for (const [name, width, padding] of [
-    ['min · 320 px', 320, 24],
-    ['xs · 480 px', 480, 36],
-    ['md · 768 px', 768, 36],
+  for (const [name, width, paddingToken] of [
+    ['min · 320 px', 320, 'var(--cm-space-4)'],
+    ['xs · 480 px', 480, 'calc(var(--cm-space-6) * 1.5)'],
+    ['md · 768 px', 768, 'calc(var(--cm-space-6) * 1.5)'],
   ]) {
     await section.getByRole('radio', { name }).press('Space');
     await expectPreviewWidth(preview, width);
@@ -2112,6 +2342,14 @@ async function checkAuthForm(page, base, adapter) {
         fits: innerHeight === contentHeight() && document.documentElement.scrollWidth === innerWidth,
       };
     });
+    const padding = await layout.evaluate((root, token) => {
+      const probe = document.createElement('span');
+      probe.style.paddingInlineStart = token;
+      root.append(probe);
+      const value = parseFloat(getComputedStyle(probe).paddingInlineStart);
+      probe.remove();
+      return value;
+    }, paddingToken);
     const compact = width === 320;
     assert.deepEqual(
       geometry,
@@ -2154,9 +2392,16 @@ async function checkAuthForm(page, base, adapter) {
 
 async function checkThemePreference(page, base) {
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  const switchers = page.locator('#demo-theme-switch [data-showcase-example] .cm-theme-switch');
+  const panel = page.locator('#demo-theme-switch');
+  const switchers = panel.locator('[data-showcase-example] .cm-theme-switch');
   await switchers.first().waitFor();
   assert.equal(await switchers.count(), 1);
+  const frame = panel.locator('fieldset#preview-theme-switch-default');
+  assert.equal(
+    await frame.locator(':scope > legend:first-child > h3#component-theme-switch').textContent(),
+    'Theme Switch',
+  );
+  assert.equal(await panel.getByRole('heading', { name: 'Theme Switch', exact: true }).count(), 1);
   const switcher = switchers.first();
   const checked = (mode) => switcher.locator(`input[value="${mode}"]:checked`);
   const toggle = page.locator('.showcase-theme');
@@ -2189,11 +2434,14 @@ async function checkDedicatedButtonGroups(page, base, adapter) {
   );
   assert.deepEqual(
     sections.map(({ axis }) => axis),
-    ['variant', 'size', 'state'],
-    `${adapter}: Button keeps separate variants, sizes, and states`,
+    ['variant', 'size', 'state', 'variant', 'size', 'state'],
+    `${adapter}: both Button modes have variants, sizes, and states`,
   );
   for (const [index, section] of sections.entries()) {
     assert(section.id, `${adapter}: each Button group has a heading anchor`);
+    const group = groups.nth(index);
+    await checkExampleGroupFrame(group, `${adapter}: Button ${section.axis}`);
+    assert.equal(await group.locator(':scope > legend > h3').count(), 1);
     if (index) assert(section.top >= sections[index - 1].bottom, `${adapter}: groups stack vertically`);
     const contents = page.getByRole('navigation', { name: 'On this page' });
     await contents.locator(`a[href$="#${section.id}"]`).waitFor();
@@ -2212,19 +2460,28 @@ async function checkDedicatedSampleGroups(page, base, adapter) {
     for (const name of names) {
       const title = page.getByRole('heading', { level: 3, name, exact: true });
       await title.waitFor();
-      const group = title.locator('..');
+      const group = page.getByRole('group', { name, exact: true });
+      await checkExampleGroupFrame(group, `${adapter}: ${route} ${name}`);
+      assert.equal(await group.locator(':scope > legend > h3').getAttribute('id'), await title.getAttribute('id'));
       assert.deepEqual(
         await group.locator('.showcase-api-label').allTextContents(),
         sizes,
         `${adapter}: ${route} ${name} puts sizes on the individual samples`,
       );
-      assert.equal(await group.locator('[data-showcase-example]').count(), sizes.length);
+      const samples = group.locator('[data-showcase-example]');
+      assert.equal(await samples.count(), sizes.length);
+      if (route === 'components/input/' && page.viewportSize().width >= 1440) {
+        const rows = await samples.evaluateAll(
+          (examples) => new Set(examples.map((example) => example.offsetTop)).size,
+        );
+        assert.equal(rows, 1, `${adapter}: Password sizes stay comparable in one row on desktop`);
+      }
       assert.equal(await outline.getByRole('link', { name, exact: true }).count(), 1);
     }
   }
 
   await page.goto(url(base, 'components/data-table/'));
-  const tableTitles = page.locator('#demo-data-table h3.showcase-variant-title');
+  const tableTitles = page.locator('#demo-data-table legend.showcase-variant-title > h3');
   await tableTitles.first().waitFor();
   for (const title of await tableTitles.allTextContents()) {
     assert.doesNotMatch(title, /[=#·]|\b[a-z]+[A-Z]\w*/u, `${adapter}: Data Table uses readable group names`);
@@ -2282,6 +2539,12 @@ async function checkNavigation(page, base, adapter, width) {
     await page.locator('#actions').waitFor();
     await page.goBack();
     await current.waitFor();
+
+    await page.goto(url(base, 'layouts/'), { waitUntil: 'domcontentloaded' });
+    const catalog = breadcrumb.getByRole('link', { name: 'Catalog', exact: true });
+    await catalog.press('Enter');
+    await page.waitForURL(url(base, 'core/'));
+    await breadcrumb.getByText('Core', { exact: true }).waitFor();
   }
   if (width === 1440) {
     await checkDedicatedButtonGroups(page, base, adapter);
@@ -2345,7 +2608,39 @@ async function checkNavigation(page, base, adapter, width) {
   }
   const sectionDisclosure = page.locator('.showcase-sections-disclosure > summary');
   const sections = page.getByRole('navigation', { name: 'On this page' });
+  if (width === 1440) {
+    const surfaces = await page.locator('.showcase-shell > .cm-app-shell__body').evaluate((body) => {
+      const left = getComputedStyle(body.querySelector(':scope > .cm-app-shell__sidebar'));
+      const right = getComputedStyle(body.querySelector(':scope > .cm-app-shell__aside'));
+      return {
+        left: left.backgroundColor,
+        right: right.backgroundColor,
+        canvas: getComputedStyle(body.parentElement).backgroundColor,
+        leftDividerWidth: parseFloat(left.borderInlineEndWidth),
+        leftDividerStyle: left.borderInlineEndStyle,
+        rightDividerWidth: parseFloat(right.borderInlineStartWidth),
+      };
+    });
+    assert.equal(surfaces.right, 'rgba(0, 0, 0, 0)', `${adapter}: the outline has a transparent surface`);
+    assert.notEqual(surfaces.left, surfaces.canvas, `${adapter}: the catalog surface is distinct from the canvas`);
+    assert(surfaces.leftDividerWidth > 0 && surfaces.leftDividerStyle === 'solid', `${adapter}: the catalog retains its divider`);
+    assert.equal(surfaces.rightDividerWidth, 0, `${adapter}: the outline has no external divider`);
+    const outlineList = sections.locator('.cm-table-of-contents__list').first();
+    assert(
+      await outlineList.evaluate((list) => {
+        const style = getComputedStyle(list);
+        return parseFloat(style.borderInlineStartWidth) > 0 && style.borderInlineStartStyle === 'solid';
+      }),
+      `${adapter}: the outline retains the internal vertical line`,
+    );
+  }
   if (await sectionDisclosure.isVisible()) {
+    const outline = page.locator('.showcase-shell > .cm-app-shell__body > .cm-app-shell__aside');
+    assert.equal(
+      await outline.evaluate((element) => getComputedStyle(element).borderInlineStartWidth),
+      '0px',
+      `${adapter}: the compact outline uses only horizontal separators`,
+    );
     assert(
       await sectionDisclosure.evaluate((summary) =>
         Boolean(
@@ -2369,6 +2664,17 @@ async function checkNavigation(page, base, adapter, width) {
   const actions = sections.getByRole('link', { name: 'Actions and Links', exact: true });
   await actions.click();
   await actions.and(page.locator('[aria-current="location"]')).waitFor();
+  assert(
+    await actions.evaluate((link) => {
+      const marker = getComputedStyle(link, '::before');
+      return (
+        parseFloat(marker.borderInlineStartWidth) > 0 &&
+        marker.borderInlineStartStyle === 'solid' &&
+        marker.borderInlineStartColor === getComputedStyle(link).color
+      );
+    }),
+    `${adapter}: the active outline item marks the internal line`,
+  );
   assert.equal(new URL(page.url()).hash, '#actions');
   assert(
     await page
@@ -2512,6 +2818,97 @@ function checkMatrixCombinations() {
   }
 }
 
+async function checkTypographyExamples(page, base, adapter) {
+  await page.goto(url(base, 'foundations/typography/'));
+  const groups = page.locator('#typography .showcase-typography > fieldset');
+  const titles = ['Headings and sizes', 'Font families', 'Font weights', 'Line heights', 'Text roles', 'Native HTML'];
+  await groups.first().waitFor();
+  assert.deepEqual(await groups.locator(':scope > legend:first-child > h3').allTextContents(), titles);
+  for (const [index, group] of (await groups.all()).entries()) {
+    await checkExampleGroupFrame(group, `${adapter}: Typography ${titles[index]}`);
+  }
+  await page.evaluate(() => document.fonts.ready);
+  const offsets = await groups
+    .locator(':is(.showcase-typography-row, .showcase-typography-native) > *')
+    .evaluateAll((samples) =>
+      samples.map((sample) => {
+        const reference = sample.closest('fieldset').getBoundingClientRect();
+        const box = sample.getBoundingClientRect();
+        return box.left + box.width / 2 - reference.left - reference.width / 2;
+      }),
+    );
+  assert.equal(offsets.length, 45, `${adapter}: Typography labels and specimens are shown`);
+  assert(
+    offsets.every((offset) => Math.abs(offset) < 1),
+    `${adapter}: Typography specimens are centered in their frames`,
+  );
+  await checkViewport(page, `${adapter}: Typography`);
+}
+
+async function checkEnlargedTextReflow(page, base, adapter) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url(base, 'core/'), { waitUntil: 'domcontentloaded' });
+  const headings = page.locator('#demo-link .showcase-variant > legend > h4');
+  await headings.last().waitFor();
+  assert.equal(await headings.count(), 5, `${adapter}: Core Link headings at the reflow width`);
+  await doubleTextSize(page, `${adapter}: Showcase examples`);
+  await page.evaluate(() => document.fonts.ready);
+  const overflowing = await headings.evaluateAll((items) =>
+    items
+      .filter((heading) => {
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        const text = range.getBoundingClientRect();
+        const frame = heading.closest('fieldset').getBoundingClientRect();
+        return text.left < frame.left - 1 || text.right > frame.right + 1;
+      })
+      .map((heading) => heading.textContent),
+  );
+  assert.deepEqual(overflowing, [], `${adapter}: Core Link legends fit at 200% text size`);
+
+  const typography = await page
+    .locator('#typography :is(.showcase-typography-row, .showcase-typography-native) > *')
+    .evaluateAll((samples) =>
+      samples.map((sample) => {
+        const range = document.createRange();
+        range.selectNodeContents(sample);
+        const frame = sample.closest('fieldset').getBoundingClientRect();
+        const box = sample.getBoundingClientRect();
+        const text = range.getBoundingClientRect();
+        return Math.min(box.left, text.left) >= frame.left - 1 && Math.max(box.right, text.right) <= frame.right + 1;
+      }),
+    );
+  assert.equal(typography.length, 45, `${adapter}: enlarged Typography labels and specimens are shown`);
+  assert(typography.every(Boolean), `${adapter}: Typography specimens fit in their frames at 200% text size`);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [slug, expected] of [
+    ['button', ['secondary']],
+    ['icon-button', ['secondary', 'contrast', 'disabled']],
+  ]) {
+    const mode = slug === 'button' ? 'text' : 'icon-only';
+    const frames = page.locator(`#demo-button [data-button-mode="${mode}"][data-button-axis]`);
+    const captions = frames.locator('legend > h4, .showcase-api-label');
+    await captions.first().waitFor();
+    const captionTexts = await captions.allTextContents();
+    for (const text of expected) {
+      assert(captionTexts.includes(text), `${adapter}: Core ${slug} renders "${text}"`);
+    }
+    const overflowingCaptions = await captions.evaluateAll((items) =>
+      items
+        .filter((caption) => {
+          const range = document.createRange();
+          range.selectNodeContents(caption);
+          const text = range.getBoundingClientRect();
+          const frame = caption.closest('fieldset').getBoundingClientRect();
+          return text.left < frame.left - 1 || text.right > frame.right + 1;
+        })
+        .map((caption) => caption.textContent),
+    );
+    assert.deepEqual(overflowingCaptions, [], `${adapter}: Core ${slug} captions and legends fit at 200% text size`);
+  }
+}
+
 async function checkInlineExamples(page, base, adapter) {
   const layoutSlugs = showcaseGroups.find(({ id }) => id === 'layouts').components;
   const shellSlugs = layoutExamples.map(({ slug }) => slug);
@@ -2539,13 +2936,54 @@ async function checkInlineExamples(page, base, adapter) {
       `${adapter}: catalog has no collapsible wrappers on ${route}`,
     );
     const main = page.locator('#showcase-main');
+    const pageDivider = main.locator('.showcase-page-divider');
+    assert.equal(await pageDivider.count(), 1, `${adapter}: one page divider on ${route}`);
+    assert.equal(
+      await main.locator('.showcase-page-heading + .showcase-page-divider[aria-hidden="true"]').count(),
+      1,
+      `${adapter}: the page divider belongs to the heading on ${route}`,
+    );
+    assert(await pageDivider.isVisible(), `${adapter}: the page divider is visible on ${route}`);
     if (route === 'core/' && page.viewportSize().width >= 1440) {
       const passwordGroup = main.locator('[data-showcase-size-group="input-enhanced"]');
+      await checkExampleGroupFrame(passwordGroup, `${adapter}: Input sizes in Core`);
       const fillsRow = await passwordGroup.evaluate((group) => {
         const grid = group.closest('.showcase-variants');
         return Math.abs(group.getBoundingClientRect().width - grid.getBoundingClientRect().width) <= 1;
       });
       assert(fillsRow, `${adapter}: the Input size group has room for side-by-side comparison in Core`);
+
+      await page.evaluate(() => document.fonts.ready);
+      for (const [id, specimen] of [
+        ['progress-spinner-default', '.cm-progress-spinner'],
+        ['avatar-label', '.cm-avatar'],
+      ]) {
+        const samples = await main.locator(`[data-showcase-size-group="${id}"] .showcase-api-label`).evaluateAll(
+          (labels, selector) =>
+            labels.map((label) => {
+              const range = document.createRange();
+              range.selectNodeContents(label);
+              const text = range.getBoundingClientRect();
+              const sample = label.closest('[role="group"]').querySelector(selector).getBoundingClientRect();
+              return {
+                labelTop: text.top,
+                specimenCenter: sample.top + sample.height / 2,
+                offset: text.left + text.width / 2 - sample.left - sample.width / 2,
+              };
+            }),
+          specimen,
+        );
+        assert.equal(samples.length, 3, `${adapter}: ${id} shows all three sizes`);
+        assert(
+          samples.every(
+            ({ labelTop, specimenCenter, offset }) =>
+              Math.abs(labelTop - samples[0].labelTop) < 1 &&
+              Math.abs(specimenCenter - samples[0].specimenCenter) < 1 &&
+              Math.abs(offset) < 1,
+          ),
+          `${adapter}: ${id} size labels share a row and are centered over their specimens`,
+        );
+      }
     }
     assert.equal(
       await main
@@ -2575,12 +3013,12 @@ async function checkInlineExamples(page, base, adapter) {
     assert.deepEqual(ungrouped, [], `${adapter}: component examples belong to a group surface on ${route}`);
     if (route === 'core/' || route === 'layouts/') {
       const groupSpacing = await main.locator('section.showcase-group').evaluateAll((groups) =>
-        groups.every((group) => {
+        groups.every((group, index) => {
           const marker = group.querySelector(':scope > .showcase-group-divider[aria-hidden="true"]');
           const title = group.querySelector(':scope > .showcase-group-label');
           const specimen = group.querySelector('.showcase-component-title, .showcase-variant-title');
           return (
-            marker?.getBoundingClientRect().height > 0 &&
+            (index === 0 ? marker === null : marker?.getBoundingClientRect().height > 0) &&
             title &&
             specimen &&
             parseFloat(getComputedStyle(title).fontSize) > parseFloat(getComputedStyle(specimen).fontSize)
@@ -2594,16 +3032,24 @@ async function checkInlineExamples(page, base, adapter) {
       (variants, untitled) =>
         variants
           .filter((entry) => {
-            const title = entry.querySelector(':scope > .showcase-variant-title');
+            const legend = entry.querySelector(':scope > legend.showcase-variant-title');
+            const { borderTopStyle, borderTopWidth } = getComputedStyle(entry);
             return (
               !entry.matches('.cm-stack.showcase-variant') ||
-              (untitled.includes(entry.id) ? title !== null : !title?.textContent?.trim())
+              borderTopStyle !== 'solid' ||
+              parseFloat(borderTopWidth) === 0 ||
+              [...entry.querySelectorAll('.showcase-framed-tabs > .cm-tabs')].some(
+                (tabs) => parseFloat(getComputedStyle(tabs).borderTopWidth) !== 0,
+              ) ||
+              (untitled.includes(entry.id)
+                ? entry.localName !== 'div' || legend !== null
+                : entry.localName !== 'fieldset' || entry.firstElementChild !== legend || !legend?.textContent?.trim())
             );
           })
           .map(({ id }) => id),
       untitledIds,
     );
-    assert.deepEqual(wrapped, [], `${adapter}: inline variants use stacks and respect configured titles on ${route}`);
+    assert.deepEqual(wrapped, [], `${adapter}: inline variants use frames and respect configured titles on ${route}`);
 
     const wide =
       route === 'layouts/' ? layoutSlugs.filter((slug) => slug !== 'inline') : ['form-layout', 'page-header', 'tabs'];
@@ -2650,6 +3096,23 @@ async function checkInlineExamples(page, base, adapter) {
       const fluid = await containerGeometry('container-fluid');
       assert.equal(fluid.width, fluid.available, `${adapter}: Fluid Container fills the available width`);
       assert.equal(fluid.maximum, 'none', `${adapter}: Fluid Container removes its maximum width`);
+      await page.evaluate(() => document.fonts.ready);
+      const sizeCaptionOffsets = await main
+        .locator('[data-showcase-size-group="container-default"] .showcase-api-label')
+        .evaluateAll((labels) =>
+          labels.map((label) => {
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            const text = range.getBoundingClientRect();
+            const frame = label.closest('[role="group"]').querySelector('.cm-container').getBoundingClientRect();
+            return text.left + text.width / 2 - frame.left - frame.width / 2;
+          }),
+        );
+      assert.equal(sizeCaptionOffsets.length, 4, `${adapter}: Container shows the four labeled sizes`);
+      assert(
+        sizeCaptionOffsets.every((offset) => Math.abs(offset) < 1),
+        `${adapter}: Container size labels are centered over their specimens`,
+      );
 
       const buttonRows = async (id) => {
         const tops = await exampleDemo(page, id)
@@ -2695,6 +3158,22 @@ async function checkInlineExamples(page, base, adapter) {
       assert.equal(tops.length, 5);
       if (page.viewportSize().width < 400)
         assert(tops.at(-1) > tops[0], `${adapter}: Link examples wrap in the narrow preview`);
+
+      await page.evaluate(() => document.fonts.ready);
+      const headings = page.locator('#demo-link .showcase-variant > legend > h4');
+      assert.equal(await headings.count(), tops.length, `${adapter}: each Link example has a heading`);
+      const unfitHeadings = await headings.evaluateAll((items) =>
+        items
+          .filter((heading) => {
+            const range = document.createRange();
+            range.selectNodeContents(heading);
+            const text = range.getBoundingClientRect();
+            const frame = heading.closest('fieldset').getBoundingClientRect();
+            return range.getClientRects().length !== 1 || text.left < frame.left || text.right > frame.right;
+          })
+          .map((heading) => heading.textContent),
+      );
+      assert.deepEqual(unfitHeadings, [], `${adapter}: Link example headings fit on one line at default text size`);
     }
     for (const slug of slugs) {
       if (!prepared.has(slug) || slug === 'icon') continue; // Composed examples have dedicated checks.
@@ -2888,9 +3367,25 @@ async function checkConfirmDialogExamples(page, base, adapter) {
   await page.goto(url(base, 'components/confirm-dialog/'));
   await page.locator('#demo-confirm-dialog [data-showcase-example]').first().waitFor();
   assert.deepEqual(await exampleIds(), overviewIds, `${adapter}: dedicated groups keep every Confirm Dialog example`);
+  for (const [label, count] of [
+    ['Sizes', 3],
+    ['States', 2],
+    ['Customization', 2],
+  ]) {
+    const group = page.getByRole('group', { name: label, exact: true });
+    await checkExampleGroupFrame(group, `${adapter}: Confirm Dialog ${label}`);
+    assert.equal(await group.locator(':scope > legend > h3').count(), 1);
+    assert.equal(await group.locator('[data-showcase-example]').count(), count);
+  }
 }
 
 async function checkColors(page, adapter) {
+  for (const family of families.keys()) {
+    const title = family[0].toUpperCase() + family.slice(1);
+    const group = page.getByRole('group', { name: title, exact: true });
+    await checkExampleGroupFrame(group, `${adapter}: ${title} palette`);
+    assert.equal(await group.locator(':scope > legend > h3').getAttribute('id'), `palette-${family}`);
+  }
   const palette = await page.locator('[data-palette-token]').evaluateAll((swatches) =>
     swatches.map((swatch) => {
       const token = swatch.dataset.paletteToken;
@@ -3085,6 +3580,15 @@ async function checkAdapter([adapter, base]) {
             assert.equal(await page.getByRole('heading', { name: 'Component states', exact: true }).count(), 0);
             await page.getByRole('heading', { level: 2, name: 'Theme', exact: true }).waitFor();
           }
+          const breadcrumb = page.getByRole('navigation', { name: 'Catalog breadcrumb', exact: true });
+          assert.equal(await breadcrumb.count(), 1, `${adapter} ${name}: one breadcrumb trail`);
+          const title = await page.locator('.showcase-page-heading h1').textContent();
+          assert.deepEqual(await breadcrumb.locator('[aria-current="page"]').allTextContents(), [title]);
+          if (name === 'core' || name === 'core-alias' || name === 'layouts') {
+            const labels = breadcrumb.locator('.cm-breadcrumbs__item > :first-child');
+            assert.deepEqual(await labels.allTextContents(), ['Catalog', title]);
+            assert.equal(await breadcrumb.getByRole('link').count(), name === 'layouts' ? 1 : 0);
+          }
           await checkViewport(page, `${adapter} ${name} ${width} ${theme}`);
           if (name === 'colors' || name === 'icons')
             await checkShowcaseSidebar(page, `${adapter} ${name} ${width} ${theme}`);
@@ -3119,6 +3623,7 @@ async function checkAdapter([adapter, base]) {
         if ((width === 360 && theme === 'dark') || (width === 1440 && theme === 'light')) {
           await checkExampleInteractions(page, base, adapter);
           await checkInlineExamples(page, base, adapter);
+          await checkTypographyExamples(page, base, adapter);
         }
         if (width === 1440 && theme === 'light') {
           await checkInitialExampleLayout(page, base, adapter);
@@ -3140,6 +3645,7 @@ async function checkAdapter([adapter, base]) {
           await checkLayoutReload(page, base);
           await checkIconSearch(page, base);
           await checkThemePreference(page, base);
+          await checkEnlargedTextReflow(page, base, adapter);
         }
         assert.deepEqual(errors, [], `${adapter} ${width} ${theme}: network/runtime errors`);
       } finally {

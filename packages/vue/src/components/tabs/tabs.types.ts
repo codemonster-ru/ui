@@ -13,6 +13,7 @@ export interface CmTabsProps {
   modelValue?: string | null;
   defaultValue?: string | null;
   scrollControls?: boolean;
+  variant?: 'framed' | 'underline';
 }
 
 export type VfTabItem = CmTabItem;

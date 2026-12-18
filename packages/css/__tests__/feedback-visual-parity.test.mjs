@@ -9,7 +9,8 @@ test('preserves the reference Badge and Avatar geometry', async () => {
   const [badge, avatar] = await Promise.all([readComponent('badge'), readComponent('avatar')]);
 
   assert.match(badge, /min-block-size: 1\.375rem;/u);
-  assert.match(badge, /padding: 0\.0625rem 0\.25rem;/u);
+  assert.match(badge, /padding: 0\.0625rem var\(--cm-space-1\);/u);
+  assert.match(badge, /--cm-icon-size: var\(--cm-icon-size-sm\);/u);
   assert.match(badge, /border: var\(--cm-border-width\) solid var\(--cm-color-border-divider\);/u);
   assert.match(badge, /border-radius: var\(--cm-radius-control-tight\);/u);
   assert.match(badge, /font-size: var\(--cm-text-caption-font-size\);/u);
@@ -42,11 +43,11 @@ test('preserves the reference Alert surface and content geometry', async () => {
 test('preserves the reference progress indicator animation geometry', async () => {
   const [bar, spinner] = await Promise.all([readComponent('progress-bar'), readComponent('progress-spinner')]);
 
-  assert.match(bar, /--cm-progress-bar-height: 0\.5rem;/u);
+  assert.match(bar, /--cm-progress-bar-height: var\(--cm-space-2\);/u);
   assert.match(bar, /\.cm-progress-bar--striped \.cm-progress-bar__value/u);
   assert.match(bar, /animation: cm-progress-bar-indeterminate 2\.1s/u);
   assert.match(bar, /animation: cm-progress-bar-indeterminate-short 2\.1s/u);
-  assert.match(spinner, /--cm-progress-spinner-size: 2rem;/u);
+  assert.match(spinner, /--cm-progress-spinner-size: var\(--cm-space-8\);/u);
   assert.match(spinner, /stroke-dasharray: 88 200;/u);
   assert.match(spinner, /animation: cm-progress-spinner-dash 1\.4s ease-in-out infinite;/u);
 });

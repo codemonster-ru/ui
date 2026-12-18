@@ -13,17 +13,13 @@
   font-weight: var(--cm-font-weight-semibold);
 }
 
-.cm-table__body > tr + tr > :where(th, td),
-.cm-table__foot > tr > :where(th, td) {
-  border-block-start: var(--cm-border-width) solid var(--cm-color-border-divider);
-}
-
 .cm-table__foot {
   background: var(--cm-color-background-surface);
   color: var(--cm-color-text-secondary);
 }
 
-.cm-table--compact :where(th, td) {
+.cm-table--compact :where(th, td),
+.cm-table--compact .cm-table__caption {
   padding: var(--cm-field-padding-md);
 }
 

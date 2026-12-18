@@ -2,7 +2,7 @@
 
 The public catalog below reconciles the canonical manifests with the Vue and Layouts root
 exports. Vanilla uses each linked canonical contract and opts into the matching runtime
-controller where the contract specifies one. The inventory has 60 components, 178 canonical cases
+controller where the contract specifies one. The inventory has 59 components, 178 canonical cases
 and 72 scripted behavior scenarios. A dash means the contract has no dedicated scenario under
 `contracts/<component>/behavior`.
 
@@ -24,7 +24,7 @@ canonical fixtures. [Prior product coverage](../verification/product-quality.md#
 | [Avatar](../../contracts/avatar/contract.md) | `ui-vue` | 2 | — |
 | [Badge](../../contracts/badge/contract.md) | `ui-vue` | 4 | — |
 | [Breadcrumbs](../../contracts/breadcrumbs/contract.md) | `ui-vue` | 2 | — |
-| [Button](../../contracts/button/contract.md) | `ui-vue` | 11 | — |
+| [Button](../../contracts/button/contract.md) | `ui-vue` | 12 | — |
 | [Card](../../contracts/card/contract.md) | `ui-vue` | 5 | — |
 | [Checkbox](../../contracts/checkbox/contract.md) | `ui-vue` | 3 | 2 |
 | [ColumnChooser](../../contracts/column-chooser/manifest.json) | `ui-vue` | 1 | 3 |
@@ -47,7 +47,6 @@ canonical fixtures. [Prior product coverage](../verification/product-quality.md#
 | [GroupBox](../../contracts/group-box/contract.md) | `ui-vue` | 1 | 1 |
 | [HeaderArea](../../contracts/header-area/contract.md) | `ui-layouts` | 1 | — |
 | [Icon](../../contracts/icon/manifest.json) | `ui-vue` | 2 | — |
-| [IconButton](../../contracts/icon-button/contract.md) | `ui-vue` | 3 | — |
 | [Inline](../../contracts/inline/contract.md) | `ui-vue`, `ui-layouts` | 2 | — |
 | [Input](../../contracts/input/contract.md) | `ui-vue` | 7 | 4 |
 | [Link component](../../contracts/link/contract.md) | `ui-vue` | 2 | — |

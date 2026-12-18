@@ -1,3 +1,4 @@
+import { archive, fileText, folderOpen, house } from '@codemonster-ru/ui-icons';
 import { showcaseCaseVariants, showcaseVariantValue, tones } from './showcase-matrices.mts';
 import { layoutExamples, columns as warehouseColumns, rows as warehouseRows } from './showcase-layout-data.mts';
 
@@ -154,6 +155,28 @@ const component = (component: string, props?: DemoNode['props'], slots?: DemoNod
 const icon = (icon: string): DemoNode => component('icon', { icon });
 
 const supplemental: Record<string, Partial<ShowcaseCase>[]> = {
+  'nav-menu': [
+    {
+      id: 'nav-menu-icons',
+      props: {
+        variant: 'sidebar',
+        compact: false,
+        value: 'active',
+        items: [
+          { value: 'dashboard', label: 'Dashboard', href: '/dashboard', leadingIcon: house },
+          {
+            value: 'projects',
+            label: 'Projects',
+            leadingIcon: folderOpen,
+            children: [
+              { value: 'active', label: 'Active', href: '/projects/active', leadingIcon: fileText },
+              { value: 'archived', label: 'Archived', href: '/projects/archived', leadingIcon: archive },
+            ],
+          },
+        ],
+      },
+    },
+  ],
   avatar: [{ id: 'avatar-slot', props: { image: null, label: null }, slots: { default: icon('user') } }],
   'content-area': [{ id: 'content-area-unpadded', props: { as: 'section', padded: false } }],
   stack: [{ id: 'stack-article', props: { as: 'article' } }],
@@ -293,7 +316,14 @@ function adaptContracts(source: ShowcaseCase[]) {
           },
         };
       case 'menu-states':
-        return { ...fixture, slots: { itemOpen: '<strong>Open project</strong>' } };
+        return { ...fixture, slots: { itemOpen: 'Open project' } };
+      case 'menu-bar-groups': {
+        const [workspace, help] = fixture.props.items as [{ children: unknown[] }, unknown];
+        return {
+          ...fixture,
+          props: { ...fixture.props, items: [{ ...workspace, children: [...workspace.children, help] }] },
+        };
+      }
       case 'menu-bar-default':
       case 'menu-bar-icons':
       case 'menu-bar-compact-edge':
@@ -397,8 +427,9 @@ function adaptContracts(source: ShowcaseCase[]) {
               { value: 'rename', label: 'Rename', iconName: 'fileText' },
             ].map(({ value, label, iconName }, index) =>
               component(
-                'icon-button',
+                'button',
                 {
+                  iconOnly: true,
                   label,
                   title: label,
                   variant: 'ghost',
@@ -623,15 +654,53 @@ function adaptContracts(source: ShowcaseCase[]) {
             ),
           },
         };
-      case 'icon-button-disabled':
+      case 'button-icon-only':
+        return { ...fixture, slots: { default: icon('magnifyingGlass') } };
+      case 'table-scroll-region':
+      case 'data-table-scroll-region': {
+        const invoices = [
+          ['number', 'Invoice number', 'INV-0042', 'INV-0043'],
+          ['customer', 'Customer', 'Northwind Trading Company', 'Contoso Design Studio'],
+          ['project', 'Project', 'Warehouse inventory redesign', 'Annual reporting dashboard'],
+          ['owner', 'Account manager', 'Morgan Lee', 'Alex Rivera'],
+          ['issued', 'Date issued', 'Dec 1, 2026', 'Dec 3, 2026'],
+          ['due', 'Payment due date', 'Dec 31, 2026', 'Jan 2, 2027'],
+          ['method', 'Payment method', 'Bank transfer', 'Credit card'],
+          ['status', 'Payment status', 'Paid in full', 'Awaiting payment'],
+          ['total', 'Total invoiced', '$12,400.00', '$8,750.00'],
+        ] as const;
+        if (fixture.id === 'data-table-scroll-region') {
+          return {
+            ...fixture,
+            props: {
+              ...fixture.props,
+              columns: invoices.map(([key, header]) => ({ key, header, minWidth: '144px' })),
+              rows: [2, 3].map((index) => ({
+                id: invoices[0][index].toLowerCase(),
+                cells: Object.fromEntries(invoices.map((column) => [column[0], column[index]])),
+              })),
+            },
+          };
+        }
         return {
           ...fixture,
-          props: { ...fixture.props, label: 'Search', size: 'md', variant: 'ghost' },
-          slots: { default: icon('magnifyingGlass') },
+          slots: {
+            header: `<tr>${invoices.map(([, header]) => `<th scope="col">${header.replaceAll(' ', '&nbsp;')}</th>`).join('')}</tr>`,
+            default: [2, 3]
+              .map(
+                (index) =>
+                  `<tr>${invoices
+                    .map((column, position) =>
+                      position === 0
+                        ? `<th scope="row">${column[index].replaceAll(' ', '&nbsp;')}</th>`
+                        : `<td>${column[index].replaceAll(' ', '&nbsp;')}</td>`,
+                    )
+                    .join('')}</tr>`,
+              )
+              .join(''),
+          },
         };
-      case 'icon-button-default':
-      case 'icon-button-warn':
-        return { ...fixture, slots: { default: icon('magnifyingGlass') } };
+      }
       case 'data-table-pinned': {
         const details = [
           { key: 'owner', header: 'Owner', width: '176px', cells: { apollo: 'Ada', zephyr: 'Grace' } },
@@ -721,7 +790,7 @@ function stable(value: unknown): string {
 const caseLabels: Record<string, string> = {
   'column-chooser-default': 'Column visibility',
   'column-chooser-disabled': 'Disabled column chooser',
-  'theme-switch-default': '',
+  'theme-switch-default': 'Theme Switch',
   'accordion-default': 'Single open',
   'accordion-disabled': 'Disabled panel',
   'accordion-multiple-open': 'Multiple open',
@@ -843,9 +912,9 @@ const caseLabels: Record<string, string> = {
   'menu-bar-compact-edge': 'Constrained width',
   'menu-bar-groups': 'Groups',
   'menu-bar-icons': 'Icons',
-  'menu-bar-pills': 'Pills',
   'nav-menu-default': 'Sidebar',
   'nav-menu-compact': 'Compact',
+  'nav-menu-icons': 'With icons',
   'nav-menu-pills': 'Pills',
   'nav-menu-default--expandMode-single': 'Single branch',
   'nav-menu-default--variant-inline': 'Inline',
@@ -890,7 +959,8 @@ const caseLabels: Record<string, string> = {
   'table-default--column-dividers': 'Column dividers',
   'table-of-contents-default': 'Default',
   'table-of-contents-default--variant-pills': 'Pills',
-  'tabs-default': 'Default',
+  'tabs-default': 'Framed',
+  'tabs-underline': 'Underline',
   'tabs-disabled': 'Disabled tab',
   'tabs-overflow': 'Scrollable',
   'tabs-rich-content': 'Rich content',
@@ -986,7 +1056,7 @@ export function showcaseComponentCases(
     );
   }
   const added: ShowcaseCase[] = [];
-  const isButton = slug === 'button' || slug === 'icon-button';
+  const isButton = slug === 'button';
   for (const fixture of cases) {
     for (const { prop, value, label } of showcaseCaseVariants(slug, fixture.id.slice(slug.length + 1))) {
       if (
@@ -1085,6 +1155,10 @@ export function showcaseComponentCases(
   if (slug === 'tooltip') {
     examples.sort((a, b) => Number(a.id === 'tooltip-custom-trigger') - Number(b.id === 'tooltip-custom-trigger'));
   }
+  if (slug === 'tabs') {
+    const rank = ({ id }: ShowcaseExample) => (id === 'tabs-default' ? 0 : id === 'tabs-underline' ? 1 : 2);
+    examples.sort((a, b) => rank(a) - rank(b));
+  }
   if (slug === 'menu-bar') {
     examples.sort((a, b) => Number(a.id === 'menu-bar-compact-edge') - Number(b.id === 'menu-bar-compact-edge'));
   }
@@ -1149,7 +1223,48 @@ export function showcaseComponentCases(
       sizes.indexOf(a.size) - sizes.indexOf(b.size) ||
       Number(a.state === 'disabled') - Number(b.state === 'disabled'),
   );
-  return [...styles.map(({ example }) => example), ...examples.filter((example) => !example.buttonStyle)];
+  const iconOnly = examples.find(({ id }) => id === 'button-icon-only');
+  const iconStyles: ShowcaseExample[] = [];
+  if (iconOnly) {
+    const defaultVariant = 'ghost';
+    const defaultSize = 'md';
+    const iconExample = (
+      id: string,
+      axis: 'variant' | 'size' | 'state',
+      size: string,
+      variant: string,
+      disabled = false,
+    ): ShowcaseExample => ({
+      ...iconOnly,
+      id,
+      props: {
+        ...iconOnly.props,
+        size,
+        variant,
+        disabled,
+        label: variant === 'warn' ? 'Flag item for review' : iconOnly.props.label,
+      },
+      buttonStyle: { axis, size, variant, state: disabled ? 'disabled' : 'default' },
+    });
+    for (const variant of variants) {
+      if (typeof variant === 'string' && variant !== defaultVariant) {
+        const id = variant === 'warn' ? 'icon-button-warn' : `icon-button-default--variant-${variant}`;
+        iconStyles.push(iconExample(id, 'variant', defaultSize, variant));
+      }
+    }
+    for (const size of sizes) {
+      if (typeof size === 'string') {
+        const id = size === defaultSize ? 'icon-button-default' : `icon-button-default--size-${size}`;
+        iconStyles.push(iconExample(id, 'size', size, defaultVariant));
+      }
+    }
+    iconStyles.push(iconExample('icon-button-disabled', 'state', defaultSize, defaultVariant, true));
+  }
+  return [
+    ...styles.map(({ example }) => example),
+    ...examples.filter((example) => !example.buttonStyle && example !== iconOnly),
+    ...iconStyles,
+  ];
 }
 
 export function showcasePanelExamples(slug: string, examplesFor: (slug: string) => ShowcaseExample[]) {

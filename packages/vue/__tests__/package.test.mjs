@@ -31,7 +31,6 @@ test('publishes the Vue component adapter entries', async () => {
     'CmGrid',
     'CmGroupBox',
     'CmIcon',
-    'CmIconButton',
     'CmInline',
     'CmInput',
     'CmLink',
@@ -85,7 +84,7 @@ test('publishes the Vue component adapter entries', async () => {
   assert.equal(entry.CmCard.__name, 'CmCard');
   assert.equal(entry.CmField.__name, 'CmField');
   assert.equal(entry.CmFieldset.__name, 'CmFieldset');
-  assert.equal(entry.CmIconButton.__name, 'CmIconButton');
+  assert.equal('CmIconButton' in entry, false);
   assert.equal(entry.CmInput.__name, 'CmInput');
   assert.equal(entry.CmProgressBar.__name, 'CmProgressBar');
   assert.equal(entry.CmProgressSpinner.__name, 'CmProgressSpinner');
@@ -113,7 +112,6 @@ test('publishes the opt-in historical icon and Vue components', async () => {
     'VfDrawer',
     'VfDropdown',
     'VfFieldset',
-    'VfIconButton',
     'VfInput',
     'VfMenu',
     'VfMenuBar',
@@ -154,11 +152,6 @@ test('publishes the opt-in historical icon and Vue components', async () => {
   );
   assert.match(navMenu, /cm-nav-menu--sidebar-compact/u);
   assert.match(navMenu, /aria-current="page"[^>]*>[\s\S]*<svg[^>]*cm-nav-menu__leading-icon/u);
-  const button = await renderToString(
-    h(entry.VfIconButton, { icon: 'gear', variant: 'warn', 'aria-label': 'Settings' }),
-  );
-  assert.match(button, /<button[^>]*class="[^"]*cm-icon-button--warn/u);
-  assert.match(button, /aria-label="Settings"[\s\S]*<svg/u);
   const select = await renderToString(
     h(entry.VfSelect, {
       'aria-label': 'Frequency',
@@ -192,8 +185,8 @@ test('publishes the opt-in historical icon and Vue components', async () => {
   assert.match(contents, /href="\/appendix">Appendix/u);
 });
 
-test('omits the removed Tag and Panel historical component entries', async () => {
-  for (const slug of ['tag', 'panel']) {
+test('omits the removed Tag, Panel and IconButton historical component entries', async () => {
+  for (const slug of ['tag', 'panel', 'icon-button']) {
     await assert.rejects(import(`@codemonster-ru/ui-vue/historical/${slug}`), { code: 'ERR_MODULE_NOT_FOUND' });
   }
 });

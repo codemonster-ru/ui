@@ -45,17 +45,17 @@ describe('CmTabs under a running CmRuntime', () => {
     const runtime = startRuntime();
 
     const tabs = wrapper.findAll('[role="tab"]');
-    await tabs[1]!.trigger('click');
+    await tabs[1].trigger('click');
 
     // Vue owns this state declaratively; the controller writes the same attributes imperatively.
     // If both act, the emitted value and the rendered attributes can disagree.
     expect(wrapper.emitted('valueChange')).toEqual([['members']]);
-    expect(tabs[1]!.attributes('aria-selected')).toBe('true');
-    expect(tabs[0]!.attributes('aria-selected')).toBe('false');
+    expect(tabs[1].attributes('aria-selected')).toBe('true');
+    expect(tabs[0].attributes('aria-selected')).toBe('false');
 
     const panels = wrapper.findAll('[role="tabpanel"]');
-    expect(panels[1]!.attributes('hidden')).toBeUndefined();
-    expect(panels[0]!.attributes('hidden')).toBeDefined();
+    expect(panels[1].attributes('hidden')).toBeUndefined();
+    expect(panels[0].attributes('hidden')).toBeDefined();
 
     runtime.stop();
     wrapper.unmount();
@@ -72,15 +72,15 @@ describe('CmTabs under a running CmRuntime', () => {
     const runtime = startRuntime();
 
     const tabs = wrapper.findAll('[role="tab"]');
-    await tabs[1]!.trigger('click');
+    await tabs[1].trigger('click');
 
     expect(wrapper.emitted('valueChange')).toEqual([['members']]);
-    expect(tabs[0]!.attributes('aria-selected')).toBe('true');
-    expect(tabs[1]!.attributes('aria-selected')).toBe('false');
+    expect(tabs[0].attributes('aria-selected')).toBe('true');
+    expect(tabs[1].attributes('aria-selected')).toBe('false');
 
     const panels = wrapper.findAll('[role="tabpanel"]');
-    expect(panels[0]!.attributes('hidden')).toBeUndefined();
-    expect(panels[1]!.attributes('hidden')).toBeDefined();
+    expect(panels[0].attributes('hidden')).toBeUndefined();
+    expect(panels[1].attributes('hidden')).toBeDefined();
 
     runtime.stop();
     wrapper.unmount();

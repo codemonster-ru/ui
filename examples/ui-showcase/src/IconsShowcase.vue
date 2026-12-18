@@ -100,7 +100,7 @@ async function copyIconName(name: IconName) {
               :colspan="variants.length"
               class="catalog-family"
             >
-              {{ familyLabel }}
+              <span class="cm-flex cm-justify-center">{{ familyLabel }}</span>
             </th>
           </tr>
           <tr>
@@ -113,7 +113,7 @@ async function copyIconName(name: IconName) {
                 class="catalog-variant"
                 scope="col"
               >
-                {{ variant }}
+                <span class="cm-flex cm-justify-center">{{ variant }}</span>
               </th>
             </template>
           </tr>
@@ -137,14 +137,16 @@ async function copyIconName(name: IconName) {
               :key="variant"
               :headers="`icon-row-${name} ${id}-${family} ${id}-${family}-${variant}`"
             >
-              <CmIcon
-                v-if="icons[name][`${family}/${variant}`]"
-                :icon="icons[name]"
-                :family="family"
-                :variant="variant"
-                :size="24"
-              />
-              <span v-else title="Unavailable">—</span>
+              <span class="cm-flex cm-justify-center">
+                <CmIcon
+                  v-if="icons[name][`${family}/${variant}`]"
+                  :icon="icons[name]"
+                  :family="family"
+                  :variant="variant"
+                  :size="24"
+                />
+                <span v-else title="Unavailable">—</span>
+              </span>
             </td>
           </template>
         </tr>

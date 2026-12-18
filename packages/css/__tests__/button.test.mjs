@@ -32,7 +32,7 @@ test('styles every Button variant and size from shared tokens', () => {
 
 test('styles canonical Button state and content hooks', () => {
   assert.match(base, /:is\(\.cm-button, \.cm-icon-button, \.cm-dropdown__trigger, \.cm-popover__trigger\):disabled/u);
-  assert.match(base, /\.cm-button\[aria-disabled='true'\]/u);
+  assert.match(base, /:is\(\.cm-button, \.cm-icon-button\)\[aria-disabled='true'\]/u);
   assert.match(css, /\.cm-button__leading/);
   assert.match(css, /\.cm-button__trailing/);
   assert.match(css, /\.cm-button__spinner/);
@@ -41,7 +41,7 @@ test('styles canonical Button state and content hooks', () => {
   assert.match(css, /stroke: color-mix\(in srgb, currentcolor 30%, transparent\);/);
   assert.match(css, /\.cm-button__spinner-value[\s\S]*stroke-linecap: round;/);
   assert.match(css, /stroke-dasharray: 88 200;/);
-  assert.match(css, /animation: cm-button-spinner-rotate var\(--cm-button-spinner-duration\)/);
+  assert.match(css, /animation: cm-button-spinner-rotate var\(--cm-button-spinner-duration, 1\.4s\)/);
   assert.match(css, /@keyframes cm-button-spinner-rotate/);
   assert.match(css, /@keyframes cm-button-spinner-dash/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);

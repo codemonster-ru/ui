@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { h } from 'vue';
 import { describe, expect, it } from 'vitest';
 
+import type { CmFieldDefaultSlotProps } from './field.types';
 import CmField from './CmField.vue';
 
 describe('CmField', () => {
@@ -27,7 +28,7 @@ describe('CmField', () => {
         required: true,
       },
       slots: {
-        default: ({ controlId, describedBy, invalid, required }) =>
+        default: ({ controlId, describedBy, invalid, required }: CmFieldDefaultSlotProps) =>
           h('input', {
             id: controlId,
             'aria-describedby': describedBy,

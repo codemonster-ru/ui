@@ -1,4 +1,4 @@
-import { chevronRight } from '@codemonster-ru/ui-icons/controls';
+import { chevronDown, chevronRight } from '@codemonster-ru/ui-icons/controls';
 import { CmAppShell } from '@codemonster-ru/ui-layouts';
 import {
   CmBadge,
@@ -29,17 +29,25 @@ import {
   showcaseBreadcrumbs,
 } from './showcase-navigation.mts';
 
+function renderDisclosureToggle(label: string) {
+  return h('summary', { class: 'showcase-disclosure-toggle cm-button cm-button--ghost cm-button--sm' }, [
+    h(CmIcon, { class: 'showcase-disclosure-open-icon', icon: chevronDown, 'aria-hidden': true }),
+    h(CmIcon, { class: 'showcase-disclosure-closed-icon', icon: chevronRight, 'aria-hidden': true }),
+    label,
+  ]);
+}
+
 export const showcaseGroupTitleClass = 'showcase-group-label cm-text-3xl cm-font-semibold cm-leading-tight';
 
-export const ShowcaseGroup: FunctionalComponent<{ id: string; title: string; grid?: boolean }> = (
-  { id, title, grid },
+export const ShowcaseGroup: FunctionalComponent<{ id: string; title: string; grid?: boolean; divider?: boolean }> = (
+  { id, title, grid, divider = true },
   { slots },
 ) =>
   h(
     CmStack,
     { element: 'section', id, class: 'showcase-group', 'aria-labelledby': `group-${id}`, tabindex: -1 },
     () => [
-      h(CmDivider, { class: 'showcase-group-divider', 'aria-hidden': true }),
+      divider ? h(CmDivider, { class: 'showcase-group-divider', 'aria-hidden': true }) : null,
       h('h2', { id: `group-${id}`, class: showcaseGroupTitleClass }, title),
       grid
         ? h(CmGrid, { class: 'showcase-component-list' }, () => slots.default?.())
@@ -52,7 +60,6 @@ export const ShowcaseShell = defineComponent({
     adapter: { type: String as PropType<'Vue' | 'Vanilla'>, required: true },
     current: { type: String, required: true },
     label: { type: String, required: true },
-    description: String,
     path: { type: String, required: true },
     base: { type: String, required: true },
     sections: Array as PropType<readonly CmTableOfContentsItem[]>,
@@ -91,7 +98,6 @@ export const ShowcaseShell = defineComponent({
           asideLabel: 'Page outline',
           contentAppearance: 'plain',
           contentPadded: false,
-          asideAppearance: 'plain',
         },
         {
           header: () =>
@@ -120,13 +126,13 @@ export const ShowcaseShell = defineComponent({
             ]),
           sidebar: () =>
             h('details', { class: 'showcase-navigation-disclosure', open: true }, [
-              h('summary', { class: 'showcase-disclosure-toggle' }, 'Browse catalog'),
+              renderDisclosureToggle('Browse catalog'),
               renderShowcaseNavigation(props.path, props.base, props.adapter === 'Vanilla'),
             ]),
           aside: () =>
             h('details', { class: 'showcase-sections-disclosure', open: true }, [
-              h('summary', { class: 'showcase-disclosure-toggle' }, 'On this page'),
-              h('p', { class: 'showcase-aside-label cm-text-sm cm-font-semibold cm-text-primary' }, 'On this page'),
+              renderDisclosureToggle('On this page'),
+              h('p', { class: 'showcase-aside-label cm-text-sm cm-text-muted' }, 'On this page'),
               renderShowcaseSectionNavigation(props.current, props.base ? props.path : '', props.sections),
             ]),
           default: () =>
@@ -143,24 +149,26 @@ export const ShowcaseShell = defineComponent({
               },
               () =>
                 h('div', { class: 'showcase-catalog cm-flex cm-flex-col cm-gap-6' }, [
-                  h(
-                    CmPageHeader,
-                    {
-                      class: 'showcase-page-heading',
-                      title: props.label,
-                      description: props.description,
-                    },
-                    breadcrumbs.value.length
-                      ? {
-                          breadcrumbs: () =>
-                            h(
-                              CmBreadcrumbs,
-                              { items: breadcrumbs.value, ariaLabel: 'Catalog breadcrumb' },
-                              { separator: () => h(CmIcon, { icon: chevronRight }) },
-                            ),
-                        }
-                      : undefined,
-                  ),
+                  h(CmStack, { class: 'cm-gap-4' }, () => [
+                    h(
+                      CmPageHeader,
+                      {
+                        class: 'showcase-page-heading',
+                        title: props.label,
+                      },
+                      breadcrumbs.value.length
+                        ? {
+                            breadcrumbs: () =>
+                              h(
+                                CmBreadcrumbs,
+                                { items: breadcrumbs.value, ariaLabel: 'Catalog breadcrumb' },
+                                { separator: () => h(CmIcon, { icon: chevronRight }) },
+                              ),
+                          }
+                        : undefined,
+                    ),
+                    h(CmDivider, { class: 'showcase-page-divider', 'aria-hidden': true }),
+                  ]),
                   slots.default?.(),
                 ]),
             ),

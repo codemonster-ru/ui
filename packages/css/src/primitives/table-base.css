@@ -37,3 +37,11 @@
   font-weight: var(--cm-font-weight-semibold);
   text-align: start;
 }
+
+:is(.cm-table__body, .cm-data-table__body, .cm-table__foot, .cm-data-table__table > tfoot) > tr > :where(th, td) {
+  border-block-start: var(--cm-border-width) solid var(--cm-color-border-divider);
+}
+
+:is(.cm-table__body, .cm-data-table__body) > tr:nth-child(1 of :not([hidden])) > :where(th, td) {
+  border-block-start-color: transparent;
+}

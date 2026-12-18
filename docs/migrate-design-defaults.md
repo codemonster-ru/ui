@@ -58,6 +58,21 @@ that accept CSS values, use a public type such as `CmSizingTokens['controlHeight
 `CmControlTokens['focusRingWidth']`. Use `CmTypographyTokens`, `CmRadiusTokens`, `CmShadowTokens`, or
 `CmThemeTokens` for the corresponding maps. [TypeScript overrides](./tokens/getting-started.md#typescript-consumption)
 
+## Update changed component APIs and defaults
+
+The following changes are part of the proposed 3.0.0 package set. Review application code and copied
+HTML before upgrading.
+
+- Replace `CmIconButton` with `CmButton` using `iconOnly` and a non-blank accessible `label`.
+  The historical `VfIconButton` export and component subpath are also removed. In Vanilla, use the
+  shared Button icon-only markup. [Button contract](../contracts/button/contract.md#icon-only-mode)
+- Remove `variant="pills"` from MenuBar and the `cm-menu-bar--pills` class from Vanilla markup.
+  MenuBar uses the shared default appearance. Other navigation components retain their own variants.
+- Tabs now defaults to the framed appearance. Set `variant="underline"` in Vue or add
+  `cm-tabs--underline` to the Vanilla root to retain the underline appearance.
+- AppShell uses an expanded sidebar and aside width of 18 rem, constrained by the available
+  width. Review custom shell dimensions and scroll regions. The collapsed sidebar size is unchanged.
+
 ## Keep your accent colors
 
 The gray `--cm-palette-primary-*` defaults feed the link, focus, and selection roles. Applications can

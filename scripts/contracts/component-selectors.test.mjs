@@ -14,7 +14,7 @@ const cardCss = readFileSync(resolve(repositoryRoot, 'packages/css/src/component
 
 function componentClasses(slug) {
   const classes = new Set();
-  const casesDirectory = resolve(repositoryRoot, `contracts/${slug}/cases`);
+  const casesDirectory = resolve(repositoryRoot, `contracts/${slug === 'icon-button' ? 'button' : slug}/cases`);
 
   for (const fileName of readdirSync(casesDirectory).filter((name) => name.endsWith('.html'))) {
     const html = readFileSync(resolve(casesDirectory, fileName), 'utf8');
@@ -94,12 +94,15 @@ test('preserves Button focus and disabled accessibility hooks', () => {
     buttonBaseCss,
     /:is\(\.cm-button, \.cm-icon-button, \.cm-dropdown__trigger, \.cm-popover__trigger\):disabled/u,
   );
-  assert.match(buttonBaseCss, /\.cm-button\[aria-disabled='true'\]/);
+  assert.match(buttonBaseCss, /:is\(\.cm-button, \.cm-icon-button\)\[aria-disabled='true'\]/);
   assert.match(
     buttonCss,
     /@media \(forced-colors: active\)[\s\S]*\.cm-button:focus-visible\s*{[^}]*outline-color: CanvasText;/,
   );
-  assert.match(buttonBaseCss, /\.cm-button\[aria-disabled='true'\] \{[^}]*border-color: GrayText;/u);
+  assert.match(
+    buttonBaseCss,
+    /:is\(\.cm-button, \.cm-icon-button\)\[aria-disabled='true'\] \{[^}]*border-color: GrayText;/u,
+  );
   assert.doesNotMatch(buttonCss, /pointer-events:\s*none/);
   assert.doesNotMatch(buttonCss, /cm-button--(?:disabled|loading)|data-cm-state/);
 });
@@ -290,6 +293,7 @@ for (const [slug, approved] of [
       'cm-date-picker__grid--period',
       'cm-date-picker__header',
       'cm-date-picker__month',
+      'cm-date-picker__period',
       'cm-date-picker__navigation',
       'cm-date-picker__navigation-icon',
       'cm-date-picker__weekdays',
@@ -353,7 +357,18 @@ for (const [slug, approved] of [
       'cm-breadcrumbs__separator',
     ],
   ],
-  ['tabs', ['cm-tabs', 'cm-tabs__list', 'cm-tabs__tab', 'cm-tabs__panel', 'cm-tabs__scroll', 'cm-tabs__indicator']],
+  [
+    'tabs',
+    [
+      'cm-tabs',
+      'cm-tabs--underline',
+      'cm-tabs__list',
+      'cm-tabs__tab',
+      'cm-tabs__panel',
+      'cm-tabs__scroll',
+      'cm-tabs__indicator',
+    ],
+  ],
   [
     'menu',
     [

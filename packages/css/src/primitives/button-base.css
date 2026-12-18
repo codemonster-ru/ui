@@ -79,14 +79,14 @@
 }
 
 :is(.cm-button, .cm-icon-button, .cm-dropdown__trigger, .cm-popover__trigger):disabled,
-.cm-button[aria-disabled='true'] {
+:is(.cm-button, .cm-icon-button)[aria-disabled='true'] {
   border-color: var(--cm-color-border-disabled);
   background: var(--cm-color-background-surface-disabled);
   cursor: not-allowed;
 }
 
 :is(.cm-button, .cm-dropdown__trigger, .cm-popover__trigger):disabled,
-.cm-button[aria-disabled='true'] {
+:is(.cm-button, .cm-icon-button)[aria-disabled='true'] {
   color: var(--cm-color-text-disabled);
 }
 
@@ -100,7 +100,7 @@
   }
 
   :is(.cm-button, .cm-icon-button, .cm-dropdown__trigger):disabled,
-  .cm-button[aria-disabled='true'] {
+  :is(.cm-button, .cm-icon-button)[aria-disabled='true'] {
     border-color: GrayText;
   }
 }

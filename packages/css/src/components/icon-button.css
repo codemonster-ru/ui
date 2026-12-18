@@ -90,23 +90,23 @@
   color: var(--cm-color-icon-inverse);
 }
 
-.cm-icon-button:disabled {
+.cm-icon-button:is(:disabled, [aria-disabled='true']) {
   color: var(--cm-color-icon-disabled);
 }
 
-.cm-icon-button--primary:hover:not(:disabled) {
+.cm-icon-button--primary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--cm-color-interactive-primary-hover-background);
 }
 
-.cm-icon-button--primary:active:not(:disabled) {
+.cm-icon-button--primary:active:not(:disabled, [aria-disabled='true']) {
   background: var(--cm-color-interactive-primary-active-background);
 }
 
-.cm-icon-button--danger:hover:not(:disabled) {
+.cm-icon-button--danger:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--cm-color-status-danger-hover-background);
 }
 
-.cm-icon-button--danger:active:not(:disabled) {
+.cm-icon-button--danger:active:not(:disabled, [aria-disabled='true']) {
   background: var(--cm-color-status-danger-active-background);
 }
 
@@ -116,7 +116,7 @@
     .cm-icon-button--warn,
     .cm-icon-button--help,
     .cm-icon-button--contrast
-  ):hover:not(:disabled) {
+  ):hover:not(:disabled, [aria-disabled='true']) {
   background: var(--cm-icon-button-hover-background);
 }
 
@@ -126,7 +126,7 @@
     .cm-icon-button--warn,
     .cm-icon-button--help,
     .cm-icon-button--contrast
-  ):active:not(:disabled) {
+  ):active:not(:disabled, [aria-disabled='true']) {
   background: var(--cm-icon-button-active-background);
 }
 

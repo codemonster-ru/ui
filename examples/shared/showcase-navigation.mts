@@ -32,8 +32,9 @@ const pageSections: Record<string, readonly CmTableOfContentsItem[]> = {
 };
 
 export function showcaseBreadcrumbs(path: string, base: string): CmBreadcrumbItem[] {
-  const { kind, path: active } = resolveShowcaseRoute(path.replace(/^\./, ''));
-  if (kind === 'core' || kind === 'layouts') return [];
+  const { kind, label, path: active } = resolveShowcaseRoute(path.replace(/^\./, ''));
+  if (kind === 'core') return [{ label: 'Catalog' }, { label }];
+  if (kind === 'layouts') return [{ label: 'Catalog', href: `${base}/core/` }, { label }];
 
   for (const { id, title, items } of showcaseCatalogGroups) {
     const current = items.find(({ href }) => href === active);
@@ -107,7 +108,6 @@ export function renderShowcaseSectionNavigation(
   return h(CmTableOfContents, {
     class: 'showcase-sections',
     ariaLabel: 'On this page',
-    variant: 'pills',
     items: (sections ?? pageSections[current] ?? []).map((section) => ({
       ...section,
       href: `${fragmentBase}#${encodeURIComponent(section.id)}`,

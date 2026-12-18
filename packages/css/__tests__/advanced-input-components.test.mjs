@@ -40,8 +40,8 @@ test('preserves the fd793696 CommandPalette geometry through CodeMonster tokens'
   assert.match(css, /background: var\(--cm-color-background-backdrop\)/u);
   assert.match(css, /grid-template-columns: minmax\(0, 1fr\) auto/u);
   assert.match(css, /\.cm-command-palette__title[\s\S]*clip-path: inset\(50%\)/u);
-  assert.match(css, /\.cm-command-palette__option[\s\S]*padding: var\(--cm-field-padding-md\)/u);
-  assert.match(css, /\.cm-command-palette__option[\s\S]*min-block-size: var\(--cm-control-height-md\)/u);
+  assert.match(css, /\.cm-command-palette__option\s*\{[^}]*padding: var\(--cm-field-padding-sm\)/u);
+  assert.match(css, /\.cm-command-palette__option\s*\{[^}]*min-block-size: var\(--cm-control-height-sm\)/u);
   assert.match(css, /\.cm-command-palette__footer[\s\S]*min-block-size: var\(--cm-space-16\)/u);
   assert.match(css, /\.cm-command-palette__footer::before/u);
 });

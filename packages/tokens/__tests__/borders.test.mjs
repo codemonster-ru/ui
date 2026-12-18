@@ -16,7 +16,7 @@ test('owns immutable border and radius foundations', () => {
   assert.equal(Object.isFrozen(cmRadiusTokens), true);
   assert.deepEqual(cmBorderTokens, { borderWidth: '1px', borderWidthThick: '2px' });
   assert.deepEqual(cmRadiusTokens, {
-    radius: '0.6875rem',
+    radius: '0.625rem',
     radiusControl: 'calc(var(--cm-radius) - 0.125rem)',
     radiusControlTight: 'calc(var(--cm-radius) - 0.25rem)',
     radiusSurface: 'var(--cm-radius)',
@@ -31,7 +31,7 @@ test('owns reusable surface and overlay shadows', () => {
   assert.deepEqual(cmShadowTokens, {
     shadowNone: 'none',
     shadowSurface: 'none',
-    shadowOverlay: '0 10px 28px rgb(28 28 28 / 16%), 0 2px 6px rgb(28 28 28 / 7%)',
+    shadowOverlay: '0 6px 18px rgb(0 0 0 / 16%), 0 2px 4px rgb(0 0 0 / 8%)',
   });
 
   for (const value of Object.values(cmShadowTokens)) assert.doesNotMatch(value, /--vf-/);

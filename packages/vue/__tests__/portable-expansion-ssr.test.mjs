@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { renderToString } from '@vue/server-renderer';
 import { createSSRApp, createStaticVNode, h } from 'vue';
 import { compareSignificantDom } from '../../../scripts/contracts/significant-dom.mjs';
-import { CmFieldset, CmIconButton, CmProgressBar, CmProgressSpinner } from '../dist/index.js';
+import { CmButton, CmFieldset, CmProgressBar, CmProgressSpinner } from '../dist/index.js';
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const components = {
   fieldset: CmFieldset,
-  'icon-button': CmIconButton,
+  button: CmButton,
   'progress-bar': CmProgressBar,
   'progress-spinner': CmProgressSpinner,
 };
@@ -40,7 +40,7 @@ function slotsFor(slug, definition) {
       name,
       () => {
         if (slug === 'fieldset') return fieldsetSlotContent(content);
-        if (slug === 'icon-button') return createStaticVNode(content, 1);
+        if (slug === 'button' && definition.props.iconOnly) return createStaticVNode(content, 1);
         return content;
       },
     ]),
@@ -52,6 +52,7 @@ for (const [slug, component] of Object.entries(components)) {
   const caseFiles = (await readdir(casesDirectory)).filter((file) => file.endsWith('.case.json')).sort();
 
   for (const caseFile of caseFiles) {
+    if (slug === 'button' && caseFile !== 'icon-only.case.json') continue;
     test(`matches canonical ${slug} DOM for ${caseFile}`, async () => {
       const basename = caseFile.slice(0, -'.case.json'.length);
       const definition = JSON.parse(await readFile(resolve(casesDirectory, caseFile), 'utf8'));

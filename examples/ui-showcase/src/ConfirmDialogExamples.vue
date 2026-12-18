@@ -2,6 +2,7 @@
 import { computed, nextTick, reactive, ref } from 'vue';
 import { CmButton, CmConfirmDialog, CmInline, CmStack } from '@codemonster-ru/ui-vue';
 import { confirmDialogExampleGroups } from '../../shared/showcase-cases.mts';
+import { ShowcaseExampleGroup } from '../../shared/ShowcaseExampleGroup.mts';
 import { ShowcaseLauncherLabel } from '../../shared/showcase-render.mts';
 
 type DialogProps = InstanceType<typeof CmConfirmDialog>['$props'];
@@ -82,17 +83,14 @@ async function finishLoading(id: string, event: MouseEvent) {
         {{ heading === 'h2' ? 'Examples' : 'Confirm Dialog' }}
       </component>
     </header>
-    <template v-for="(group, index) in groups" :key="group.id">
-      <h3
-        v-if="group.label"
-        :id="group.id"
-        tabindex="-1"
-        class="showcase-variant-title cm-text-lg cm-font-semibold cm-leading-tight"
-        :class="{ 'cm-mt-4': index > 0 }"
-      >
-        {{ group.label }}
-      </h3>
-      <CmInline class="showcase-modal-launchers">
+    <ShowcaseExampleGroup
+      v-for="group in groups"
+      :key="group.id"
+      :title="group.label"
+      :heading-id="group.id"
+      focus-heading
+    >
+      <div class="showcase-modal-launchers cm-flex cm-flex-wrap cm-items-center cm-justify-center cm-gap-4">
         <div
           v-for="sample in group.samples"
           :id="`preview-confirm-dialog-${sample.id}`"
@@ -137,8 +135,8 @@ async function finishLoading(id: string, event: MouseEvent) {
             </template>
           </CmConfirmDialog>
         </div>
-      </CmInline>
-    </template>
+      </div>
+    </ShowcaseExampleGroup>
     <CmInline role="status" data-confirm-result>
       <span data-confirm-message>{{ lastResult }}</span>
     </CmInline>

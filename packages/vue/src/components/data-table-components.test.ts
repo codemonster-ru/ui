@@ -409,7 +409,7 @@ describe('Vue data table components', () => {
         pageSize: 1,
         selectable: true,
         selectedRowIds: ['zephyr'],
-        rowSelectable: (row) => row.id !== 'zephyr',
+        rowSelectable: (row: CmDataTableRow) => row.id !== 'zephyr',
       },
     });
     const selectAll = wrapper.get<HTMLInputElement>('[data-cm-data-table-select-all]');

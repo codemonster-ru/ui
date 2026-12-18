@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { gear } from '@codemonster-ru/ui-icons';
 import { computed, useId } from 'vue';
-import CmIconButton from '../icon-button/CmIconButton.vue';
+import CmButton from '../button/CmButton.vue';
 import CmIcon from '../icon/CmIcon.vue';
 import CmColumnChooser from './CmColumnChooser.vue';
 import type { CmColumnChooserTriggerScope, VfDataTableColumnChooserProps } from './column-chooser.types';
@@ -33,9 +33,9 @@ const visibleColumns = computed(() => props.modelValue ?? props.columns.map(({ k
   >
     <template #trigger="scope">
       <slot name="trigger" v-bind="scope">
-        <CmIconButton :label="props.triggerLabel" :title="props.triggerLabel" size="sm" variant="ghost">
+        <CmButton icon-only :label="props.triggerLabel" :title="props.triggerLabel" size="sm" variant="ghost">
           <CmIcon :icon="gear" />
-        </CmIconButton>
+        </CmButton>
       </slot>
     </template>
   </CmColumnChooser>

@@ -1,4 +1,5 @@
 @import '../primitives/button-base.css';
+@import './icon-button.css';
 
 .cm-button {
   --cm-button-spinner-duration: 1.4s;
@@ -163,7 +164,7 @@
 .cm-button__spinner-svg {
   inline-size: 100%;
   block-size: 100%;
-  animation: cm-button-spinner-rotate var(--cm-button-spinner-duration) linear infinite;
+  animation: cm-button-spinner-rotate var(--cm-button-spinner-duration, 1.4s) linear infinite;
 }
 
 .cm-button__spinner-track {
@@ -176,7 +177,7 @@
   stroke-dasharray: 88 200;
   stroke-dashoffset: 0;
   transform-origin: center;
-  animation: cm-button-spinner-dash var(--cm-button-spinner-duration) ease-in-out infinite;
+  animation: cm-button-spinner-dash var(--cm-button-spinner-duration, 1.4s) ease-in-out infinite;
 }
 
 @keyframes cm-button-spinner-rotate {

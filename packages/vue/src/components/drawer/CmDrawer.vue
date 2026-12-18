@@ -98,9 +98,9 @@ useCmHydrated();
 
 <template>
   <dialog
-    ref="dialog"
     v-bind="rootAttrs()"
     :id="`${props.id}-drawer`"
+    ref="dialog"
     :class="classes"
     :open="localOpen || undefined"
     :aria-label="ariaLabel"

@@ -7,6 +7,7 @@ import {
 import { showcaseRecipeBody, showcaseRecipes } from '../../examples/shared/showcase-recipes.mts';
 import { coreShowcaseGroups } from '../../examples/shared/showcase-navigation.mts';
 import { ShowcaseGroup, ShowcaseShell } from '../../examples/shared/showcase-shell.mts';
+import { ShowcaseExampleGroup } from '../../examples/shared/ShowcaseExampleGroup.mts';
 import { scopeShowcaseAttribute, showcaseExamplePrefix } from '../../examples/shared/showcase-inline.mjs';
 import {
   confirmDialogExampleSections,
@@ -23,7 +24,7 @@ import {
 } from '../../examples/shared/showcase-render.mts';
 import { renderToString } from 'vue/server-renderer';
 import { createSSRApp, createStaticVNode, h } from 'vue';
-import { CmFieldset, CmIcon, CmIconButton, CmInline, CmRadio } from '@codemonster-ru/ui-vue';
+import { CmButton, CmFieldset, CmIcon, CmRadio } from '@codemonster-ru/ui-vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
@@ -177,7 +178,7 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
   );
   const typography = await renderMarkup(() => renderShowcaseTypography('./core/'), 'showcase-typography');
   const bySlug = new Map(components.map(({ slug, manifest }) => [slug, manifest]));
-  // ColumnChooser is rendered as an example inside the DataTable panel.
+  // Column Chooser and legacy Icon Button fixtures are rendered in their parent panels.
   const assigned = [...groups.flatMap(({ components }) => components), 'column-chooser'];
   if (
     new Set(assigned).size !== components.length ||
@@ -251,9 +252,9 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
     }
     return serialize(fragment);
   };
-  const renderGroup = (id, title, children, grid = false) =>
+  const renderGroup = (id, title, children, { grid = false, divider = true } = {}) =>
     renderMarkup(() =>
-      h(ShowcaseGroup, { id, title, grid }, () => createStaticVNode(children.join('\n'), children.length)),
+      h(ShowcaseGroup, { id, title, grid, divider }, () => createStaticVNode(children.join('\n'), children.length)),
     );
   const layoutPreviews = new Map();
   await mkdir(join(output, 'recipe-source'), { recursive: true });
@@ -272,7 +273,12 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
             CmFieldset,
             { id: `${slug}-preview-width`, label: 'Width', class: 'layout-preview__sizes', hidden: true },
             () =>
-              h(CmInline, { class: 'layout-preview__width-options' }, () =>
+              h(
+                'div',
+                {
+                  class:
+                    'layout-preview__width-options cm-flex cm-flex-wrap cm-items-center cm-justify-center cm-gap-4',
+                },
                 layoutPreviewChoices.map(({ value, label }) =>
                   h(CmRadio, {
                     name: `${slug}-width`,
@@ -287,7 +293,9 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
           ),
           slug === 'setup-layout'
             ? h(CmFieldset, { id: 'setup-preview-aside', label: 'Aside position', hidden: true }, () =>
-                h(CmInline, () =>
+                h(
+                  'div',
+                  { class: 'cm-flex cm-flex-wrap cm-items-center cm-justify-center cm-gap-4' },
                   setupAsideChoices.map(({ value, label }) =>
                     h(CmRadio, {
                       name: 'setup-preview-aside',
@@ -340,12 +348,12 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
             layoutExamples.map(({ slug }) => renderExamples(slug, 'h3', layoutPreviews.get(slug))),
           );
           const [shellGroup, primitiveGroup, regionGroup, recipeSources] = await Promise.all([
-            renderGroup('layout-shells', 'Application shells', shellPreviews),
+            renderGroup('layout-shells', 'Application shells', shellPreviews, { divider: false }),
             Promise.all(primitives.map((slug) => renderExamples(slug))).then((items) =>
               renderGroup('layout-primitives', 'Layout primitives', items),
             ),
             Promise.all(regions.map((slug) => renderExamples(slug))).then((items) =>
-              renderGroup('layout-components', 'Layout regions', items, true),
+              renderGroup('layout-components', 'Layout regions', items, { grid: true }),
             ),
             includeContractFixtures ? renderMarkup(() => h(LayoutRecipeSources, { adapter: 'vanilla' })) : '',
           ]);
@@ -370,7 +378,7 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
         const typeSamples = id === 'actions' ? typography : '';
         const samples = await Promise.all(slugs.map((slug) => renderExamples(slug)));
         if (id === 'modals') samples.push(serialize(await renderView('ConfirmDialogExamples')));
-        const componentGroup = await renderGroup(id, title, samples);
+        const componentGroup = await renderGroup(id, title, samples, { divider: id !== coreShowcaseGroups[0].id });
         return [id, `${typeSamples}${componentGroup}`];
       }),
     ),
@@ -397,15 +405,15 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
       const source = await readFile(new URL(`../../examples/vanilla/${recipe.file}.html`, import.meta.url), 'utf8');
       const example = showcaseRecipeBody(source);
       body = await renderMarkup(() =>
-        h('section', { class: 'cm-stack cm-min-w-0', 'aria-labelledby': 'recipe-example' }, [
+        h('section', { 'aria-labelledby': 'recipe-example', class: 'cm-min-w-0' }, [
           h(
-            'h2',
-            { id: 'recipe-example', class: 'showcase-component-title cm-text-xl cm-font-semibold cm-leading-tight' },
-            'Example',
+            ShowcaseExampleGroup,
+            { title: 'Example', heading: 'h2', headingId: 'recipe-example', focusHeading: true },
+            () =>
+              h('div', { class: 'cm-min-w-0', ...(slug === 'playground' && { 'data-playground-editor': '' }) }, [
+                createStaticVNode(example, parseFragment(example).childNodes.length),
+              ]),
           ),
-          h('div', { class: 'cm-min-w-0', ...(slug === 'playground' && { 'data-playground-editor': '' }) }, [
-            createStaticVNode(example, parseFragment(example).childNodes.length),
-          ]),
         ]),
       );
     } else if (slug === 'confirm-dialog') {
@@ -427,14 +435,14 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
             base: '.',
             label,
             sections,
-            description: bySlug.get(slug)?.description,
           },
           {
             theme: () =>
               h(
-                CmIconButton,
+                CmButton,
                 {
                   id: 'showcase-theme',
+                  iconOnly: true,
                   class: 'showcase-theme',
                   label: 'Switch to dark theme',
                   variant: 'ghost',
@@ -464,7 +472,7 @@ async function writeShowcase(contractsDirectory, output, includeContractFixtures
     ...showcaseSectionRedirects.map(async ({ section, route }) => {
       const directory = join(output, section);
       await mkdir(directory, { recursive: true });
-      await writeFile(join(directory, 'index.html'), renderShowcaseSectionRedirect(route));
+      await writeFile(join(directory, 'index.html'), renderShowcaseSectionRedirect(route, section));
     }),
     ...showcasePagePaths.map(async (path) => {
       const directory = join(output, path);

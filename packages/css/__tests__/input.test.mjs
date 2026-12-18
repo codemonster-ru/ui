@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { URL } from 'node:url';
+import { readCssForContract } from './read-css-for-contract.mjs';
 
-const css = await readFile(new URL('../dist/components/input.css', import.meta.url), 'utf8');
-const field = await readFile(new URL('../dist/primitives/field-control.css', import.meta.url), 'utf8');
-const validation = await readFile(new URL('../dist/primitives/form-validation.css', import.meta.url), 'utf8');
+const css = await readCssForContract(new URL('../dist/components/input.css', import.meta.url));
+const field = await readCssForContract(new URL('../dist/primitives/field-control.css', import.meta.url));
+const validation = await readCssForContract(new URL('../dist/primitives/form-validation.css', import.meta.url));
 
 test('styles canonical Input sizes and native states from shared tokens', () => {
   for (const modifier of ['sm', 'md', 'lg']) {

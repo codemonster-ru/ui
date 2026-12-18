@@ -11,7 +11,7 @@
   line-height: var(--cm-line-height-normal);
   text-decoration: none;
   text-decoration-color: transparent;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: var(--cm-border-width);
   text-underline-offset: 0.2em;
   transition:
     color 0.18s ease,

@@ -38,7 +38,6 @@ import {
 import { assertCm, warnCm } from '../../internal/warn';
 import CmButton from '../button/CmButton.vue';
 import CmCheckbox from '../checkbox/CmCheckbox.vue';
-import CmIconButton from '../icon-button/CmIconButton.vue';
 import CmIcon from '../icon/CmIcon.vue';
 import CmProgressSpinner from '../progress-spinner/CmProgressSpinner.vue';
 import CmSelect from '../select/CmSelect.vue';
@@ -955,7 +954,9 @@ useCmHydratedBeforeMount();
                   />
                 </td>
                 <td v-if="expansionSlot()" class="cm-data-table__expansion">
-                  <CmIconButton
+                  <CmButton
+                    icon-only
+                    variant="ghost"
                     size="sm"
                     :label="expansionLabel(row.id, expandedRowKeys.has(row.id), rowIndex)"
                     :aria-expanded="expandedRowKeys.has(row.id)"
@@ -966,7 +967,7 @@ useCmHydratedBeforeMount();
                     @click="toggleExpandedRow(row.id)"
                   >
                     <CmIcon :icon="chevronDown" />
-                  </CmIconButton>
+                  </CmButton>
                 </td>
                 <td
                   v-for="column in visibleColumns"

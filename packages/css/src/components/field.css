@@ -48,7 +48,7 @@
 .cm-field--floating:has(> .cm-field__control :is(.cm-input, .cm-textarea, .cm-select, .cm-date-picker)) {
   --cm-field-float-reserve: 0px;
   --cm-field-float-height: var(--cm-control-height-md);
-  --cm-field-float-inline: var(--cm-space-3);
+  --cm-field-float-inline: var(--cm-field-padding-inline-md);
   --cm-field-float-active: var(--cm-space-1);
   --cm-field-float-translate: 0%;
   --cm-field-float-background: transparent;
@@ -76,14 +76,14 @@
   > .cm-field__control :is(.cm-input--sm, .cm-textarea--sm, .cm-select--sm, .cm-date-picker--sm)
 ) {
   --cm-field-float-height: var(--cm-control-height-sm);
-  --cm-field-float-inline: var(--cm-space-2);
+  --cm-field-float-inline: var(--cm-field-padding-inline-sm);
 }
 
 .cm-field--floating:has(
   > .cm-field__control :is(.cm-input--lg, .cm-textarea--lg, .cm-select--lg, .cm-date-picker--lg)
 ) {
   --cm-field-float-height: var(--cm-control-height-lg);
-  --cm-field-float-inline: 0.875rem;
+  --cm-field-float-inline: var(--cm-field-padding-inline-lg);
 }
 
 .cm-field--floating:has(> .cm-field__control .cm-textarea) {

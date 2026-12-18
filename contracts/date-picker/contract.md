@@ -16,6 +16,14 @@ Page Down change month. Movement respects the date bounds. Escape closes the cal
 returns focus to the trigger. An outside click or focus move closes the calendar without
 moving focus back.
 
+The month and year in the day grid header are buttons. The month button opens the
+month grid. The year button opens the year grid. Choosing a year opens its month grid,
+and choosing a month opens its day grid. These navigation choices move focus into the
+new grid without changing the field value. The calendar uses the configured value
+precision to decide when a choice commits. For example, a month field commits a month,
+while a day field commits only a day. Previous and next navigate in the current grid.
+Reopening the calendar starts at the field's configured precision.
+
 If the available width cannot fit its localized weekday and date columns, the grid can scroll
 horizontally within the calendar. Keyboard navigation scrolls the focused date into view.
 
@@ -47,7 +55,10 @@ For an externally controlled Vue model, the adapter requests the reset through
 Locale and display formatting affect only presentation. Defaults are US English and a
 week starting on Sunday. Vue accepts `locale`, `displayFormat`, `firstDayOfWeek`, and
 `labels`. In Vanilla use the corresponding trigger `data-cm-*` attributes and author the
-dialog and navigation accessible names in HTML.
+dialog and navigation accessible names in HTML. Optional
+`data-cm-date-picker-choose-month` and `data-cm-date-picker-choose-year` on the trigger
+label the period controls. Use `data-cm-date-picker-year-label` and
+`data-cm-date-picker-decade-label` on each arrow to localize navigation in those grids.
 
 Month and year modes offer four rows of three choices. Models, min/max bounds, and form
 fields serialize as `YYYY-MM` or `YYYY` respectively. Month mode shows one year at a

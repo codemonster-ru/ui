@@ -4,7 +4,7 @@
   color: var(--cm-color-text-primary);
   font-family: var(--cm-font-family-base);
   font-size: 100%;
-  font-synthesis: none;
+  font-synthesis: style;
   line-height: var(--cm-line-height-normal);
   text-rendering: optimizelegibility;
   text-size-adjust: 100%;

@@ -157,7 +157,7 @@
  */
 @media (width >= 64em) {
   .cm-app-shell__body:has(> .cm-app-shell__sidebar:not([hidden])) {
-    /* Preserve room for content when text enlargement also increases the sidebar's rem width. */
+    /* Preserve room for content when rem-based side columns grow or the frame is constrained. */
     --cm-app-shell-sidebar-track: minmax(0, min(var(--cm-app-shell-sidebar-width), calc(100% / 3)));
   }
 
@@ -173,7 +173,7 @@
 
 @media (width >= 80em) {
   .cm-app-shell__body:has(> .cm-app-shell__aside:not([hidden])) {
-    --cm-app-shell-aside-track: minmax(0, 20rem);
+    --cm-app-shell-aside-track: minmax(0, min(18rem, calc(100% / 3)));
   }
 }
 

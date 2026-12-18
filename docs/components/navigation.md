@@ -24,6 +24,8 @@ Individual styles are also available from the `link.css`, `breadcrumbs.css`, `ta
   `tab{UpperCamelValue}` and `panel{UpperCamelValue}` retain their content across selection changes.
   Use the shared `tab` slot with `{ item, isActive, index }` or the shared active `panel` slot with
   `{ activeValue }`. An item can also provide an external `panelId` and an explicit `tabId`.
+  Choose `variant="framed"` (the default) or `variant="underline"`. In Vanilla, add
+  `cm-tabs--underline` to the `cm-tabs` root for the underline style.
   Historical Vue consumers can use `VfTabs` and its `change` event.
 - `Menu` requires items with unique kebab-case `id`, `label`, and optional `href`, `target`, `rel`,
   `disabled`, `active`, and `tone` (`default` or `danger`). A blank target is secured like Link.
@@ -180,8 +182,11 @@ The shared stylesheet draws each connector from the current step. Author
 `aria-current="step"` on the active button in vertical markup as well as horizontal markup.
 For older vertical markup with enabled buttons and no current marker,
 `--cm-stepper-progress-factor` remains the initial rail fallback. Its value is the active
-zero-based index divided by the number of gaps. A single step has no rail. Reduced motion
-removes the rail transition.
+zero-based index divided by the number of gaps. When the Vanilla controller connects,
+it uses a factor that identifies an enabled step to set the current step and draw the
+segmented rail. Without the controller, CSS also draws the segmented rail in browsers
+that support `sibling-index()` and `sibling-count()`. Older browsers and forced colors
+keep the continuous rail. A single step has no rail. Reduced motion removes rail transitions.
 
 ```vue
 <script setup lang="ts">
@@ -274,8 +279,7 @@ Submenus are positioned by CSS and stay in the markup while closed. Long top-lev
 At viewport widths up to 640 px, open branches expand within the bar so even trailing nested
 links stay reachable with a pointer. Wider viewports keep the sideways cascade.
 The menu bar has one tab stop. Arrow keys skip disabled commands, and Escape closes the open menu
-and restores focus to its top-level trigger. Use `variant="pills"` for the historical control
-geometry and selected surfaces. Set `defaultValue` for an initial selection or bind `v-model`.
+and restores focus to its top-level trigger. Set `defaultValue` for an initial selection or bind `v-model`.
 The selected leaf has `aria-current="page"` and a corresponding class in both adapters.
 
 The [historical Vue entry](../migrate-from-vueforge.md) provides `VfMenuBar`. An open bar switches
@@ -297,9 +301,8 @@ const items = [
 </script>
 
 <template>
-  <CmMenuBar :items="items" default-value="help" variant="pills" />
+  <CmMenuBar :items="items" default-value="help" />
 </template>
 ```
 
-Vanilla markup is available for [default](../../contracts/menu-bar/cases/default.html) and
-[pills](../../contracts/menu-bar/cases/pills.html).
+See the [Vanilla markup example](../../contracts/menu-bar/cases/default.html).

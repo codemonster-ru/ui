@@ -23,12 +23,18 @@
   --cm-date-picker-icon-size: var(--cm-field-icon-size-lg);
 }
 
+.cm-date-picker[aria-readonly='true']:where(:not(:disabled)) {
+  --cm-color-text-placeholder: var(--cm-color-text-secondary);
+}
+
 .cm-date-picker:where(:not(:disabled, [aria-readonly='true'])) {
   &:hover {
     border-color: var(--cm-color-interactive-primary-border);
   }
 
   &:active {
+    --cm-color-text-placeholder: var(--cm-color-text-secondary);
+
     background: var(--cm-color-background-surface-active);
   }
 }
@@ -87,7 +93,7 @@
 }
 
 .cm-date-picker__clear[hidden],
-.cm-date-picker__calendar[hidden] {
+:is(.cm-date-picker__calendar, .cm-date-picker__weekdays, .cm-date-picker__time)[hidden] {
   display: none;
 }
 
@@ -103,9 +109,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
-  inline-size: max-content;
-  max-block-size: calc(100dvh - var(--cm-space-4));
+  inline-size: 19rem;
   max-inline-size: calc(100dvw - var(--cm-space-4));
+  max-block-size: calc(100dvh - var(--cm-space-4));
   gap: var(--cm-space-2);
   overflow: auto;
   overscroll-behavior: contain;
@@ -156,17 +162,19 @@
 }
 
 @container cm-date-picker-header (inline-size < 16rem) {
-  .cm-date-picker__calendar:has(.cm-date-picker__weekdays) .cm-date-picker__month {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
+  .cm-date-picker__calendar:has(.cm-date-picker__weekdays:not([hidden])) {
+    .cm-date-picker__month {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
 
-  .cm-date-picker__calendar:has(.cm-date-picker__weekdays) .cm-date-picker__navigation {
-    grid-row: 2;
-  }
+    .cm-date-picker__header > .cm-date-picker__navigation {
+      grid-row: 2;
 
-  .cm-date-picker__calendar:has(.cm-date-picker__weekdays) .cm-date-picker__navigation:last-child {
-    grid-column: 3;
+      &:last-child {
+        grid-column: 3;
+      }
+    }
   }
 }
 
@@ -187,6 +195,12 @@
 .cm-date-picker__navigation {
   inline-size: min(var(--cm-control-height-md), max(24px, 12dvw));
   block-size: var(--cm-control-height-md);
+}
+
+.cm-date-picker__period {
+  inline-size: auto;
+  padding-inline: var(--cm-space-1);
+  text-transform: inherit;
 }
 
 .cm-date-picker__navigation-icon {
@@ -243,17 +257,9 @@
 }
 
 .cm-date-picker__day--today {
-  &:is(.cm-date-picker__day--selected, .cm-date-picker__day--in-range, :focus-visible):not(
-      .cm-date-picker__grid--period *
-    ) {
-    text-decoration: underline;
-  }
-
   @media (forced-colors: active) {
     text-decoration: underline;
   }
-
-  border-color: var(--cm-color-text-muted);
 }
 
 .cm-date-picker__day--in-range,
@@ -295,31 +301,21 @@
   pointer-events: none;
 }
 
-.cm-date-picker__day--selected {
-  border-color: var(--cm-color-interactive-primary-border);
-  background: var(--cm-color-background-surface-selected);
-  color: var(--cm-color-text-primary);
-}
-
-.cm-date-picker__navigation:hover:not(:disabled),
-.cm-date-picker__day:hover:not(:disabled, .cm-date-picker__day--selected) {
+.cm-date-picker__navigation:where(:hover:not(:disabled)),
+.cm-date-picker__day:where(:hover:not(:disabled, .cm-date-picker__day--selected)) {
   background: var(--cm-color-background-surface-hover);
 }
 
-:is(.cm-date-picker__navigation, .cm-date-picker__day) {
-  &:active:enabled {
-    background: var(--cm-color-background-surface-active);
-  }
+:is(.cm-date-picker__navigation, .cm-date-picker__day):where(:active:enabled),
+.cm-date-picker__day--today {
+  background: var(--cm-color-background-surface-active);
+}
 
+:is(.cm-date-picker__navigation, .cm-date-picker__day) {
   &:focus-visible {
     z-index: 1;
     outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
     outline-offset: var(--cm-border-width-thick);
-  }
-
-  &:disabled {
-    color: var(--cm-color-text-disabled);
-    cursor: not-allowed;
   }
 }
 
@@ -327,8 +323,27 @@
   outline-offset: calc(-1 * var(--cm-focus-ring-width));
 }
 
-.cm-date-picker__day--selected:active:enabled {
-  background: var(--cm-color-background-surface-selected-active);
+.cm-date-picker__day--selected {
+  background: var(--cm-color-interactive-primary-background);
+  color: var(--cm-color-interactive-primary-foreground);
+
+  &:focus-visible {
+    outline-color: currentColor;
+  }
+
+  @media (forced-colors: active) {
+    background: Highlight;
+    color: HighlightText;
+
+    &:focus-visible {
+      outline-color: HighlightText;
+    }
+  }
+}
+
+:is(.cm-date-picker__navigation, .cm-date-picker__day):disabled {
+  color: var(--cm-color-text-disabled);
+  cursor: not-allowed;
 }
 
 .cm-date-picker__time {

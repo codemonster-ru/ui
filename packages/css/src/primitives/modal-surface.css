@@ -3,6 +3,7 @@
   border: var(--cm-border-width) solid var(--cm-color-border-default);
   background: var(--cm-color-background-surface-elevated);
   color: var(--cm-color-text-primary);
+  box-shadow: var(--cm-shadow-overlay);
   line-height: var(--cm-line-height-normal);
 }
 
@@ -52,6 +53,13 @@
   padding-block-start: var(--cm-space-4);
   padding-inline: var(--cm-space-4);
   color: var(--cm-color-text-secondary);
+}
+
+:where(.cm-dialog:not(.cm-dialog--dividers) > .cm-dialog__surface > .cm-dialog__header:not([hidden]))
+  + .cm-dialog__description,
+:where(.cm-drawer:not(.cm-drawer--dividers) > .cm-drawer__surface > .cm-drawer__header:not([hidden]))
+  + .cm-drawer__description {
+  padding-block-start: 0;
 }
 
 :is(.cm-dialog__description, .cm-dialog__body, .cm-drawer__description, .cm-drawer__body) {

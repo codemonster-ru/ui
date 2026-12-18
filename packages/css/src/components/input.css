@@ -19,10 +19,11 @@
 }
 
 .cm-input-wrap {
+  --cm-input-icon-size: var(--cm-field-icon-size-md);
   --cm-input-adornment-inset: 0.625rem;
   --cm-input-adornment-padding: 2.125rem;
   --cm-input-action-step: calc(var(--cm-icon-size-xl) + var(--cm-space-1));
-  --cm-input-padding-end: var(--cm-space-3);
+  --cm-input-padding-end: var(--cm-field-padding-inline-md);
 
   position: relative;
   display: flex;
@@ -79,8 +80,8 @@
 /* The reference leaves an adornment to its own content, so a textual one keeps its width; only an
    icon inside it is sized. Forcing the slot to a square clipped every adornment that is not one. */
 .cm-input-wrap:has(.cm-input--sm, .cm-input--md, .cm-input--lg) :is(.cm-input__leading, .cm-input__trailing) > svg {
-  inline-size: var(--cm-field-icon-size-md);
-  block-size: var(--cm-field-icon-size-md);
+  inline-size: var(--cm-input-icon-size);
+  block-size: var(--cm-input-icon-size);
 }
 
 .cm-input__action {
@@ -101,14 +102,16 @@
 }
 
 .cm-input-wrap:has(> .cm-input--sm) {
+  --cm-input-icon-size: var(--cm-field-icon-size-sm);
   --cm-input-adornment-inset: var(--cm-space-2);
   --cm-input-adornment-padding: 1.875rem;
-  --cm-input-padding-end: var(--cm-space-2);
+  --cm-input-padding-end: var(--cm-field-padding-inline-sm);
 }
 
 .cm-input-wrap:has(> .cm-input--lg) {
+  --cm-input-icon-size: var(--cm-field-icon-size-lg);
   --cm-input-adornment-padding: 2.25rem;
-  --cm-input-padding-end: 0.875rem;
+  --cm-input-padding-end: var(--cm-field-padding-inline-lg);
 }
 
 .cm-input-wrap:has(> .cm-input__action:not([hidden])) {

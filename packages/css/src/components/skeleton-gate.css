@@ -1,8 +1,8 @@
 @import './skeleton.css';
 
 .cm-skeleton-gate {
-  --cm-skeleton-gate-fade-duration: 220ms;
-  --cm-skeleton-gate-fade-easing: ease;
+  --cm-skeleton-gate-fade-duration: var(--cm-motion-duration-fast);
+  --cm-skeleton-gate-fade-easing: var(--cm-motion-ease-standard);
   --cm-skeleton-gate-overflow: hidden;
 
   position: relative;

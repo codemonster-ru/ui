@@ -52,9 +52,9 @@
   text-align: start;
 }
 
-.cm-data-table__width-editor > .cm-button {
-  max-inline-size: 100%;
-  white-space: normal;
+.cm-data-table__width-editor :is(div, label) {
+  display: grid;
+  gap: var(--cm-space-2);
 }
 
 .cm-data-table:has(> .cm-data-table__scroll > .cm-data-table__table[inert]) > .cm-data-table__width-editor {
@@ -132,8 +132,12 @@
   overflow-wrap: anywhere;
 }
 
-.cm-data-table__table :where(th, td) {
+.cm-data-table__table :where(th, td),
+.cm-data-table__pagination {
   padding: var(--cm-field-padding-lg);
+}
+
+.cm-data-table__table :where(th, td) {
   text-align: start;
   vertical-align: middle;
 }
@@ -148,7 +152,7 @@
   overflow-wrap: normal;
 }
 
-.cm-data-table--compact .cm-data-table__table :where(th, td) {
+.cm-data-table--compact :is(.cm-data-table__table :where(th, td), .cm-data-table__caption, .cm-data-table__pagination) {
   padding: var(--cm-field-padding-md);
 }
 
@@ -183,11 +187,6 @@
 
 .cm-data-table__body > tr > td {
   background-color: var(--cm-data-table-cell-surface, transparent);
-}
-
-.cm-data-table__body > tr + tr > :where(th, td),
-.cm-data-table__table > tfoot > tr > :where(th, td) {
-  border-block-start: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-data-table--column-dividers .cm-data-table__table :where(th, td) + :where(th, td) {
@@ -495,8 +494,6 @@
   justify-content: flex-end;
   gap: var(--cm-space-3);
   inline-size: 100%;
-  min-block-size: calc(var(--cm-control-height-sm) + var(--cm-field-padding-block-lg) * 2);
-  padding: var(--cm-field-padding-md);
   border-block-start: var(--cm-border-width) solid var(--cm-color-border-divider);
   color: var(--cm-color-text-secondary);
   font-size: var(--cm-text-body-font-size);
@@ -531,25 +528,17 @@
   inline-size: auto;
 }
 
-.cm-data-table__pagination .cm-data-table__page-button.cm-button {
-  font-size: inherit;
-  line-height: calc(var(--cm-control-font-size-sm) * var(--cm-control-line-height));
-}
-
-.cm-data-table__page-size .cm-select {
-  font-size: inherit;
-  line-height: calc(var(--cm-font-size-md) * var(--cm-line-height-tight));
-}
-
-.cm-data-table__page-button:not(.cm-button) {
+.cm-data-table__page-button:where(:not(.cm-button)) {
   min-block-size: var(--cm-control-height-sm);
-  padding-inline: var(--cm-space-3);
+  padding: var(--cm-field-padding-sm);
   border: var(--cm-border-width) solid transparent;
   border-radius: var(--cm-radius-control);
   background: transparent;
   color: var(--cm-color-text-primary);
   cursor: pointer;
   font: inherit;
+  font-size: var(--cm-control-font-size-sm);
+  line-height: var(--cm-control-line-height);
 }
 
 .cm-data-table__page-button:disabled:not(.cm-button) {
@@ -582,7 +571,6 @@
 
 .cm-data-table__pagination-page[aria-current='page'] {
   background: var(--cm-color-background-surface-active);
-  font-weight: var(--cm-font-weight-medium);
   cursor: default;
 }
 

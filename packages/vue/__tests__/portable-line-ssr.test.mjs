@@ -51,9 +51,6 @@ test('preserves historical layout primitive exports and the shared breakpoint re
 
 /**
  * The components carried across after the VueForge line, plus the theme switch.
- *
- * The Razor adapter has been compared against these fixtures since it was written; the Vue adapter
- * had not been, so the canonical markup was being enforced on one side only.
  */
 const components = {
   'admin-layout': CmAdminLayout,

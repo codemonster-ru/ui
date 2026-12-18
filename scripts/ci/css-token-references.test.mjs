@@ -99,6 +99,7 @@ test('showcase sources restrict local CSS to documentation composition', async (
     'border-block-end',
     'border-block-start',
     'border-inline-end',
+    'border-inline-start',
     'color',
     'cursor',
     'display',
@@ -108,6 +109,7 @@ test('showcase sources restrict local CSS to documentation composition', async (
     'grid-template-rows',
     'margin',
     'margin-block-start',
+    'margin-inline-start',
     'max-block-size',
     'outline',
     'outline-offset',
@@ -121,8 +123,10 @@ test('showcase sources restrict local CSS to documentation composition', async (
   sheet.walkAtRules((rule) => {
     assert.equal(rule.name, 'media', 'Only responsive rules may wrap documentation composition');
   });
+  const tabsFrameComposition = '.showcase-shell .showcase-framed-tabs > .cm-tabs';
   sheet.walkRules((rule) => {
     for (const selector of rule.selectors) {
+      if (selector === tabsFrameComposition) continue;
       assert.match(
         selector,
         /^\.showcase-(?:shell|navigation(?:-disclosure)?|sections(?:-disclosure)?|aside-label|disclosure-toggle)(?![\w-])/u,
@@ -135,7 +139,33 @@ test('showcase sources restrict local CSS to documentation composition', async (
     }
   });
   sheet.walkDecls((declaration) => {
-    assert(properties.has(declaration.prop) && !declaration.important, declaration.toString());
+    if (declaration.parent.selector === tabsFrameComposition) {
+      assert.equal(declaration.toString(), 'border-width: 0');
+      return;
+    }
+    const compactNavMenuComposition =
+      declaration.parent.selector === '.showcase-shell .showcase-nav-menu-compact' &&
+      declaration.prop === 'grid-template-columns' &&
+      declaration.value === 'minmax(0, 4.5rem)';
+    const previewComposition =
+      (declaration.prop === 'grid-template-columns' &&
+        declaration.parent.selectors.every((selector) =>
+          /^\.showcase-shell \.showcase-(?:inline-scroll|tabs-width|menu-bar-width)$/u.test(selector),
+        )) ||
+      (declaration.prop === 'justify-content' &&
+        declaration.parent.selector === '.showcase-shell .showcase-inline-scroll');
+    const asideComposition =
+      (declaration.prop === 'background' &&
+        declaration.value === 'transparent' &&
+        declaration.parent.selector === '.showcase-shell > .cm-app-shell__body > .cm-app-shell__aside') ||
+      (declaration.prop === 'text-transform' &&
+        declaration.value === 'uppercase' &&
+        declaration.parent.selector === '.showcase-aside-label');
+    assert(
+      (properties.has(declaration.prop) || previewComposition || compactNavMenuComposition || asideComposition) &&
+        !declaration.important,
+      declaration.toString(),
+    );
   });
 
   const authoredStyles =

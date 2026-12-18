@@ -5,6 +5,7 @@
 
 .cm-dropdown__menu.cm-menu {
   --cm-dropdown-viewport-width: calc(100dvw - 2 * var(--cm-space-4));
+  --cm-menu-border-color: var(--cm-color-border-default);
 
   box-sizing: border-box;
   position: absolute;
@@ -14,6 +15,7 @@
   inline-size: max-content;
   min-inline-size: min(var(--cm-dropdown-viewport-width), var(--cm-dropdown-anchor-width, 100%));
   max-inline-size: var(--cm-dropdown-viewport-width);
+  border-radius: var(--cm-radius-overlay);
 }
 
 .cm-dropdown__menu.cm-menu:has(> .cm-icon-button):not(:has(> :not(.cm-icon-button))) {
@@ -32,6 +34,7 @@
   > .cm-menu__item--active:not(:disabled, [aria-disabled='true']) {
   background: var(--cm-color-background-surface-selected);
   color: var(--cm-color-selected-foreground);
+  font-weight: inherit;
 }
 
 :is(.cm-dropdown--pills .cm-dropdown__menu, .cm-dropdown__menu[data-cm-dropdown-menu-variant='pills'])
