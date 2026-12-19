@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { dirname, extname, join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 export const method = 'codemonster-ui-css-v1';
@@ -66,6 +66,35 @@ export function measureCssOutput(path, contents) {
     gzipBytes: gzip.length,
     sha256: sha256(contents),
     gzipSha256: sha256(gzip),
+  };
+}
+
+export function measureCssDistribution(packageDirectory) {
+  const distDirectory = join(packageDirectory, 'dist');
+  const paths = [];
+  function visit(directory) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) visit(path);
+      else if (entry.isFile() && extname(path) === '.css') paths.push(path);
+    }
+  }
+  visit(distDirectory);
+
+  const files = paths.sort().map((path) => {
+    const measured = measureCssOutput(portableRelative(distDirectory, path), readFileSync(path));
+    return {
+      path: measured.path,
+      rawBytes: measured.rawBytes,
+      gzipBytes: measured.gzipBytes,
+      sha256: measured.sha256,
+    };
+  });
+  return {
+    cssFiles: files.length,
+    rawBytes: files.reduce((total, file) => total + file.rawBytes, 0),
+    gzipBytes: files.reduce((total, file) => total + file.gzipBytes, 0),
+    files,
   };
 }
 

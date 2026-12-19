@@ -154,23 +154,14 @@ export function baselineFromMeasurement(measurement) {
   };
 }
 
-export function trustedCssPolicy(repository, baseSha, baseMeasurement, candidateSha) {
+export function trustedCssPolicy(repository, baseSha) {
   assert.match(baseSha, gitSha, 'CSS policy requires a full target commit SHA.');
-  if (git(repository, 'ls-tree', baseSha, '--', policyPath)) {
-    const baseline = JSON.parse(git(repository, 'show', baseSha + ':' + policyPath));
-    return { baseline, source: baseSha + ':' + policyPath };
-  }
-
-  assert.equal(baseSha, initialAnchor, 'The exact target commit is missing the approved CSS policy.');
-  assert.match(candidateSha, gitSha, 'CSS policy adoption requires a full candidate commit SHA.');
-  const baseline = JSON.parse(git(repository, 'show', candidateSha + ':' + policyPath));
-  assert.deepEqual(
-    baseline,
-    baselineFromMeasurement(baseMeasurement),
-    'Initial CSS policy must match the reproducible measurement of the approved anchor.',
+  assert.ok(
+    git(repository, 'ls-tree', baseSha, '--', policyPath),
+    'The exact target commit is missing the approved CSS policy.',
   );
-  assert.equal(baseline.anchor.commit, initialAnchor, 'Initial CSS policy requires the approved anchor.');
-  return { baseline, source: 'initial adoption from ' + initialAnchor };
+  const baseline = JSON.parse(git(repository, 'show', baseSha + ':' + policyPath));
+  return { baseline, source: baseSha + ':' + policyPath };
 }
 
 export function listCssControlChanges(repository, base, candidate) {

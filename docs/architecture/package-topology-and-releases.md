@@ -35,15 +35,15 @@ scripts/
 
 ## Public distributions
 
-| Directory            | Distribution                   | Runtime responsibility                                           |
-| -------------------- | ------------------------------ | ---------------------------------------------------------------- |
-| `packages/tokens`    | `@codemonster-ru/ui-tokens`    | Token data, theme APIs, generated token CSS                      |
-| `packages/css`       | `@codemonster-ru/ui-css`       | Foundation and semantic component CSS                            |
-| `packages/utilities` | `@codemonster-ru/ui-utilities` | Generated utility CSS                                            |
-| `packages/icons`     | `@codemonster-ru/ui-icons`     | Framework-independent icon data and rendering primitives         |
-| `packages/runtime`   | `@codemonster-ru/ui-runtime`   | Optional progressive-enhancement DOM controllers                 |
-| `packages/layouts`   | `@codemonster-ru/ui-layouts`   | Vue page layouts and shared layout contracts                     |
-| `packages/vue`       | `@codemonster-ru/ui-vue`       | Vue adapter                                                      |
+| Directory            | Distribution                   | Runtime responsibility                                   |
+| -------------------- | ------------------------------ | -------------------------------------------------------- |
+| `packages/tokens`    | `@codemonster-ru/ui-tokens`    | Token data, theme APIs, generated token CSS              |
+| `packages/css`       | `@codemonster-ru/ui-css`       | Foundation and semantic component CSS                    |
+| `packages/utilities` | `@codemonster-ru/ui-utilities` | Generated utility CSS                                    |
+| `packages/icons`     | `@codemonster-ru/ui-icons`     | Framework-independent icon data and rendering primitives |
+| `packages/runtime`   | `@codemonster-ru/ui-runtime`   | Optional progressive-enhancement DOM controllers         |
+| `packages/layouts`   | `@codemonster-ru/ui-layouts`   | Vue page layouts and shared layout contracts             |
+| `packages/vue`       | `@codemonster-ru/ui-vue`       | Vue adapter                                              |
 
 Contracts and test harnesses remain private repository tooling initially. No umbrella npm package is
 part of the approved topology.
@@ -169,10 +169,10 @@ pinned Node 24.19.0 distribution, npm 11.17.0 and gzip level 6. The baseline pin
 Node executable digest, bundled zlib version, the resolved esbuild and Vite toolchains
 and the fixture fingerprints. Build receipts also contain lockfile and output hashes.
 
-| Profile | CSS inputs |
-| --- | --- |
-| Full CSS bundle | Public tokens and the complete CSS entry point bundled with esbuild. |
-| Full Vite consumer | The existing npm packed browser fixture with tokens, CSS and utilities. |
+| Profile               | CSS inputs                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| Full CSS bundle       | Public tokens and the complete CSS entry point bundled with esbuild.                           |
+| Full Vite consumer    | The existing npm packed browser fixture with tokens, CSS and utilities.                        |
 | Modular Vite consumer | The existing npm packed browser fixture using component and layout imports with automatic CSS. |
 
 The report includes minified raw and gzip sizes, output hashes, the delta to the exact pull
@@ -187,12 +187,14 @@ reported metric, including the distribution alone, needs a technical reason in t
 Independent review checks the source of growth and the relevant artifact and import graph.
 The caps are independent. A saving in one profile gives no additional allowance to another.
 
-The accepted baseline is independent of the pull request base and release tags. After
-adoption, comparison uses the policy and evaluator at the exact target SHA. When a PR
+The accepted baseline is independent of the pull request base and release tags. Bootstrap the
+baseline and evaluator separately from the pull request that enables blocking enforcement:
+the target revision must already contain the accepted policy before CI can trust its evaluator.
+After adoption, comparison uses the policy and evaluator at the exact target SHA. When a PR
 changes measurement controls, CI repeats measurement with the target's harness. Independent
 review verifies the head, target and tested tree, as well as changes to the evaluator, its CI
-invocation and the fixtures. CSS budget failures block engineering admission. GitHub merge
-requirements are controlled by the repository ruleset.
+invocation and the fixtures. The enforcement workflow becomes blocking only after a follow-up
+change enables it and the repository ruleset requires its status check.
 
 For a justified increase beyond the approved allowance, submit a separate policy PR with
 the affected profiles, the retained baseline revision, comparable measurements and the
@@ -204,7 +206,6 @@ policy accepted on the target branch applies to subsequent product changes.
 Retain two matching canonical measurements when first accepting a baseline. A missing or
 invalid stylesheet fails the check. The exact target base and comparable toolchain are
 required to finish the comparison.
-
 
 After publication, the same representative consumers install registry artifacts before dependants
 or documentation are released.

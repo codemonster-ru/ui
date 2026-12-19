@@ -5,7 +5,6 @@ import { dirname, join, resolve } from 'node:path';
 import {
   assertMeasurementIdentity,
   compareCssPerformance,
-  initialAnchor,
   listCssControlChanges,
   policyPath,
   trustedCssPolicy,
@@ -40,7 +39,7 @@ if (args.head) {
   assert.deepEqual(parents, [args.base, args.head], 'CSS enforcement requires the exact pull request merge commit.');
 }
 
-const { baseline, source } = trustedCssPolicy(repository, args.base, base, args.commit);
+const { baseline, source } = trustedCssPolicy(repository, args.base);
 assert.equal(
   baseline.anchor.tree,
   git(repository, 'rev-parse', '--verify', baseline.anchor.commit + '^{tree}'),
@@ -48,7 +47,7 @@ assert.equal(
 );
 const controlChanges = listCssControlChanges(repository, args.base, args.commit);
 let candidate = proposed;
-if (args.base !== initialAnchor && controlChanges.some((path) => path !== policyPath)) {
+if (controlChanges.some((path) => path !== policyPath)) {
   const checkerRepository = resolve(import.meta.dirname, '../..');
   assert.equal(
     git(checkerRepository, 'rev-parse', 'HEAD'),

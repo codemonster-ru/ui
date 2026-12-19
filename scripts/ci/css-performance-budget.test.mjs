@@ -17,6 +17,7 @@ import {
 import {
   fixtureDigest,
   git,
+  measureCssDistribution,
   measureCssOutput,
   method,
   readSingleCssOutput,
@@ -183,6 +184,29 @@ test('reports file changes and independent raw and gzip distribution deltas', ()
   assert.equal(distribution.largestChanges.gzipBytes[0].path, 'styles.css');
 });
 
+test('measures proposal distribution details without changing the legacy package budget check', (context) => {
+  const directory = mkdtempSync(join(tmpdir(), 'codemonster-ui-css-distribution-'));
+  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  const first = join(directory, 'dist/components/a.css');
+  const second = join(directory, 'dist/foundation.css');
+  mkdirSync(dirname(first), { recursive: true });
+  writeFileSync(first, '.a{}');
+  writeFileSync(second, '.foundation{}');
+
+  const measurement = measureCssDistribution(directory);
+  assert.equal(measurement.cssFiles, 2);
+  assert.equal(measurement.rawBytes, 17);
+  assert.deepEqual(
+    measurement.files.map(({ path }) => path),
+    ['components/a.css', 'foundation.css'],
+  );
+  assert.equal(
+    measurement.gzipBytes,
+    measurement.files.reduce((sum, file) => sum + file.gzipBytes, 0),
+  );
+  assert.ok(measurement.files.every(({ sha256 }) => /^[0-9a-f]{64}$/u.test(sha256)));
+});
+
 test('the explicit gzip level produces the default output with the active compressor', () => {
   const css = Buffer.from('.test{display:grid}'.repeat(150));
   const measured = measureCssOutput('test.css', css);
@@ -229,7 +253,12 @@ test('reads allowances only from the exact committed target and binds reports to
   writeFileSync(join(directory, buildControl), '// changed\n');
   const candidate = commit();
 
-  const { baseline, source } = trustedCssPolicy(directory, accepted.commit, null, candidate.commit);
+  assert.throws(
+    () => trustedCssPolicy(directory, missingPolicy.commit),
+    /missing the approved CSS policy/u,
+    'A candidate-added policy is not trusted before it is present in the target revision.',
+  );
+  const { baseline, source } = trustedCssPolicy(directory, accepted.commit);
   assert.deepEqual(baseline, approved);
   assert.equal(source, accepted.commit + ':' + policyPath);
   assert.deepEqual(listCssControlChanges(directory, accepted.commit, candidate.commit), [buildControl, policyPath]);

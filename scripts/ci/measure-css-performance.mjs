@@ -5,13 +5,13 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { measureCodeMonsterUiPackage } from './code-monster-ui-package-budgets.mjs';
 import {
   executionProfile,
   fileDigest,
   fixtureDigest,
   harnessReceipt,
   inputFile,
+  measureCssDistribution,
   measureCssOutput,
   method,
   readJson,
@@ -108,8 +108,8 @@ assert.equal(packed.harnessSha256, fileDigest(packedCheck), 'The npm packed meas
 const environment = executionProfile(packed.environment.npm);
 assert.deepEqual(packed.environment, environment, 'The npm packed measurement used a different execution profile.');
 
-const distribution = measureCodeMonsterUiPackage(join(repository, 'packages/css'), { includeCssArtifacts: true });
-assert.ok(distribution.cssFiles && distribution.cssRaw, 'The ui-css distribution is missing or empty.');
+const distribution = measureCssDistribution(join(repository, 'packages/css'));
+assert.ok(distribution.cssFiles && distribution.rawBytes, 'The ui-css distribution is missing or empty.');
 
 const report = {
   method,
@@ -138,9 +138,9 @@ const report = {
   profiles: { 'full-esbuild': esbuildProfile, ...packed.profiles },
   distribution: {
     cssFiles: distribution.cssFiles,
-    rawBytes: distribution.cssRaw,
-    gzipBytes: distribution.cssGzip,
-    files: distribution.cssArtifacts,
+    rawBytes: distribution.rawBytes,
+    gzipBytes: distribution.gzipBytes,
+    files: distribution.files,
   },
 };
 

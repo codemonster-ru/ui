@@ -1,7 +1,6 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { gzipLevel, portableRelative, sha256 } from './css-performance-measurement.mjs';
 
 const javascriptExtensions = new Set(['.cjs', '.js', '.mjs']);
 
@@ -20,7 +19,7 @@ function walkFiles(directory, output = []) {
   return output;
 }
 
-export function measureCodeMonsterUiPackage(packageDirectory, { includeCssArtifacts = false } = {}) {
+export function measureCodeMonsterUiPackage(packageDirectory) {
   const distDirectory = join(packageDirectory, 'dist');
   const measurement = {
     cssFiles: 0,
@@ -30,28 +29,21 @@ export function measureCodeMonsterUiPackage(packageDirectory, { includeCssArtifa
     jsGzip: 0,
     jsRaw: 0,
   };
-  if (includeCssArtifacts) measurement.cssArtifacts = [];
 
-  for (const filePath of walkFiles(distDirectory).sort()) {
+  for (const filePath of walkFiles(distDirectory)) {
     const extension = extname(filePath);
     if (extension !== '.css' && !javascriptExtensions.has(extension)) {
       continue;
     }
     const contents = readFileSync(filePath);
-    const gzip = gzipSync(contents, { level: gzipLevel }).length;
+    const gzip = gzipSync(contents).length;
     if (extension === '.css') {
       measurement.cssFiles += 1;
-      measurement.cssRaw += contents.length;
+      measurement.cssRaw += statSync(filePath).size;
       measurement.cssGzip += gzip;
-      measurement.cssArtifacts?.push({
-        path: portableRelative(distDirectory, filePath),
-        rawBytes: contents.length,
-        gzipBytes: gzip,
-        sha256: sha256(contents),
-      });
     } else {
       measurement.jsFiles += 1;
-      measurement.jsRaw += contents.length;
+      measurement.jsRaw += statSync(filePath).size;
       measurement.jsGzip += gzip;
     }
   }
@@ -85,5 +77,5 @@ export function validateCodeMonsterUiPackageBudget(packageContract, packageDirec
 }
 
 export function formatCodeMonsterUiPackageMeasurement(packageContract, packageDirectory, measurement) {
-  return `${packageContract.name} (${relative(packageDirectory, join(packageDirectory, 'dist'))}): CSS ${measurement.cssRaw} B raw/${measurement.cssGzip} B gzip in ${measurement.cssFiles} files; JS ${formatKiB(measurement.jsRaw)} raw/${formatKiB(measurement.jsGzip)} gzip`;
+  return `${packageContract.name} (${relative(packageDirectory, join(packageDirectory, 'dist'))}): CSS ${formatKiB(measurement.cssRaw)} raw/${formatKiB(measurement.cssGzip)} gzip; JS ${formatKiB(measurement.jsRaw)} raw/${formatKiB(measurement.jsGzip)} gzip`;
 }

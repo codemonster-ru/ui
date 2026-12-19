@@ -171,6 +171,7 @@ jobs:
 
       - name: Resolve the exact CSS comparison target
         id: css-target
+        continue-on-error: true
         env:
           EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -195,31 +196,29 @@ jobs:
         run: npm run check:packed-consumers
 
       - name: Measure the candidate CSS
+        id: css-candidate
+        continue-on-error: true
         run: |
           node scripts/ci/measure-css-performance.mjs \
             --packed-report "$RUNNER_TEMP/css-packed-consumer.json" \
             --output "$RUNNER_TEMP/css-performance/candidate.json"
 
-      - name: Measure the exact target CSS
+      - name: Measure the exact target CSS for proposal comparison
+        id: css-target-measurement
+        continue-on-error: true
         env:
           CSS_BASE: ${{ steps.css-target.outputs.sha }}
         run: |
-          if [[ "$CSS_BASE" == "$GITHUB_SHA" ]]; then
-            cp "$RUNNER_TEMP/css-performance/candidate.json" "$RUNNER_TEMP/css-performance/target.json"
-          else
-            css_target="$RUNNER_TEMP/css-target-checkout"
-            git worktree add --detach "$css_target" "$CSS_BASE"
-            (cd "$css_target" && npm ci --no-audit && npm run build)
-            css_measure="scripts/ci/measure-css-performance.mjs"
-            if git cat-file -e "$CSS_BASE:scripts/ci/css-performance-baseline.json"; then
-              css_measure="$css_target/$css_measure"
-            fi
-            node "$css_measure" \
-              --repository "$css_target" \
-              --output "$RUNNER_TEMP/css-performance/target.json"
-          fi
+          css_target="$RUNNER_TEMP/css-target-checkout"
+          git worktree add --detach "$css_target" "$CSS_BASE"
+          (cd "$css_target" && npm ci --no-audit && npm run build)
+          node scripts/ci/measure-css-performance.mjs \
+            --repository "$css_target" \
+            --output "$RUNNER_TEMP/css-performance/target.json"
 
-      - name: Check CSS limits and report byte deltas
+      - name: Run proposed CSS comparison (advisory only)
+        id: css-proposal
+        continue-on-error: true
         env:
           CSS_BASE: ${{ steps.css-target.outputs.sha }}
           CSS_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -229,23 +228,40 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             css_head_args=(--head "${CSS_HEAD:?The pull request head SHA is required}")
           fi
-          css_checker="scripts/ci/check-css-performance-budget.mjs"
-          if [[ "$CSS_BASE" != "$GITHUB_SHA" ]] && git cat-file -e "$CSS_BASE:scripts/ci/css-performance-baseline.json"; then
-            css_checker="$RUNNER_TEMP/css-target-checkout/$css_checker"
-          fi
-          node "$css_checker" --repository "$GITHUB_WORKSPACE" \
+          node scripts/ci/check-css-performance-budget.mjs --repository "$GITHUB_WORKSPACE" \
             --base "$CSS_BASE" --commit "$GITHUB_SHA" "${css_head_args[@]}" \
             --base-report "$RUNNER_TEMP/css-performance/target.json" \
             --candidate-report "$RUNNER_TEMP/css-performance/candidate.json" \
             --output "$RUNNER_TEMP/css-performance/comparison.json"
 
-      - name: Upload the CSS performance report
+      - name: Summarize proposal-only CSS result
+        if: always()
+        env:
+          CSS_BASE: ${{ steps.css-target.outputs.sha }}
+          CSS_PROPOSAL_OUTCOME: ${{ steps.css-proposal.outcome }}
+        run: |
+          {
+            echo '### CSS performance proposal (advisory only)'
+            echo
+            echo 'This candidate-controlled comparison is diagnostic and cannot authorize enforcement or gate merge. The accepted 51 KiB package CSS limit remains the blocking check.'
+            echo 'Measurement or comparison failures are advisory and do not affect the packed-consumer gate.'
+            if ! git cat-file -e "$CSS_BASE:scripts/ci/css-performance-baseline.json" 2>/dev/null; then
+              echo 'The target does not contain a trusted CSS policy; fail-closed behavior is expected during bootstrap.'
+            else
+              echo 'The target contains a CSS policy; this comparison remains advisory until enforcement is separately activated.'
+            fi
+            echo "Proposal checker step outcome: ${CSS_PROPOSAL_OUTCOME:-not run}"
+            echo "Candidate measurement step outcome: ${{ steps.css-candidate.outcome }}"
+            echo "Target measurement step outcome: ${{ steps.css-target-measurement.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the CSS proposal report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: css-performance
+          name: css-performance-proposal
           path: ${{ runner.temp }}/css-performance/
-          if-no-files-found: error
+          if-no-files-found: warn
 
   hygiene:
     runs-on: ubuntu-latest
