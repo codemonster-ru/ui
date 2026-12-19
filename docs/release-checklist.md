@@ -129,6 +129,10 @@ Required scenarios:
 The separate `npm run check:consumer-tree-shaking` gate covers one-component, multi-component, and
 full-namespace imports for Vue and Layouts against the built workspace packages.
 
+Use the [CSS performance budget](architecture/package-topology-and-releases.md#css-performance-budget)
+report for the exact release candidate and its accepted baseline. Resolve any over-budget
+profile before release.
+
 Repeat these consumers from the registry after publication to catch registry-only dependency or
 tarball failures.
 

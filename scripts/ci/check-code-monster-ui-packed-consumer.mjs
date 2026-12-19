@@ -9,19 +9,34 @@ import { fileURLToPath } from 'node:url';
 import { historicalComponentEntries } from '../build/historical-component-entries.mjs';
 import { codeMonsterUiNodeEngine } from './code-monster-ui-package-catalog.mjs';
 import { discoverCodeMonsterUiWorkspaces } from './code-monster-ui-workspaces.mjs';
+import {
+  executionProfile,
+  fileDigest,
+  fixtureDigest,
+  inputFile,
+  measureCssOutput,
+  readJson,
+  readSingleCssOutput,
+  repositoryIdentity,
+  writeJson,
+} from './css-performance-measurement.mjs';
+import { packedViteOverrides, packedViteVersion, readToolchain } from './css-performance-toolchain.mjs';
 import { packCodeMonsterUiWorkspace } from './pack-code-monster-ui-workspace.mjs';
 
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const repositoryArgument = process.argv.find((argument) => argument.startsWith('--repository='));
+const harnessRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const repositoryRoot = repositoryArgument ? resolve(repositoryArgument.slice('--repository='.length)) : harnessRoot;
 const supportedManagers = new Set(['npm', 'pnpm', 'yarn']);
 const managerArgument = process.argv.find((argument) => argument.startsWith('--manager='));
 const manager = managerArgument?.slice('--manager='.length) ?? 'npm';
 const keepTemporaryDirectory = process.argv.includes('--keep-temp');
+const cssReportPath = manager === 'npm' ? process.env.CSS_PERFORMANCE_PACKED_REPORT : undefined;
 
 if (!supportedManagers.has(manager)) {
   throw new Error(`Unsupported package manager "${manager}". Use npm, pnpm, or yarn.`);
 }
 for (const argument of process.argv.slice(2)) {
-  if (argument !== '--keep-temp' && !argument.startsWith('--manager=')) {
+  if (argument !== '--keep-temp' && !argument.startsWith('--manager=') && !argument.startsWith('--repository=')) {
     throw new Error(`Unknown argument: ${argument}`);
   }
 }
@@ -63,6 +78,7 @@ function run(command, arguments_, options = {}) {
       npm_config_cache: npmCacheDirectory,
       npm_config_color: 'false',
       npm_config_fund: 'false',
+      ...options.env,
     },
     stdio: options.stdio ?? 'inherit',
   });
@@ -122,13 +138,15 @@ function writeConsumer(tarballs) {
     devDependencies: {
       '@types/node': '^24.0.0',
       typescript: '5.9.3',
-      vite: '6.4.3',
+      vite: packedViteVersion,
     },
   };
   if (manager === 'pnpm') {
     manifest.pnpm = { overrides: resolutions };
   } else if (manager === 'yarn') {
     manifest.resolutions = resolutions;
+  } else if (cssReportPath) {
+    manifest.overrides = { vite: packedViteOverrides };
   }
 
   writeFileSync(join(consumerDirectory, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -325,7 +343,7 @@ function writeConsumer(tarballs) {
 
   const migrationAliases = run(
     process.execPath,
-    [join(repositoryRoot, 'scripts/migration/print-vueforge-component-aliases.mjs')],
+    [join(harnessRoot, 'scripts/migration/print-vueforge-component-aliases.mjs')],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
   );
   writeFileSync(join(consumerDirectory, 'vueforge-aliases.mjs'), migrationAliases);
@@ -368,11 +386,66 @@ function writeConsumer(tarballs) {
   );
 }
 
+function writeMeasuredViteConfigs() {
+  writeFileSync(
+    join(consumerDirectory, 'vite-css-graph.mjs'),
+    [
+      "import { writeFileSync } from 'node:fs';",
+      "import { relative, sep } from 'node:path';",
+      'export default (outDir) => ({',
+      "  name: 'record-packed-css-graph',",
+      '  generateBundle() {',
+      '    const paths = this.getWatchFiles()',
+      "      .filter((path) => path.endsWith('.css'))",
+      "      .map((path) => relative(process.cwd(), path).split(sep).join('/'))",
+      '      .sort();',
+      "    writeFileSync(outDir + '-css-inputs.json', JSON.stringify(paths));",
+      '  },',
+      '});',
+      '',
+    ].join('\n'),
+  );
+  writeFileSync(
+    join(consumerDirectory, 'vite-measured.config.mjs'),
+    [
+      "import recordGraph from './vite-css-graph.mjs';",
+      "export default { plugins: [recordGraph('dist')],",
+      "  build: { target: 'modules', minify: 'esbuild', cssMinify: 'esbuild' } };",
+      '',
+    ].join('\n'),
+  );
+  writeFileSync(
+    join(consumerDirectory, 'vite-styled-measured.config.mjs'),
+    [
+      "import config from './vite-styled.config.mjs';",
+      "import recordGraph from './vite-css-graph.mjs';",
+      "export default { plugins: [recordGraph('dist-styled')],",
+      "  build: { ...config.build, target: 'modules', minify: 'esbuild', cssMinify: 'esbuild' } };",
+      '',
+    ].join('\n'),
+  );
+}
+
+function measurePackedCss(outDir, asset, sourceFiles) {
+  const path = outDir + '/assets/' + asset;
+  const fixture = [...sourceFiles, 'vite-css-graph.mjs'].map((file) => inputFile(consumerDirectory, file));
+  const paths = readJson(join(consumerDirectory, outDir + '-css-inputs.json'));
+  assert.ok(paths.length > 0, 'The Vite CSS input graph is empty for ' + outDir + '.');
+  const contents = readFileSync(join(consumerDirectory, path));
+  return {
+    output: measureCssOutput(path, contents),
+    fixture,
+    fixtureSha256: fixtureDigest(fixture),
+    inputs: paths.map((file) => inputFile(consumerDirectory, file)),
+  };
+}
+
 try {
   mkdirSync(tarballDirectory);
   mkdirSync(consumerDirectory);
   mkdirSync(join(consumerDirectory, 'src'));
   const tarballs = new Map();
+  const packageIntegrity = {};
 
   for (const workspace of workspaces) {
     const packed = packCodeMonsterUiWorkspace(workspace, tarballDirectory, {
@@ -381,12 +454,15 @@ try {
     });
     console.log(`[ui-packed-consumer] Packed ${packed.filename}.`);
     tarballs.set(workspace.name, packed.path);
+    packageIntegrity[workspace.name] = packed.integrity;
   }
 
   writeConsumer(tarballs);
   const version = managerVersion();
   console.log(`[ui-packed-consumer] Using ${manager} ${version}.`);
   install(version);
+  const cssToolchain = cssReportPath ? readToolchain(consumerDirectory, { packed: true }) : null;
+  if (cssReportPath) writeMeasuredViteConfigs();
   run(join(consumerDirectory, 'node_modules/.bin/tsc'), ['--noEmit']);
   run(join(consumerDirectory, 'node_modules/.bin/tsc'), [
     '--module',
@@ -396,8 +472,15 @@ try {
     'src/main.ts',
     'src/require.cts',
   ]);
-  run(join(consumerDirectory, 'node_modules/.bin/vite'), ['build']);
-  run(join(consumerDirectory, 'node_modules/.bin/vite'), ['build', '--config', 'vite-styled.config.mjs']);
+  const vite = join(consumerDirectory, 'node_modules/.bin/vite');
+  if (cssReportPath) {
+    const options = { env: { NODE_ENV: 'production', TZ: 'UTC' } };
+    run(vite, ['build', '--mode', 'production', '--config', 'vite-measured.config.mjs'], options);
+    run(vite, ['build', '--mode', 'production', '--config', 'vite-styled-measured.config.mjs'], options);
+  } else {
+    run(vite, ['build']);
+    run(vite, ['build', '--config', 'vite-styled.config.mjs']);
+  }
   run(join(consumerDirectory, 'node_modules/.bin/vite'), ['build', '--config', 'vite-aliases.config.mjs']);
   run(join(consumerDirectory, 'node_modules/.bin/vite'), [
     'build',
@@ -412,18 +495,14 @@ try {
   run(process.execPath, ['src/ssr.cjs']);
   run(process.execPath, ['src/aliases-ssr.mjs']);
 
-  const cssAssets = readdirSync(join(consumerDirectory, 'dist/assets')).filter((fileName) => fileName.endsWith('.css'));
-  assert.equal(cssAssets.length, 1, 'Vite must emit one complete consumer stylesheet.');
-  const outputCss = readFileSync(join(consumerDirectory, 'dist/assets', cssAssets[0]), 'utf8');
+  const full = readSingleCssOutput(join(consumerDirectory, 'dist/assets'), 'Vite full consumer');
+  const outputCss = full.contents.toString('utf8');
   assert.match(outputCss, /\.cm-button/u);
   assert.match(outputCss, /\.cm-stack/u);
   assert.match(outputCss, /\.cm-auth-layout/u);
   assert.match(outputCss, /\.cm-grid-cols-2/u);
-  const styledAssets = readdirSync(join(consumerDirectory, 'dist-styled/assets')).filter((fileName) =>
-    fileName.endsWith('.css'),
-  );
-  assert.equal(styledAssets.length, 1, 'Historical browser imports must bundle one shared stylesheet.');
-  const historicalCss = readFileSync(join(consumerDirectory, 'dist-styled/assets', styledAssets[0]), 'utf8');
+  const styled = readSingleCssOutput(join(consumerDirectory, 'dist-styled/assets'), 'Historical browser imports');
+  const historicalCss = styled.contents.toString('utf8');
   for (const selector of ['button', 'data-table', 'container', 'icon-button', 'icon', 'skeleton']) {
     assert.match(historicalCss, new RegExp('\\.cm-' + selector + '(?=[\\s{.,:>])', 'u'));
   }
@@ -454,6 +533,33 @@ try {
     }
   }
 
+  if (cssReportPath) {
+    assert.match(outputCss, /--cm-font-size-md:/u);
+    assert.match(outputCss, /\.cm-command-palette/u);
+    writeJson(cssReportPath, {
+      identity: repositoryIdentity(repositoryRoot),
+      environment: executionProfile(version),
+      harnessSha256: fileDigest(fileURLToPath(import.meta.url)),
+      rootLockSha256: fileDigest(join(repositoryRoot, 'package-lock.json')),
+      lockSha256: fileDigest(join(consumerDirectory, 'package-lock.json')),
+      manifestSha256: fileDigest(join(consumerDirectory, 'package.json')),
+      packageIntegrity,
+      toolchain: cssToolchain,
+      profiles: {
+        'packed-full': measurePackedCss('dist', full.fileName, [
+          'index.html',
+          'src/main.ts',
+          'vite-measured.config.mjs',
+        ]),
+        'packed-modular': measurePackedCss('dist-styled', styled.fileName, [
+          'styled.html',
+          'src/styled.ts',
+          'vite-styled.config.mjs',
+          'vite-styled-measured.config.mjs',
+        ]),
+      },
+    });
+  }
   console.log(`[ui-packed-consumer] OK: ${manager} consumed ${workspaces.length} CodeMonster UI tarballs.`);
 } finally {
   if (keepTemporaryDirectory) {
