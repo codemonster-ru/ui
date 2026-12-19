@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "1.6.1",
-  "commit": "28d1cef57a08505e222a6e38d770b10f6b454e48",
-  "sourceDigest": "f82872056fc995d3830538d5abbac968a7092d56a8b9b46004d11f186a5c4dba",
+  "version": "2.0.0",
+  "commit": "c65e42fcb77d76ae1e421de62775dff187b65ad3",
+  "sourceDigest": "85f90ab257f19e7523796a4285a94c43b180a47136af26f182ee343f40eef274",
   "profile": "ui",
   "files": {
-    ".agents/skills/codemonster-engineering/SKILL.md": "80215254ff0018dadc4a1d6ae1d4dbb4ddf794e58e978559cb4358eb04c053a2",
+    ".agents/skills/codemonster-engineering/SKILL.md": "19b1b3bda11b9a125a0a8d28375243bd8bb1bc4a0cf7056f142f76d864899778",
     ".codex/agents/accessibility_engineer.toml": "906b70149c684c90788e6b6726c20e5bfa1b37b69d54622c6d6e6d2669b5bed8",
     ".codex/agents/business_analyst.toml": "e84895ffd93cacb15deb4368a07bfbff572cbd4893a41d379aaac99d02f6bbb0",
     ".codex/agents/code_reviewer.toml": "7a66afafbaf282a5c584838f70f994f68b41d0305126252a72150806c8f2df0c",
@@ -19,7 +19,7 @@
     ".codex/agents/ui_ux_designer.toml": "282f416de83af79576f7b4234d263b6e42c85e4e5f7d7b2067ac284364f69f40",
     ".codex/agents/visual_qa_engineer.toml": "7b31423f6814750be16ab52fcba9a531972d9775021068a07519d57bab44a73d",
     ".codex/config.toml": "38d6e8fc1d3a90630a0bf7da4ce001f308a8373d96167745335b4bc94537aa5f",
-    ".engineering/workflow.md": "eeee0ac04796932d8e7626d83975e1681b5d8f76ad744049c8c1d79c3715b6b4",
-    "AGENTS.md": "454e2dc3066f97f9b43ec4d61ebdbd6826ba7544439b4752010abac0456c8348"
+    ".engineering/workflow.md": "6ed404d5f05ee7d72978c0a98aa728a961802f716058270365344e9a3e522e1e",
+    "AGENTS.md": "6df1b782cfe14769141338c564ad0dffc5ef7dc33b49cde7bfe71c3eb99d9452"
   }
 }
