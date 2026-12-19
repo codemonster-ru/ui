@@ -1,3 +1,4 @@
+import { CmRuntime, createCmDataTableController } from '@codemonster-ru/ui-runtime';
 import { renderToString } from '@vue/server-renderer';
 import { mount } from '@vue/test-utils';
 import { createSSRApp, h, nextTick, ref } from 'vue';
@@ -19,6 +20,27 @@ const rows = [
 ];
 
 describe('Vue data table components', () => {
+  it('keeps the owned root id and classes when SSR receives mixed-case attributes', async () => {
+    const host = document.createElement('div');
+    host.innerHTML = await renderToString(
+      h(CmDataTable, {
+        id: 'ledger',
+        columns,
+        class: 'authored',
+        ID: 'conflicting-id',
+        CLASS: 'conflicting-class',
+        'data-cm-controller': 'conflicting-controller',
+        'data-authored': 'retained',
+      }),
+    );
+
+    const root = host.firstElementChild;
+    expect(root?.id).toBe('ledger');
+    expect(root?.className).toBe('cm-data-table authored');
+    expect(root?.getAttribute('data-cm-controller')).toBe('data-table');
+    expect(root?.getAttribute('data-authored')).toBe('retained');
+  });
+
   it('groups pins around the visible order and recomputes offsets when a pinned column is hidden', async () => {
     const wrapper = mount(CmDataTable, {
       props: {
@@ -120,6 +142,161 @@ describe('Vue data table components', () => {
     expect(handle.attributes('aria-valuenow')).toBe('120');
     wrapper.unmount();
   });
+
+  it('takes ownership of an enhanced SSR width editor and follows visible resizable boundaries', async () => {
+    const props = {
+      id: 'hydrated-width-editor',
+      columns: [...columns, { key: 'team', header: 'Team' }],
+      defaultColumnWidths: { name: '120px', status: '80px', team: '100px' },
+      resizableColumns: true,
+      actionLabels: { widthEditor: { trigger: 'Column sizes' } },
+    };
+    const visibleColumnKeys = ref<string[] | null>(null);
+    const onResize = vi.fn();
+    const view = () =>
+      h(CmDataTable, { ...props, visibleColumnKeys: visibleColumnKeys.value, onColumnResizeEnd: onResize });
+    const app = createSSRApp(view);
+    const host = document.createElement('div');
+    document.body.append(host);
+    host.innerHTML = await renderToString(app);
+    const editor = '.cm-data-table__width-editor';
+    const runtime = new CmRuntime().register('data-table', createCmDataTableController);
+    expect(host.querySelector(editor)).toBeNull();
+
+    runtime.start(host);
+    const enhanced = host.querySelector(editor);
+    expect(enhanced?.querySelector('summary')?.textContent).toBe('Column widths');
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      app.mount(host);
+      await nextTick();
+      expect(warning).not.toHaveBeenCalled();
+      expect(host.querySelectorAll(editor)).toHaveLength(1);
+      expect(host.querySelector(editor)).not.toBe(enhanced);
+      expect(host.querySelector(`${editor} summary`)?.textContent).toBe('Column sizes');
+
+      for (const header of host.querySelectorAll<HTMLElement>('th[data-cm-data-table-column]')) {
+        header.getBoundingClientRect = () => ({ width: Number.parseFloat(header.style.inlineSize) }) as DOMRect;
+      }
+      const disclosure = host.querySelector<HTMLDetailsElement>(editor)!;
+      const summary = disclosure.querySelector('summary')!;
+      const opened = new Promise((resolve) => disclosure.addEventListener('toggle', resolve, { once: true }));
+      summary.click();
+      await opened;
+      const chooser = disclosure.querySelector('select')!;
+      expect(Array.from(chooser.options, ({ text }) => text)).toEqual(['Resize Name column', 'Resize Status column']);
+      chooser.selectedIndex = 1;
+      chooser.dispatchEvent(new Event('change'));
+      const input = disclosure.querySelector('input')!;
+      expect(input.value).toBe('80');
+      input.value = '107';
+      disclosure.querySelector('button')?.click();
+      await nextTick();
+      expect(onResize).toHaveBeenCalledExactlyOnceWith({ name: '120px', status: '107px', team: '73px' });
+      expect(document.activeElement).toBe(summary);
+
+      visibleColumnKeys.value = ['name'];
+      await nextTick();
+      expect(host.querySelector(editor)).toBeNull();
+      visibleColumnKeys.value = ['name', 'status'];
+      await nextTick();
+      expect(host.querySelectorAll(editor)).toHaveLength(1);
+    } finally {
+      warning.mockRestore();
+      app.unmount();
+      runtime.stop(host);
+      host.remove();
+    }
+  });
+
+  it.each(['current', 'historical'])(
+    'updates a live %s width editor through column and label changes',
+    async (adapter) => {
+      const geometry = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return { width: Number.parseFloat(this.style.inlineSize) || 0 } as DOMRect;
+      });
+      const order = ref(['name', 'status', 'team', 'total']);
+      const visible = ref([...order.value]);
+      const titles = ref([
+        ...columns.map((column) => ({ ...column })),
+        { key: 'team', header: 'Team' },
+        { key: 'total', header: 'Total' },
+      ]);
+      const labels = ref({
+        widthEditor: { trigger: 'Column sizes', column: 'Column choice', width: 'Size', apply: 'Save' },
+      });
+      const resize = vi.fn();
+      const wrapper = mount(
+        {
+          render() {
+            const props = {
+              id: 'live-width-editor',
+              columns: titles.value,
+              columnOrder: order.value,
+              visibleColumnKeys: visible.value,
+              defaultColumnWidths: { name: '120px', status: '80px', team: '100px', total: '90px' },
+              resizableColumns: true,
+              onColumnResizeEnd: resize,
+            };
+            return adapter === 'current'
+              ? h(CmDataTable, { ...props, actionLabels: labels.value })
+              : h(VfDataTable, { ...props, labels: labels.value });
+          },
+        },
+        { attachTo: document.body },
+      );
+      try {
+        await nextTick();
+        const editor = wrapper.get<HTMLDetailsElement>('.cm-data-table__width-editor').element;
+        const summary = editor.querySelector('summary')!;
+        const chooser = editor.querySelector('select')!;
+        const input = editor.querySelector('input')!;
+        const submit = editor.querySelector('button')!;
+        const options = () => Array.from(chooser.options, ({ text }) => text);
+        summary.click();
+        chooser.selectedIndex = 1;
+        chooser.dispatchEvent(new Event('change'));
+        input.value = '102';
+        input.focus();
+
+        order.value = ['team', 'total', 'status', 'name'];
+        titles.value[1].header = 'Stage';
+        Object.assign(labels.value.widthEditor, {
+          trigger: 'Widths',
+          column: 'Visible column',
+          width: 'Pixels',
+          apply: 'Apply now',
+        });
+        await nextTick();
+        expect(options()).toEqual(['Resize Team column', 'Resize Total column', 'Resize Stage column']);
+        expect(chooser.selectedOptions[0].text).toBe('Resize Stage column');
+        expect(summary.textContent).toBe('Widths');
+        expect(chooser.ariaLabel).toBe('Visible column');
+        expect(input.labels?.[0].textContent).toMatch(/^Pixels /u);
+        expect(submit.textContent).toBe('Apply now');
+        expect(input.value).toBe('102');
+        expect(document.activeElement).toBe(input);
+
+        chooser.focus();
+        visible.value = ['name', 'team', 'total'];
+        await nextTick();
+        expect(options()).toEqual(['Resize Team column', 'Resize Total column']);
+        expect(chooser.selectedIndex).toBe(0);
+        expect(input.value).toBe('100');
+        expect(document.activeElement).toBe(chooser);
+        expect(resize).not.toHaveBeenCalled();
+        input.value = '110';
+        submit.click();
+        expect(resize).toHaveBeenCalledExactlyOnceWith({ name: '120px', status: '80px', team: '110px', total: '80px' });
+        expect(document.activeElement).toBe(summary);
+      } finally {
+        wrapper.unmount();
+        geometry.mockRestore();
+      }
+    },
+  );
 
   it('renders authored Table groups and consumer root attributes', () => {
     const wrapper = mount(CmTable, {
@@ -232,7 +409,7 @@ describe('Vue data table components', () => {
         pageSize: 1,
         selectable: true,
         selectedRowIds: ['zephyr'],
-        rowSelectable: (row) => row.id !== 'zephyr',
+        rowSelectable: (row: CmDataTableRow) => row.id !== 'zephyr',
       },
     });
     const selectAll = wrapper.get<HTMLInputElement>('[data-cm-data-table-select-all]');
@@ -517,7 +694,7 @@ describe('Vue data table components', () => {
     );
     expect(duplicateColumn.findAll('thead th')).toHaveLength(1);
 
-    const unsafeCell = expectCmWarning(/Invalid DataTable cell/u, () =>
+    const unsafeCell = expectCmWarning(/Invalid DataTable row due to invalid cell: bad\.name\. Skipped\./u, () =>
       mount(CmDataTable, {
         props: { id: 'projects', columns, rows: [{ id: 'bad', cells: { name: Number.NaN } }] },
       }),

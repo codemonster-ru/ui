@@ -10,6 +10,7 @@ import {
   colorUtilities,
   displayUtilities,
   flexUtilities,
+  focusUtilities,
   gridUtilities,
   responsiveBreakpoints,
   responsiveUtilities,
@@ -45,14 +46,15 @@ test('emits the exact utility contract without duplicate selectors', () => {
     ...typographyUtilities,
     ...colorUtilities,
     ...borderUtilities,
+    ...focusUtilities,
   };
   const expectedCount =
     Object.keys(baseUtilities).length +
     Object.keys(responsiveBreakpoints).length * Object.keys(responsiveUtilities).length;
-  const classes = [...css.matchAll(/\.cm-[a-z0-9-]+(?= \{)/gu)].map(([name]) => name);
+  const selectors = [...css.matchAll(/^ *(\.cm-\S+) \{/gmu)].map(([, selector]) => selector);
 
-  assert.equal(classes.length, expectedCount);
-  assert.equal(new Set(classes).size, classes.length);
+  assert.equal(selectors.length, expectedCount);
+  assert.equal(new Set(selectors).size, selectors.length);
   assert.equal(css.match(/@layer cm-utilities/gu)?.length, 1);
 });
 

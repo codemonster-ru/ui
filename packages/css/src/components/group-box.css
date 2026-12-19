@@ -6,7 +6,7 @@
   min-inline-size: 0;
   margin: 0;
   padding: var(--cm-space-4);
-  border: var(--cm-border-width) solid var(--cm-color-border-default);
+  border: var(--cm-border-width) solid var(--cm-color-border-divider);
   border-radius: var(--cm-radius-surface);
   background: var(--cm-color-background-surface);
   color: var(--cm-color-text-primary);
@@ -42,13 +42,16 @@
   padding-inline: 0;
 }
 
-.cm-group-box__trigger {
+/* Keep the legend layout when another stylesheet imports the shared button base. */
+.cm-group-box__trigger,
+.cm-group-box__legend > .cm-group-box__trigger {
   display: inline-grid;
   grid-template-columns: auto minmax(0, auto);
   align-content: center;
   align-items: start;
   max-inline-size: 100%;
   margin: 0;
+  font-weight: inherit;
   text-align: start;
   vertical-align: middle;
 }
@@ -70,8 +73,15 @@
   transform: rotate(-90deg);
 }
 
+.cm-group-box--collapsed .cm-group-box__icon:dir(rtl) {
+  transform: rotate(90deg);
+}
+
 .cm-group-box__content {
   min-inline-size: 0;
+}
+
+:where(.cm-group-box--titled) > .cm-group-box__content {
   padding-block-start: var(--cm-space-2);
 }
 

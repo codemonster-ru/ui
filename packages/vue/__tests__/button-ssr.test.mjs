@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { renderToString } from '@vue/server-renderer';
-import { createSSRApp, h } from 'vue';
+import { createSSRApp, createStaticVNode, h } from 'vue';
 import { compareSignificantDom } from '../../../scripts/contracts/significant-dom.mjs';
 import { CmButton } from '../dist/index.js';
 
@@ -13,7 +13,8 @@ const casesDirectory = resolve(packageDirectory, '../../contracts/button/cases')
 
 function createSlots(caseDefinition) {
   const slots = {
-    default: () => caseDefinition.slots.default,
+    default: () =>
+      caseDefinition.props.iconOnly ? createStaticVNode(caseDefinition.slots.default, 1) : caseDefinition.slots.default,
   };
 
   if (caseDefinition.slots.leading) {

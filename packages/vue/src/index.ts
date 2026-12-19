@@ -103,13 +103,6 @@ export { default as CmGroupBox } from './components/group-box/CmGroupBox.vue';
 export { default as VfGroupBox } from './components/group-box/CmGroupBox.vue';
 export { default as CmIcon } from './components/icon/CmIcon.vue';
 export type { CmIconFamily, CmIconGeometry, CmIconVariant } from './components/icon/icon.types';
-export { default as CmIconButton } from './components/icon-button/CmIconButton.vue';
-export type {
-  CmIconButtonProps,
-  CmIconButtonSize,
-  CmIconButtonType,
-  CmIconButtonVariant,
-} from './components/icon-button/icon-button.types';
 export { default as CmInput } from './components/input/CmInput.vue';
 export type { CmInputProps, CmInputSize, CmInputType } from './components/input/input.types';
 export { default as CmInline } from './components/inline/CmInline.vue';
@@ -124,7 +117,7 @@ export type {
   CmLinkUnderline as VfLinkUnderline,
 } from './components/link/link.types';
 export { default as CmMenuBar } from './components/menu-bar/CmMenuBar.vue';
-export type { CmMenuBarItem, CmMenuBarProps, CmMenuBarVariant } from './components/menu-bar/menu-bar.types';
+export type { CmMenuBarItem, CmMenuBarProps } from './components/menu-bar/menu-bar.types';
 export { default as CmMenu } from './components/menu/CmMenu.vue';
 export type { CmMenuItem, CmMenuItemTone, CmMenuProps } from './components/menu/menu.types';
 export { default as CmNavMenu } from './components/nav-menu/CmNavMenu.vue';

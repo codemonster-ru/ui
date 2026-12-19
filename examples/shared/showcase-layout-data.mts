@@ -36,13 +36,13 @@ export const shellRegionSamples = {
 };
 
 export const layoutExamples = [
-  { slug: 'admin-shell', title: 'Admin Shell' },
-  { slug: 'admin-layout', title: 'Admin Layout' },
-  { slug: 'setup-layout', title: 'Setup Layout' },
-  { slug: 'app-shell', title: 'App Shell' },
-  { slug: 'document-layout', title: 'Document Layout' },
-  { slug: 'auth-layout', title: 'Auth Layout' },
-  { slug: 'error-layout', title: 'Error Layout' },
+  { slug: 'admin-shell', title: 'Admin Shell', previewHeight: 576, maxPreviewHeight: 576 },
+  { slug: 'admin-layout', title: 'Admin Layout', previewHeight: 640 },
+  { slug: 'setup-layout', title: 'Setup Layout', previewHeight: 640 },
+  { slug: 'app-shell', title: 'App Shell', previewHeight: 576 },
+  { slug: 'document-layout', title: 'Document Layout', previewHeight: 576 },
+  { slug: 'auth-layout', title: 'Auth Layout', previewHeight: 480 },
+  { slug: 'error-layout', title: 'Error Layout', previewHeight: 400 },
 ] as const;
 
 export type LayoutExampleSlug = (typeof layoutExamples)[number]['slug'];
@@ -52,6 +52,11 @@ export const layoutPreviewChoices = [
   { value: '320', label: 'min · 320 px' },
   ...Object.entries(cmBreakpoints).map(([name, width]) => ({ value: String(width), label: `${name} · ${width} px` })),
 ];
+
+export const setupAsideChoices = [
+  { value: 'left', label: 'Left' },
+  { value: 'right', label: 'Right' },
+] as const;
 
 export const dashboardStats = [
   { label: 'Published', value: '24' },

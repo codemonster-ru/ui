@@ -7,7 +7,7 @@
   {
     "id": "actions",
     "title": "Actions and Links",
-    "components": ["button", "icon-button", "link"]
+    "components": ["button", "link"]
   },
   {
     "id": "overlay",

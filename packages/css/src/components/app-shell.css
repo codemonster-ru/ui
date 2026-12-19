@@ -4,13 +4,21 @@
  * measures, so the frame is correct with scripting disabled.
  */
 .cm-app-shell {
-  --cm-app-shell-frame-inset: max(var(--cm-space-4), calc((100% - var(--cm-breakpoint-xl)) / 2 + var(--cm-space-4)));
+  --cm-app-shell-frame-width: var(--cm-breakpoint-xl);
+  --cm-app-shell-frame-inset: max(
+    var(--cm-space-4),
+    calc((100% - var(--cm-app-shell-frame-width)) / 2 + var(--cm-space-4))
+  );
 
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: 100vh;
-  background: var(--cm-color-background-surface-subtle);
+  background: var(--cm-color-background-canvas);
+}
+
+.cm-app-shell--sidebar-content {
+  --cm-app-shell-frame-width: 100rem;
 }
 
 .cm-app-shell__header,
@@ -18,8 +26,8 @@
   display: grid;
   align-content: center;
   padding-inline: var(--cm-app-shell-frame-inset);
-  border-block-end: var(--cm-border-width) solid var(--cm-color-border-default);
-  background: var(--cm-color-background-surface);
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
+  background: var(--cm-color-background-surface-subtle);
 }
 
 .cm-app-shell__header {
@@ -57,7 +65,7 @@
   display: grid;
   flex: 1;
   inline-size: 100%;
-  max-inline-size: var(--cm-breakpoint-xl);
+  max-inline-size: var(--cm-app-shell-frame-width);
   margin-inline: auto;
   grid-template-columns: var(--cm-app-shell-sidebar-track) minmax(0, 1fr) var(--cm-app-shell-aside-track);
 }
@@ -74,15 +82,15 @@
 .cm-app-shell__aside {
   min-inline-size: 0;
   padding: var(--cm-space-4);
-  background: var(--cm-color-background-surface);
+  background: var(--cm-color-background-surface-subtle);
 }
 
 .cm-app-shell__sidebar {
-  border-inline-end: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-inline-end: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-app-shell__aside {
-  border-inline-start: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-inline-start: var(--cm-border-width) solid var(--cm-color-border-divider);
 }
 
 .cm-app-shell__content {
@@ -114,7 +122,7 @@
   margin-block-end: var(--cm-app-shell-content-padding);
   margin-inline: calc(-1 * var(--cm-app-shell-content-padding));
   padding: calc(var(--cm-space-3) / 2) var(--cm-space-4);
-  border-block-end: var(--cm-border-width) solid var(--cm-color-border-default);
+  border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
   background: var(--cm-color-background-surface);
 }
 
@@ -133,14 +141,14 @@
   > .cm-app-shell__body
   > .cm-app-shell__content.cm-app-shell__region--plain
   > .cm-app-shell__content-subheader {
-  /* Match the shell surface and cover text scrolling underneath. */
-  background-color: var(--cm-color-background-surface-subtle);
+  /* Match the shell canvas and cover text scrolling underneath. */
+  background-color: var(--cm-color-background-canvas);
 }
 
 .cm-app-shell__footer {
   padding: var(--cm-space-4) var(--cm-app-shell-frame-inset);
-  border-block-start: var(--cm-border-width) solid var(--cm-color-border-default);
-  background: var(--cm-color-background-surface);
+  border-block-start: var(--cm-border-width) solid var(--cm-color-border-divider);
+  background: var(--cm-color-background-surface-subtle);
 }
 
 /*
@@ -149,13 +157,14 @@
  */
 @media (width >= 64em) {
   .cm-app-shell__body:has(> .cm-app-shell__sidebar:not([hidden])) {
-    --cm-app-shell-sidebar-track: minmax(0, var(--cm-app-shell-sidebar-width));
+    /* Preserve room for content when rem-based side columns grow or the frame is constrained. */
+    --cm-app-shell-sidebar-track: minmax(0, min(var(--cm-app-shell-sidebar-width), calc(100% / 3)));
   }
 
   .cm-app-shell:not(.cm-app-shell--sidebar-static) > .cm-app-shell__body > .cm-app-shell__sidebar,
   .cm-app-shell:not(.cm-app-shell--aside-static) > .cm-app-shell__body > .cm-app-shell__aside {
     position: sticky;
-    align-self: start;
+    align-self: stretch;
     inset-block-start: var(--cm-app-shell-side-offset);
     max-block-size: calc(100dvb - var(--cm-app-shell-side-offset));
     overflow-y: auto;
@@ -164,7 +173,7 @@
 
 @media (width >= 80em) {
   .cm-app-shell__body:has(> .cm-app-shell__aside:not([hidden])) {
-    --cm-app-shell-aside-track: minmax(0, 20rem);
+    --cm-app-shell-aside-track: minmax(0, min(18rem, calc(100% / 3)));
   }
 }
 
@@ -177,5 +186,58 @@
 @media (width < 64em) {
   .cm-app-shell__body:has(> .cm-app-shell__sidebar:not([hidden])) {
     grid-template-rows: auto 1fr;
+  }
+}
+
+/* Keep a continuous side surface while the sticky scroll box clears the footer. */
+@media (width >= 64em) {
+  .cm-app-shell--header-sticky:not(.cm-app-shell--sidebar-static):has(> .cm-app-shell__footer:not([hidden]))
+    > .cm-app-shell__body:has(> .cm-app-shell__sidebar:not([hidden])) {
+    &::before,
+    > .cm-app-shell__sidebar {
+      grid-area: 1 / 1;
+    }
+
+    > .cm-app-shell__sidebar :focus-visible {
+      scroll-margin-block-start: var(--cm-app-shell-side-offset);
+    }
+
+    > .cm-app-shell__sidebar {
+      align-self: start;
+      background: transparent;
+      border-inline-end-color: transparent;
+    }
+
+    &:has(> .cm-app-shell__sidebar:not(.cm-app-shell__region--plain))::before {
+      border-inline-end: var(--cm-border-width) solid var(--cm-color-border-divider);
+      background: var(--cm-color-background-surface-subtle);
+      content: '';
+    }
+  }
+}
+
+@media (width >= 80em) {
+  .cm-app-shell--header-sticky:not(.cm-app-shell--aside-static):has(> .cm-app-shell__footer:not([hidden]))
+    > .cm-app-shell__body:has(> .cm-app-shell__aside:not([hidden])) {
+    &::after,
+    > .cm-app-shell__aside {
+      grid-area: 1 / -2;
+    }
+
+    > .cm-app-shell__aside :focus-visible {
+      scroll-margin-block-start: var(--cm-app-shell-side-offset);
+    }
+
+    > .cm-app-shell__aside {
+      align-self: start;
+      background: transparent;
+      border-inline-start-color: transparent;
+    }
+
+    &:has(> .cm-app-shell__aside:not(.cm-app-shell__region--plain))::after {
+      border-inline-start: var(--cm-border-width) solid var(--cm-color-border-divider);
+      background: var(--cm-color-background-surface-subtle);
+      content: '';
+    }
   }
 }

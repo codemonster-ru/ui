@@ -21,9 +21,9 @@ Both showcases open on **Core** and use the same navigation.
 - **Core** (`/` and `/core/`) groups related component variants together. Scroll down for interactive examples of
   sizes, colors, and states.
 - **Layouts** (`/layouts/`), **Colors** (`/colors/`), and **Icons** (`/icons/`) are direct header
-  links. The links scroll horizontally when they need more room.
+  links. The header links wrap on smaller screens.
 
-Each page keeps its examples visible as you scroll. See the [developer guides](../../docs/index.md)
+Use **On this page** to jump to a section on the current page. See the [developer guides](../../docs/index.md)
 for API details and integration instructions.
 The header switches between light and dark. Use **Theme** in Core to return to the system
 preference. Choose a preview width on **Layouts** to inspect narrow, tablet, and desktop compositions.
@@ -47,9 +47,8 @@ Both showcases show Confirm Dialog compositions in **Modals and Commands**.
 
 ## Public examples and application recipes
 
-The **Public … example** in each catalog panel renders the checked-in component contract
-with the published components, controllers, tokens, fonts, and CSS. The catalog owns the space
-around them. Put sample widths and scroll containers on surrounding elements. Components own their popup layers.
+The catalog renders the published components, controllers, tokens, fonts, and CSS. Put sample
+widths and scroll containers on surrounding elements. Components own their popup layers.
 Use the component's props, attributes, documented CSS custom properties, and events for its
 appearance and behavior. The Colors swatches apply the displayed tokens to ordinary HTML.
 Navigation and icon search and copy are features of the showcase application. Overlay
@@ -58,15 +57,17 @@ launchers and layout switches place a native `span` in the public label slot, wi
 invoice caps its native viewport at `22rem` and uses public font tokens on its native heading.
 These elements carry `data-showcase-application-content` in the example source.
 
-The application-state disclosures in Core show how the examples handle form validation,
-menu selection, loading, table data and confirmation. Their links open the corresponding
-Vue, Vanilla, and shared source from the running build. Use the documented props and events
-to compose equivalent behavior. The catalog keeps its local example links within the page.
+The Core source shows how the examples handle form validation, menu selection, loading, table
+data and confirmation. See the [shared examples](../shared/showcase-cases.mts), [Vue confirmation
+example](src/ConfirmDialogExamples.vue), and [Vanilla interactions](../vanilla/showcase.js).
 
-The resizable **Application recipe** previews on Layouts include application data, CSS, and
-interactions. Open **View recipe source** for the files from the running build, including the
-Vanilla HTML. The Vue source uses explicit public imports in `layout-example.ts` and
-`LayoutExample.vue`. The Vanilla recipe uses the rendered HTML, the same application CSS,
+`npm run check:showcase-consumer-parity` builds temporary copies with exact contract fixtures
+for comparison against independently installed packages. The verification copies include a base
+example for each application shell and links to its recipe source, including Vanilla HTML.
+
+Layouts shows one resizable **Application recipe** preview per shell for visual review. These
+previews include application data, CSS, and interactions. The Vue source uses explicit public
+imports in `layout-example.ts` and `LayoutExample.vue`. The Vanilla recipe uses the rendered HTML, the same application CSS,
 and the DOM controllers registered by `runtime.mjs`. For a standalone Vanilla application,
 install the public packages and load their token, font, and component styles in the order
 shown in the HTML. Bundle `runtime.mjs` as browser ESM at `runtime.js` so the relative import

@@ -60,8 +60,9 @@ same token definitions used by component CSS.
 
 - Utilities may style application wrappers and component roots; they must not target component
   internals or replace required props, native attributes, ARIA, or behavior.
-- The initial release intentionally omits arbitrary values, negative spacing, positioning, z-index,
-  overflow, shadows, opacity, animation, and responsive typography or color variants.
+- The package omits arbitrary values, negative spacing, overflow, shadows, opacity, animation, and
+  responsive typography or color variants. Positioning and stacking are confined to the
+  [`cm-skip-link` pattern](../../contracts/link/contract.md#skip-link).
 - There are no `vf-` aliases. Migrate authored classes explicitly when adopting CodeMonster UI.
 - Use semantic component modifiers when a component contract exposes them; do not recreate variants
   by stacking utilities on internal elements.

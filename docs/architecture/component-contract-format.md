@@ -6,9 +6,9 @@ Roadmap item: `CMUI-005`
 
 ## Decision
 
-Every public component has one repository-owned contract composed of human-readable semantics,
-machine-readable API metadata, rendering cases, canonical HTML, and applicable behavior scenarios.
-Adapters implement this contract; the contract is not generated from an adapter.
+Every public component has one repository-owned contract with machine-readable API metadata,
+rendering cases and canonical HTML, supplemented by prose and behavior scenarios as applicable.
+Adapters implement this contract. The repository owns its source independently of adapters.
 
 The contract format is intentionally a small test and documentation format, not a component DSL or
 cross-platform source generator.
@@ -31,13 +31,14 @@ contracts/
       keyboard.scenario.json
 ```
 
-Only files required by the component are present. A static component may have no `behavior`
-directory. Complex fixtures may use additional named files, but the contract root stays shallow and
-predictable.
+The manifest and canonical case pairs are always present. The [component reference](../components/index.md)
+links to the guide and the canonical source for each component, using canonical HTML when there is no
+`contract.md`. Complex fixtures may use additional named files. The contract root stays shallow.
 
 ## Normative specification
 
-`contract.md` explains semantics that cannot be expressed safely as metadata:
+Where a dedicated `contract.md` is present, it explains semantics that cannot be expressed safely
+as metadata:
 
 - purpose and appropriate usage;
 - semantic root-element rules;
@@ -119,7 +120,7 @@ native-only values belong in adapter tests, not shared rendering cases.
 
 ## Behavior scenarios
 
-Interactive components add declarative scenarios describing observable actions and outcomes:
+Where applicable, declarative scenarios describe observable actions and outcomes:
 
 ```json
 {
@@ -144,7 +145,7 @@ lifecycle code.
   externally observable state names.
 - Canonical HTML is authoritative for significant rendered structure and accessibility attributes.
 - Behavior scenarios are authoritative for observable interaction outcomes.
-- `contract.md` is authoritative for semantics, constraints, and explicitly allowed deviations.
+- Where present, `contract.md` is authoritative for semantics, constraints, and explicitly allowed deviations.
 - Adapter-specific tests may strengthen platform guarantees but cannot weaken the shared contract.
 
 If two contract artifacts conflict, the contract is invalid and no adapter change may choose one

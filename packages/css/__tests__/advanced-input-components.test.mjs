@@ -13,14 +13,18 @@ for (const slug of ['command-palette', 'date-picker', 'select']) {
 }
 
 test('preserves native control and command interaction hooks', async () => {
-  const [select, datePicker, palette] = await Promise.all(
-    ['select', 'date-picker', 'command-palette'].map((slug) =>
-      readFile(new URL(`../src/components/${slug}.css`, import.meta.url), 'utf8'),
+  const [select, datePicker, palette, field] = await Promise.all(
+    ['components/select', 'components/date-picker', 'components/command-palette', 'primitives/field-control'].map(
+      (path) => readFile(new URL(`../src/${path}.css`, import.meta.url), 'utf8'),
     ),
   );
   assert.match(select, /@import '\.\.\/primitives\/form-validation\.css';/u);
   assert.match(select, /\.cm-select__clear\[hidden\]/u);
-  assert.match(datePicker, /\.cm-date-picker\[aria-readonly='true'\]:where\(:not\(:disabled\)\)/u);
+  assert.match(datePicker, /@import '\.\.\/primitives\/field-control\.css';/u);
+  assert.match(
+    field,
+    /\.cm-date-picker\[aria-readonly='true'\]:where\(:not\(:disabled\)\)\s*\{[^}]*border-color: var\(--cm-color-border-interactive\);/u,
+  );
   assert.match(palette, /\.cm-command-palette::backdrop/u);
   assert.match(palette, /\.cm-command-palette__option\[hidden\]/u);
   assert.match(palette, /\.cm-command-palette__idle\[hidden\]/u);
@@ -36,8 +40,8 @@ test('preserves the fd793696 CommandPalette geometry through CodeMonster tokens'
   assert.match(css, /background: var\(--cm-color-background-backdrop\)/u);
   assert.match(css, /grid-template-columns: minmax\(0, 1fr\) auto/u);
   assert.match(css, /\.cm-command-palette__title[\s\S]*clip-path: inset\(50%\)/u);
-  assert.match(css, /\.cm-command-palette__option[\s\S]*padding: var\(--cm-field-padding-md\)/u);
-  assert.match(css, /\.cm-command-palette__option[\s\S]*min-block-size: var\(--cm-control-height-md\)/u);
+  assert.match(css, /\.cm-command-palette__option\s*\{[^}]*padding: var\(--cm-field-padding-sm\)/u);
+  assert.match(css, /\.cm-command-palette__option\s*\{[^}]*min-block-size: var\(--cm-control-height-sm\)/u);
   assert.match(css, /\.cm-command-palette__footer[\s\S]*min-block-size: var\(--cm-space-16\)/u);
   assert.match(css, /\.cm-command-palette__footer::before/u);
 });

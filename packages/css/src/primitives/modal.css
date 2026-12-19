@@ -1,3 +1,23 @@
+:is(.cm-dialog__close, .cm-drawer__close, .cm-command-palette__close) {
+  display: inline-grid;
+  min-block-size: var(--cm-control-height-md);
+  min-inline-size: var(--cm-control-height-md);
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cm-radius-control);
+  appearance: none;
+  background: transparent;
+  color: var(--cm-color-text-secondary);
+  cursor: pointer;
+  font: inherit;
+}
+
+:is(.cm-dialog__close, .cm-drawer__close, .cm-command-palette__close):focus-visible {
+  outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
+  outline-offset: var(--cm-border-width-thick);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   :is(.cm-command-palette, .cm-dialog, .cm-drawer) {
     --cm-modal-duration: var(--cm-motion-duration-fast);

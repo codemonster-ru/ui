@@ -189,7 +189,7 @@ describe('Vue navigation components', () => {
   it('renders rich Menu items and secures blank-target links', () => {
     const wrapper = mount(CmMenu, {
       props: { items: [{ id: 'open-project', label: 'Open project', href: '/project', target: '_blank' }] },
-      slots: { itemOpenProject: ({ item }) => `<strong>${item.label}</strong>` },
+      slots: { itemOpenProject: ({ item }: { item: { label: string } }) => `<strong>${item.label}</strong>` },
     });
     const link = wrapper.get('a');
     expect(link.attributes()).toMatchObject({ target: '_blank', rel: 'noopener noreferrer' });

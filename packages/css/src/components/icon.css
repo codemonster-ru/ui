@@ -35,21 +35,21 @@
 
 .cm-icon--regular {
   stroke: currentColor;
-  stroke-width: 2px;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-width: var(--cm-border-width-thick);
 }
 
 .cm-icon--light {
   stroke: currentColor;
-  stroke-width: 1.5px;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-width: calc(var(--cm-border-width) * 1.5);
 }
 
 .cm-icon--thin {
   stroke: currentColor;
-  stroke-width: 1px;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-width: var(--cm-border-width);
 }

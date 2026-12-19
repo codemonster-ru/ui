@@ -23,7 +23,7 @@ activation and does not expose a general polymorphic `as` API.
 
 ## Visual configuration
 
-The root always owns `cm-button`, one variant modifier, and one size modifier:
+The standard mode root owns `cm-button`, one variant modifier, and one size modifier:
 
 ```text
 cm-button
@@ -36,6 +36,10 @@ Use `cm-button--block` when the action should fill the available inline width.
 
 Invalid finite values produce a development diagnostic. Production adapters fall back to
 `primary` and `md` rather than rendering unapproved classes.
+
+Enabled `secondary` and `ghost` actions use the accent foreground on hover. Pressing an action
+uses its normal foreground with the pressed background. The same styles apply to native button and
+anchor roots in both standard and icon-only modes.
 
 ## Content
 
@@ -70,6 +74,18 @@ Link mode cannot use a native disabled attribute. When `disabled` or `loading` i
 Loading takes visual precedence when both boolean props are true. Native attributes and ARIA are
 the authoritative state; no duplicate disabled/loading modifier class or `data-cm-state` is added.
 
+## Icon-only mode
+
+Set `iconOnly` with a non-blank `label` to render a square action using the shared
+`cm-icon-button` class family. The label supplies `aria-label`. The default slot contains the icon
+inside `cm-icon-button__icon` with `aria-hidden="true"`. This mode uses the normal Button defaults,
+including the `primary` variant, and retains native button and link semantics. Loading replaces the
+icon with the spinner and keeps the accessible name. The `block` prop and the `leading` and
+`trailing` slots apply to standard mode.
+
+Vanilla templates supply the same explicit accessible name as a non-empty `aria-label` on the root.
+
+
 ## Events and forms
 
 Enabled roots retain their native `click` event. Button mode preserves native submit/reset behavior
@@ -78,8 +94,8 @@ states do not activate or submit. Adapters do not emit a redundant custom activa
 
 ## Accessibility
 
-- The default slot must provide a non-empty accessible name, either through meaningful content or a
-  valid native naming attribute forwarded by the consumer.
+- In standard mode, provide a non-empty accessible name through meaningful slot content or a native
+  naming attribute. In icon-only mode, provide the name through `label`.
 - Native button and link keyboard behavior is preserved.
 - Focus indication comes from the shared focus-visible foundation and Button component styles.
 - Loading uses `aria-busy` and keeps the action label present; it does not create an unsolicited live

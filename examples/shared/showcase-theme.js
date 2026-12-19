@@ -39,8 +39,11 @@ export function followShowcaseTheme(sync, fallback) {
   return () => window.removeEventListener('storage', onStorage);
 }
 
-/** @param {(mode: 'light' | 'dark' | 'system') => void} sync */
-export function followShowcaseFrameTheme(sync) {
+/**
+ * @param {(mode: 'light' | 'dark' | 'system') => void} sync
+ * @param {boolean} [inheritDirection]
+ */
+export function followShowcaseFrameTheme(sync, inheritDirection = false) {
   const parentRoot = window.frameElement?.ownerDocument.documentElement;
   if (!parentRoot) {
     followShowcaseTheme(sync);
@@ -51,12 +54,16 @@ export function followShowcaseFrameTheme(sync) {
     const declared = parentRoot.dataset.cmTheme;
     const mode = declared === 'light' || declared === 'dark' || declared === 'system' ? declared : readShowcaseTheme();
     applyShowcaseTheme(mode);
+    if (inheritDirection) document.documentElement.dir = parentRoot.dir;
     sync(mode);
   };
   const observer = new MutationObserver(update);
   const observe = () => {
     update();
-    observer.observe(parentRoot, { attributes: true, attributeFilter: ['data-cm-theme'] });
+    observer.observe(parentRoot, {
+      attributes: true,
+      attributeFilter: inheritDirection ? ['data-cm-theme', 'dir'] : ['data-cm-theme'],
+    });
   };
   observe();
   window.addEventListener('pagehide', () => observer.disconnect());

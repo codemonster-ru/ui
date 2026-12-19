@@ -506,10 +506,16 @@ try {
   for (const selector of ['button', 'data-table', 'container', 'icon-button', 'icon', 'skeleton']) {
     assert.match(historicalCss, new RegExp('\\.cm-' + selector + '(?=[\\s{.,:>])', 'u'));
   }
-  assert.equal(
-    [...historicalCss.matchAll(/--cm-control-height-md:/gu)].length,
-    1,
-    'Shared tokens must be bundled once.',
+  assert.equal([...historicalCss.matchAll(/--cm-font-size-md:/gu)].length, 1, 'Shared tokens must be bundled once.');
+  assert.deepEqual(
+    [...historicalCss.matchAll(/--cm-control-height-md:\s*([^;}\s]+)/gu)].map((match) => match[1]),
+    ['2.25rem', '2.25rem'],
+    'The bundled tokens must declare one base and one responsive medium control height.',
+  );
+  assert.match(
+    historicalCss,
+    /@media\s*\(max-width:\s*680px\),\s*\(any-pointer:\s*coarse\)\s*\{\s*:root\s*,\s*\[data-cm-theme=(?:light|'light'|"light")\]\s*\{\s*--cm-control-height-md:\s*2\.25rem;?\s*\}/u,
+    'Narrow screens and devices with any coarse pointer must retain the approved medium control height.',
   );
   assert.doesNotMatch(historicalCss, /\.cm-command-palette/u);
   const aliasAssets = readdirSync(join(consumerDirectory, 'dist-aliases/assets'));

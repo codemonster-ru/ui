@@ -2,6 +2,7 @@ import { followShowcaseFrameTheme } from './showcase-theme.js';
 import { createRuntime } from './runtime.js';
 import {
   enableAuthPreview,
+  followSetupPreview,
   followShellPreview,
   mountWarehousePagination,
   revealLayoutPreview,
@@ -38,6 +39,7 @@ if (slug === 'admin-shell') {
   const drawerSlot = root.querySelector('#warehouse-drawer-navigation');
   const navigation = root.querySelector('#warehouse-navigation');
   const sidebarSlot = navigation.parentElement;
+  const sidebar = warehouse.querySelector('.cm-admin-shell__sidebar');
   const mobile = window.matchMedia(`(width < ${trigger.dataset.warehouseNavigationToggle}px)`);
   warehouse.querySelector('#showcase-warehouse')?.addEventListener('keydown', scrollWarehouseWithArrows);
   const requestClose = () => drawer.dispatchEvent(new CustomEvent('cm:drawer-close-request'));
@@ -47,6 +49,8 @@ if (slug === 'admin-shell') {
     const focused = document.activeElement;
     const restoreFocus = document.hasFocus() && (drawer.open || focused === trigger || navigation.contains(focused));
     warehouse.toggleAttribute('data-warehouse-mobile', matches);
+    trigger.hidden = !matches;
+    sidebar.hidden = matches;
     if (!matches) requestClose();
     (matches ? drawerSlot : sidebarSlot).append(navigation);
     if (restoreFocus) {
@@ -94,17 +98,19 @@ if (shell) {
       if (slug === 'app-shell' && key === 'header') shell.classList.toggle('cm-app-shell--header-sticky', checked);
     }
     if (key === 'notches') shell.classList.toggle('cm-document-layout--edge-notches', checked);
-    if (key === 'plain' && slug === 'document-layout') {
-      shell.classList.toggle('layout-example__document--plain-columns', checked);
-    }
     if (key === 'plain' && slug === 'app-shell') {
       for (const name of ['sidebar', 'content', 'aside'])
         region(name).classList.toggle('cm-app-shell__region--plain', checked);
     }
   }
 
-  const options = ['plain', 'subheader', 'content-subheader', 'header', ...parts];
-  if (slug === 'document-layout') options.push('notches');
+  const options = [
+    'subheader',
+    'content-subheader',
+    'header',
+    ...parts,
+    slug === 'document-layout' ? 'notches' : 'plain',
+  ];
   followShellPreview(slug, (layout, selected) => {
     setLayout(layout);
     for (const option of options) setOption(option, selected.includes(option));
@@ -112,6 +118,9 @@ if (shell) {
 }
 
 if (setup) {
+  followSetupPreview((position) => {
+    setup.classList.toggle('cm-setup-layout--aside-left', position === 'left');
+  });
   const setupPanels = [...setup.querySelectorAll('[data-preview-step]')];
   let step = setupPanels.findIndex((panel) => !panel.hidden);
   function advanceSetup() {
@@ -122,9 +131,8 @@ if (setup) {
     step = Math.max(0, Math.min(next, setupPanels.length - 1));
     const progress = setup.querySelector('[data-setup-progress]');
     progress.querySelector('span').textContent = `Step ${step + 1} of ${setupPanels.length}`;
-    const bar = progress.querySelector('.cm-progress-bar');
-    bar.setAttribute('aria-valuenow', String(step + 1));
-    bar.querySelector('.cm-progress-bar__value').style.inlineSize = ((step + 1) / setupPanels.length) * 100 + '%';
+    const bar = progress.querySelector(`[data-setup-progress-step="${step + 1}"]`).firstElementChild;
+    progress.querySelector('[data-setup-progress-value]').replaceChildren(bar.cloneNode(true));
     const active = setupPanels[step];
     for (const panel of setupPanels) panel.hidden = panel !== active;
     const item = setup.querySelector(`[data-cm-nav-menu-value="${active.dataset.previewStep}"]`);

@@ -7,7 +7,7 @@ import type { CmSectionElement } from './section.types';
 defineOptions({ inheritAttrs: false });
 const elements: readonly CmSectionElement[] = ['section', 'div', 'article', 'aside'];
 const props = defineProps({
-  as: String,
+  as: { type: String, default: undefined },
   element: {
     type: String as PropType<CmSectionElement>,
     default: 'section',

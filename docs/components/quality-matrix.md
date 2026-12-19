@@ -21,8 +21,7 @@ Use the [component reference](./index.md) for framework examples and canonical H
 
 | Component | Vue package | Declared states | HTML hooks | Cases / scenarios |
 | --- | --- | --- | --- | ---: |
-| [`CmButton`](../../contracts/button/manifest.json) | `ui-vue` | default, disabled, loading | — | 11 / 0 |
-| [`CmIconButton`](../../contracts/icon-button/manifest.json) | `ui-vue` | default, disabled | — | 3 / 0 |
+| [`CmButton`](../../contracts/button/manifest.json) | `ui-vue` | default, disabled, loading | — | 12 / 0 |
 | [`CmLink`](../../contracts/link/manifest.json) | `ui-vue` | default, muted | — | 2 / 0 |
 | [`CmField`](../../contracts/field/manifest.json) | `ui-vue` | default, required, invalid, floating | date-picker | 6 / 1 |
 | [`CmFieldset`](../../contracts/fieldset/manifest.json) | `ui-vue` | default, invalid | — | 2 / 0 |
@@ -45,7 +44,7 @@ Use the [component reference](./index.md) for framework examples and canonical H
 | [`CmTabs`](../../contracts/tabs/manifest.json) | `ui-vue` | default, selected, disabled | tabs | 5 / 2 |
 | [`CmStepper`](../../contracts/stepper/manifest.json) | `ui-vue` | complete, current, upcoming, disabled | stepper | 3 / 2 |
 | [`CmNavMenu`](../../contracts/nav-menu/manifest.json) | `ui-vue` | default, expanded, active, disabled, pills, compact | nav-menu | 4 / 3 |
-| [`CmMenuBar`](../../contracts/menu-bar/manifest.json) | `ui-vue` | default, open, active, disabled, pills | menu-bar | 4 / 4 |
+| [`CmMenuBar`](../../contracts/menu-bar/manifest.json) | `ui-vue` | default, open, active, disabled | menu-bar | 3 / 4 |
 | [`CmTableOfContents`](../../contracts/table-of-contents/manifest.json) | `ui-vue` | default, active | table-of-contents | 2 / 1 |
 
 ## Menus and overlays

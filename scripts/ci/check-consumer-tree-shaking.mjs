@@ -75,7 +75,8 @@ const cases = [
     entry: "export { CmButton, CmDialog, CmTabs } from '@codemonster-ru/ui-vue';\n",
     fileName: 'ui-vue-multiple',
     forbiddenMarkers: [...unrelatedRuntimeMarkers, overlayTrigger],
-    maxGzipBytes: 8 * 1024,
+    // Icon-only Button accessible-name handling and the Tabs appearance variant share this bundle.
+    maxGzipBytes: 8.25 * 1024,
     name: 'ui-vue multiple components',
   },
   {
@@ -97,8 +98,8 @@ const cases = [
     fileName: 'ui-vue-full',
     forbiddenMarkers: [...domRuntimeMarkers, themeRuntime, unrelatedIcon],
     includesPositioning: true,
-    // Includes nested modal focus and anchored overlays without the icon catalogue.
-    maxGzipBytes: 65 * 1024,
+    // Includes the current public components, nested modal focus and anchored overlays without the icon catalogue.
+    maxGzipBytes: 65.125 * 1024,
     minGzipBytes: 15 * 1024,
     name: 'ui-vue full namespace',
   },
@@ -137,7 +138,8 @@ const cases = [
     fileName: 'ui-vue-historical-column-chooser',
     forbiddenMarkers: [...unrelatedRuntimeMarkers, unrelatedIcon],
     includesPositioning: true,
-    maxGzipBytes: 12 * 1024,
+    // Includes the icon-only Button used by the historical trigger.
+    maxGzipBytes: 12.25 * 1024,
     name: 'ui-vue historical ColumnChooser without the icon catalogue',
   },
   {
@@ -145,7 +147,8 @@ const cases = [
     fileName: 'ui-vue-historical-date-picker',
     forbiddenMarkers: [...unrelatedRuntimeMarkers, unrelatedIcon],
     includesPositioning: true,
-    maxGzipBytes: 16 * 1024,
+    // Includes day, month and year selection in the calendar.
+    maxGzipBytes: 16.625 * 1024,
     name: 'ui-vue historical DatePicker without the icon catalogue',
   },
   {

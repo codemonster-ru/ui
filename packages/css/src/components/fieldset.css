@@ -15,9 +15,9 @@
   margin-block-end: var(--cm-space-2);
   padding: 0;
   color: var(--cm-color-text-primary);
-  font-size: var(--cm-font-size-md);
-  font-weight: var(--cm-font-weight-medium);
-  line-height: var(--cm-line-height-tight);
+  font-size: var(--cm-text-label-font-size);
+  font-weight: var(--cm-text-label-font-weight);
+  line-height: var(--cm-text-label-line-height);
 }
 
 .cm-fieldset--invalid .cm-fieldset__legend {
@@ -32,9 +32,9 @@
 .cm-fieldset__description,
 .cm-fieldset__error {
   margin: 0;
-  font-size: var(--cm-font-size-sm);
-  font-weight: var(--cm-font-weight-medium);
-  line-height: var(--cm-line-height-normal);
+  font-size: var(--cm-text-caption-font-size);
+  font-weight: var(--cm-text-caption-font-weight);
+  line-height: var(--cm-text-caption-line-height);
 }
 
 .cm-fieldset__description {

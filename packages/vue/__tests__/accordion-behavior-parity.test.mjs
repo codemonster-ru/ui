@@ -26,27 +26,27 @@ const scenarioFiles = (await readdir(resolve(contractDirectory, 'behavior')))
   .sort();
 
 for (const scenarioFile of scenarioFiles) {
-  test(`matches Vue and Razor state transitions for ${scenarioFile}`, async () => {
+  test(`matches Vue and enhanced canonical HTML state transitions for ${scenarioFile}`, async () => {
     const scenario = JSON.parse(await readFile(resolve(contractDirectory, 'behavior', scenarioFile), 'utf8'));
     const basename = scenario.case.replace(/^accordion-/u, '');
     const definition = JSON.parse(await readFile(resolve(contractDirectory, 'cases', `${basename}.case.json`), 'utf8'));
-    const razorHtml = await readFile(resolve(contractDirectory, 'cases', `${basename}.html`), 'utf8');
-    const razorDom = new JSDOM(razorHtml);
-    const razorRoot = razorDom.window.document.querySelector('.cm-accordion');
-    const razorEvents = [];
-    razorRoot.addEventListener('cm:open-change', (event) => razorEvents.push(event.detail));
-    new CmRuntime().register('accordion', createCmAccordionController).start(razorDom.window.document);
+    const fixtureHtml = await readFile(resolve(contractDirectory, 'cases', `${basename}.html`), 'utf8');
+    const fixtureDom = new JSDOM(fixtureHtml);
+    const fixtureRoot = fixtureDom.window.document.querySelector('.cm-accordion');
+    const fixtureEvents = [];
+    fixtureRoot.addEventListener('cm:open-change', (event) => fixtureEvents.push(event.detail));
+    new CmRuntime().register('accordion', createCmAccordionController).start(fixtureDom.window.document);
 
     const vue = mount(CmAccordion, { attachTo: browser.window.document.body, props: definition.props });
     for (const step of scenario.steps.filter(({ action }) => action)) {
-      activate(razorDom.window, resolveTarget(razorRoot, step.target), step);
+      activate(fixtureDom.window, resolveTarget(fixtureRoot, step.target), step);
       activate(browser.window, resolveTarget(vue.element, step.target), step);
       await nextTick();
-      assert.deepEqual(snapshot(vue.element, vue.emitted('openChange') ?? []), snapshot(razorRoot, razorEvents));
+      assert.deepEqual(snapshot(vue.element, vue.emitted('openChange') ?? []), snapshot(fixtureRoot, fixtureEvents));
     }
 
     vue.unmount();
-    razorDom.window.close();
+    fixtureDom.window.close();
   });
 }
 

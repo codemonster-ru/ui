@@ -29,7 +29,7 @@
   font-family: var(--cm-font-family-heading);
   font-size: 1.625rem;
   font-weight: var(--cm-font-weight-semibold);
-  line-height: 1.25;
+  line-height: var(--cm-line-height-tight);
   overflow-wrap: anywhere;
 }
 
@@ -59,6 +59,10 @@
 .cm-page-header__breadcrumbs .cm-breadcrumbs__separator .cm-icon {
   inline-size: var(--cm-icon-size-sm);
   block-size: var(--cm-icon-size-sm);
+}
+
+.cm-page-header__breadcrumb-chevron:dir(rtl) {
+  transform: scaleX(-1);
 }
 
 @container cm-page-header (width <= 639.98px) {

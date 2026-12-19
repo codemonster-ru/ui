@@ -1,7 +1,7 @@
 /* Each trigger includes both connector segments to keep its marker independent of the label. */
 .cm-stepper {
   --cm-stepper-marker-size: calc(var(--cm-control-height-md) - 0.125rem);
-  --cm-stepper-rail-size: 2px;
+  --cm-stepper-rail-size: var(--cm-border-width-thick);
   --cm-stepper-rail-color: var(--cm-color-border-divider);
   --cm-stepper-progress-color: var(--cm-color-interactive-primary-subtle-foreground);
 
@@ -36,8 +36,8 @@
   background: none;
   color: var(--cm-color-text-primary);
   font: inherit;
-  text-align: center;
   cursor: pointer;
+  text-align: center;
 }
 
 .cm-stepper__trigger:disabled {
@@ -48,6 +48,7 @@
   display: flex;
   min-inline-size: 0;
   align-items: center;
+  gap: min(var(--cm-space-2), 20% - var(--cm-stepper-marker-size) / 5);
 }
 
 .cm-stepper__connector {
@@ -103,20 +104,31 @@
 .cm-stepper--content-inline:where(:not(.cm-stepper--vertical)) {
   .cm-stepper__item {
     display: flex;
+    container-type: inline-size;
   }
 
-  .cm-stepper__rail {
-    display: contents;
-  }
+  @container (inline-size >= 5rem) {
+    .cm-stepper__trigger {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--cm-space-2);
+      text-align: start;
+    }
 
-  .cm-stepper__connector--after {
-    order: 1;
-    min-inline-size: var(--cm-space-2);
-  }
+    .cm-stepper__rail {
+      display: contents;
+    }
 
-  .cm-stepper__connector--before,
-  :where(.cm-stepper__item:last-child) .cm-stepper__connector--after {
-    display: none;
+    .cm-stepper__connector--after {
+      order: 1;
+      min-inline-size: var(--cm-space-2);
+      margin-inline-end: var(--cm-space-2);
+    }
+
+    .cm-stepper__connector--before,
+    :where(.cm-stepper__item:last-child) .cm-stepper__connector--after {
+      display: none;
+    }
   }
 }
 
@@ -140,10 +152,6 @@
 
 .cm-stepper__item--upcoming :is(.cm-stepper__label, .cm-stepper__description) {
   color: var(--cm-color-text-muted);
-}
-
-.cm-stepper__item--disabled .cm-stepper__connector {
-  background: var(--cm-color-border-disabled);
 }
 
 .cm-stepper__item--disabled .cm-stepper__marker {
@@ -172,17 +180,26 @@
   outline-offset: var(--cm-border-width-thick);
 }
 
+/* Each marker sits at the center of its own row, even when the label wraps. */
+.cm-stepper--vertical .cm-stepper__connector--before {
+  inset-block: calc(var(--cm-space-6) / -2) calc(var(--cm-stepper-marker-size) / 2 + var(--cm-space-2) + 50%);
+}
+
+.cm-stepper--vertical .cm-stepper__connector--after {
+  inset-block: calc(var(--cm-stepper-marker-size) / 2 + var(--cm-space-2) + 50%) calc(var(--cm-space-6) / -2);
+}
+
 .cm-stepper--vertical .cm-stepper__list {
   position: relative;
   flex-direction: column;
-  gap: var(--cm-space-3);
+  gap: var(--cm-space-6);
 }
 
 /* Preserve the authored progress factor for markup without an active step attribute. */
 .cm-stepper--vertical
-  .cm-stepper__list:where(:has(> :nth-child(2)):has(button:enabled):not(:has([aria-current='step'])))::before,
+  .cm-stepper__list:where(:has(> * + *):has(button:enabled):not(:has([aria-current='step'])))::before,
 .cm-stepper--vertical
-  .cm-stepper__list:where(:has(> :nth-child(2)):has(button:enabled):not(:has([aria-current='step'])))::after {
+  .cm-stepper__list:where(:has(> * + *):has(button:enabled):not(:has([aria-current='step'])))::after {
   position: absolute;
   inset-block: calc(var(--cm-stepper-marker-size) / 2);
   inset-inline-start: calc((var(--cm-stepper-marker-size) - var(--cm-stepper-rail-size)) / 2);
@@ -203,10 +220,6 @@
 .cm-stepper--vertical.cm-stepper--content-start .cm-stepper__list::before,
 .cm-stepper--vertical.cm-stepper--content-start .cm-stepper__list::after {
   inset-inline: auto calc((var(--cm-stepper-marker-size) - var(--cm-stepper-rail-size)) / 2);
-}
-
-.cm-stepper--vertical .cm-stepper__item {
-  position: relative;
 }
 
 .cm-stepper--vertical .cm-stepper__trigger {
@@ -234,19 +247,50 @@
   inset-inline: auto calc((var(--cm-stepper-marker-size) - var(--cm-stepper-rail-size)) / 2);
 }
 
-/* Each marker sits at the center of its own row, even when the label wraps. */
-.cm-stepper--vertical .cm-stepper__connector--before {
-  inset-block: calc(var(--cm-space-3) / -2) 50%;
-}
-
-.cm-stepper--vertical .cm-stepper__connector--after {
-  inset-block: 50% calc(var(--cm-space-3) / -2);
-}
-
 .cm-stepper--vertical
   .cm-stepper__list:where(:has(button:enabled):not(:has([aria-current='step'])))
   .cm-stepper__connector {
   display: none;
+}
+
+@property --cm-stepper-legacy-phase {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: -1;
+}
+
+@media (forced-colors: none) {
+  @supports (opacity: calc(sibling-index() / sibling-count())) {
+    .cm-stepper--vertical .cm-stepper__list:where(:has(button:enabled):not(:has([aria-current='step']))) {
+      &::before,
+      &::after {
+        content: none;
+      }
+
+      > .cm-stepper__item {
+        /* Resolve the sibling functions on the item before its connectors inherit the phase. */
+        --cm-stepper-legacy-phase: calc(
+          var(--cm-stepper-progress-factor, 0) * (sibling-count() - 1) - sibling-index() + 1
+        );
+      }
+
+      .cm-stepper__connector {
+        display: block;
+        background: linear-gradient(
+          var(--cm-stepper-progress-color) var(--cm-stepper-legacy-fill),
+          var(--cm-stepper-rail-color) 0
+        );
+      }
+
+      .cm-stepper__connector--before {
+        --cm-stepper-legacy-fill: calc(100% + 200% * var(--cm-stepper-legacy-phase));
+      }
+
+      .cm-stepper__connector--after {
+        --cm-stepper-legacy-fill: calc(200% * var(--cm-stepper-legacy-phase));
+      }
+    }
+  }
 }
 
 .cm-stepper__item:first-child .cm-stepper__connector--before,
@@ -254,16 +298,17 @@
   visibility: hidden;
 }
 
-.cm-stepper--vertical .cm-stepper__item:has(~ .cm-stepper__item > [aria-current='step']) .cm-stepper__connector,
+.cm-stepper__item:has(~ .cm-stepper__item > [aria-current='step']) .cm-stepper__connector,
 .cm-stepper--vertical .cm-stepper__item:has(> [aria-current='step']) .cm-stepper__connector--before {
   background: var(--cm-stepper-progress-color);
 }
 
-.cm-stepper--content-inline .cm-stepper__trigger {
-  flex-direction: row;
-  align-items: center;
+.cm-stepper--vertical .cm-stepper__item {
+  position: relative;
+}
+
+.cm-stepper--content-inline:where(.cm-stepper--vertical) .cm-stepper__trigger {
   gap: var(--cm-space-2);
-  text-align: start;
 }
 
 .cm-stepper--content-above .cm-stepper__item {
@@ -280,7 +325,6 @@
 }
 
 .cm-stepper--content-start .cm-stepper__content {
-  min-inline-size: 0;
   align-items: flex-end;
   flex: 1 1 auto;
   text-align: end;

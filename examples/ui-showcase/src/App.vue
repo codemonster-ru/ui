@@ -1,71 +1,88 @@
 <script setup lang="ts">
-import showcasePages from '../../shared/showcase-pages.json';
-import ContractExamples, { renderPublicExample } from './ContractExamples';
+import { resolveShowcaseRoute } from '../../shared/showcase-catalog.mts';
+import ContractExamples, { componentShowcaseExamples, renderContractFixture } from './ContractExamples';
 import ConfirmDialogExamples from './ConfirmDialogExamples.vue';
 import ColorsShowcase from './ColorsShowcase.vue';
-import { renderShowcaseTypography } from '../../shared/showcase-typography.mts';
+import { renderShowcaseTypography, typographyShowcaseSections } from '../../shared/showcase-typography.mts';
+import { layoutExamples } from '../../shared/showcase-layout-data.mts';
+import { showcaseRecipes, type ShowcaseRecipeSlug } from '../../shared/showcase-recipes.mts';
+import { confirmDialogExampleSections } from '../../shared/showcase-cases.mts';
+import { showcaseExampleSections } from '../../shared/showcase-render.mts';
 import { defineAsyncComponent, type Component } from 'vue';
 import { moon, sun } from '@codemonster-ru/ui-icons';
 import LayoutShowcase from './LayoutShowcase.vue';
-import { CmBadge, CmGrid, CmIcon, CmIconButton, CmSection, useCmTheme } from '@codemonster-ru/ui-vue';
-import { coreShowcaseGroups, renderShowcaseNavigation } from '../../shared/showcase-navigation.mts';
-import { revealShowcaseLink } from '../../shared/showcase-navigation.js';
+import { CmButton, CmIcon, useCmTheme } from '@codemonster-ru/ui-vue';
+import { coreShowcaseGroups } from '../../shared/showcase-navigation.mts';
+import { ShowcaseGroup, ShowcaseShell } from '../../shared/showcase-shell.mts';
 
 const IconsShowcase = defineAsyncComponent(async () => (await import('./IconsShowcase.vue')) as { default: Component });
-const pageId = location.pathname.split('/')[1];
-const page = showcasePages.find(({ id }) => id === pageId) ?? showcasePages[0];
-const currentPage = page.id;
+const RecipeShowcase = defineAsyncComponent(
+  async () => (await import('./RecipeShowcase.vue')) as { default: Component },
+);
+const path = location.pathname;
+const page = resolveShowcaseRoute(path);
 document.title = `${page.label} · CodeMonster UI Vue`;
-const Navigation = () => renderShowcaseNavigation(currentPage, location.pathname, '');
-const Typography = () => renderShowcaseTypography();
-const IconExample = () => renderPublicExample('icon');
+const Typography = () => renderShowcaseTypography('', page.kind === 'typography');
+const layoutComponent = page.kind === 'component' && page.path.startsWith('/layouts/');
+const IconFixture = () => renderContractFixture('icon');
+const sections =
+  page.kind === 'typography'
+    ? typographyShowcaseSections
+    : page.kind === 'recipe'
+      ? showcaseRecipes[page.slug as ShowcaseRecipeSlug].sections
+      : page.slug === 'confirm-dialog'
+        ? confirmDialogExampleSections
+        : page.kind === 'component' && page.slug
+          ? showcaseExampleSections(
+              page.slug,
+              componentShowcaseExamples(page.slug),
+              layoutExamples.some(({ slug }) => slug === page.slug),
+            )
+          : undefined;
 
 const { resolvedTheme, toggleTheme } = useCmTheme();
 </script>
 
 <template>
-  <a class="showcase-skip" href="#showcase-main">Skip to content</a>
-  <header class="showcase-topbar">
-    <div class="showcase-header">
-      <a class="showcase-brand" href="/">CodeMonster UI <CmBadge>Vue</CmBadge></a>
-      <div class="showcase-menu" @focusin="revealShowcaseLink"><Navigation /></div>
-      <CmIconButton
+  <ShowcaseShell
+    adapter="Vue"
+    :current="layoutComponent ? 'layouts' : page.kind"
+    :label="page.label"
+    :path="path"
+    :sections="sections"
+    base=""
+  >
+    <template #theme>
+      <CmButton
+        icon-only
         class="showcase-theme"
         :label="resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
-        variant="secondary"
-        size="lg"
+        variant="ghost"
+        size="md"
         @click="toggleTheme"
       >
         <CmIcon :icon="resolvedTheme === 'dark' ? moon : sun" />
-      </CmIconButton>
-    </div>
-  </header>
-  <main
-    id="showcase-main"
-    class="showcase-content showcase-core"
-    :class="{ 'showcase-layouts': currentPage === 'layouts' }"
-    tabindex="-1"
-  >
-    <h1 class="showcase-page-heading">{{ page.label }}</h1>
-    <template v-if="currentPage === 'core'">
-      <template v-for="{ id, title, components } in coreShowcaseGroups" :key="id">
+      </CmButton>
+    </template>
+
+    <template v-if="page.kind === 'core'">
+      <template v-for="({ id, title, components }, index) in coreShowcaseGroups" :key="id">
         <Typography v-if="id === 'actions'" />
-        <CmSection :id="id" surface class="showcase-group" :aria-labelledby="`group-${id}`" tabindex="-1">
-          <h2 :id="`group-${id}`" class="showcase-group-label">{{ title }}</h2>
-          <CmGrid class="showcase-component-list">
-            <ContractExamples v-for="slug in components" :key="slug" :slug="slug" />
-            <ConfirmDialogExamples v-if="id === 'modals'" />
-          </CmGrid>
-        </CmSection>
+        <ShowcaseGroup :id="id" :title="title" :divider="index > 0">
+          <ContractExamples v-for="slug in components" :key="slug" :slug="slug" />
+          <ConfirmDialogExamples v-if="id === 'modals'" />
+        </ShowcaseGroup>
       </template>
     </template>
-    <ColorsShowcase v-else-if="currentPage === 'colors'" />
-    <div v-else-if="currentPage === 'layouts'" class="layout-guide">
-      <LayoutShowcase />
-    </div>
-    <template v-else>
+    <ColorsShowcase v-else-if="page.kind === 'colors'" />
+    <LayoutShowcase v-else-if="page.kind === 'layouts' || layoutComponent" :slug="page.slug" />
+    <Typography v-else-if="page.kind === 'typography'" />
+    <RecipeShowcase v-else-if="page.kind === 'recipe' && page.slug" :slug="page.slug" />
+    <ConfirmDialogExamples v-else-if="page.slug === 'confirm-dialog'" heading="h2" />
+    <ContractExamples v-else-if="page.kind === 'component' && page.slug" :slug="page.slug" heading="h2" />
+    <template v-else-if="page.kind === 'icons'">
       <IconsShowcase />
-      <IconExample />
+      <IconFixture />
     </template>
-  </main>
+  </ShowcaseShell>
 </template>

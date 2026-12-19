@@ -10,11 +10,11 @@ import CmStack from './stack/CmStack.vue';
 
 describe('Vue layout primitives', () => {
   const semanticCases: Array<{ component: Component; elements: string[]; name: string }> = [
-    { component: CmContainer, elements: ['div', 'main', 'section'], name: 'Container' },
-    { component: CmStack, elements: ['div', 'section', 'ul', 'ol'], name: 'Stack' },
-    { component: CmInline, elements: ['div', 'nav', 'ul'], name: 'Inline' },
-    { component: CmSection, elements: ['section', 'div', 'article', 'aside'], name: 'Section' },
-    { component: CmGrid, elements: ['div', 'section', 'ul', 'ol'], name: 'Grid' },
+    { component: CmContainer as Component, elements: ['div', 'main', 'section'], name: 'Container' },
+    { component: CmStack as Component, elements: ['div', 'section', 'ul', 'ol'], name: 'Stack' },
+    { component: CmInline as Component, elements: ['div', 'nav', 'ul'], name: 'Inline' },
+    { component: CmSection as Component, elements: ['section', 'div', 'article', 'aside'], name: 'Section' },
+    { component: CmGrid as Component, elements: ['div', 'section', 'ul', 'ol'], name: 'Grid' },
   ];
 
   it('lets fluid Container override size and forwards root attributes', () => {
@@ -23,7 +23,7 @@ describe('Vue layout primitives', () => {
       props: { element: 'main', fluid: true, size: 'lg' },
       slots: { default: 'Content' },
     });
-    expect(wrapper.element.tagName).toBe('MAIN');
+    expect((wrapper.element as Element).tagName).toBe('MAIN');
     expect(wrapper.classes()).toEqual(['cm-container', 'cm-container--fluid', 'consumer']);
     expect(wrapper.attributes('aria-label')).toBe('Workspace');
   });
@@ -39,7 +39,7 @@ describe('Vue layout primitives', () => {
         props: { element },
         slots: { default: 'Content' },
       });
-      expect(wrapper.element.tagName).toBe(element.toUpperCase());
+      expect((wrapper.element as Element).tagName).toBe(element.toUpperCase());
       expect(wrapper.classes()).toContain('consumer');
       expect(wrapper.attributes('data-layout')).toBe(element);
       expect(wrapper.text()).toBe('Content');
@@ -52,7 +52,7 @@ describe('Vue layout primitives', () => {
       attrs: { 'aria-label': 'Article' },
       slots: { default: 'Content' },
     });
-    expect(wrapper.element.tagName).toBe('ARTICLE');
+    expect((wrapper.element as Element).tagName).toBe('ARTICLE');
     expect(wrapper.attributes('aria-label')).toBe('Article');
     expect(wrapper.text()).toBe('Content');
   });

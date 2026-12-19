@@ -28,7 +28,7 @@ describe('Vue advanced input components', () => {
     });
     const form = document.createElement('form');
     document.body.append(form);
-    form.append(wrapper.element);
+    form.append(wrapper.element as Element);
 
     await wrapper.get('.cm-select').trigger('click');
     expect(wrapper.get('.cm-select__listbox').attributes('hidden')).toBeUndefined();
@@ -159,7 +159,7 @@ describe('Vue advanced input components', () => {
     });
     const form = document.createElement('form');
     document.body.append(form);
-    form.append(wrapper.element);
+    form.append(wrapper.element as Element);
 
     expect(wrapper.get('.cm-select__value').text()).toBe('Weekly');
     await wrapper.get('[data-cm-select-clear]').trigger('click');
@@ -201,7 +201,7 @@ describe('Vue advanced input components', () => {
       attrs: { name: 'date', 'aria-label': 'Date' },
     });
     const form = document.createElement('form');
-    form.append(wrapper.element);
+    form.append(wrapper.element as Element);
 
     await wrapper.get('button.cm-date-picker').trigger('click');
     // An empty picker opens on the current month, so the assertion reads the day it actually offers.

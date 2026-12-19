@@ -1,6 +1,6 @@
 .cm-container {
   inline-size: 100%;
-  max-inline-size: var(--cm-container-max-width, 80rem);
+  max-inline-size: var(--cm-container-max-width, var(--cm-breakpoint-xl));
   margin-inline: auto;
   padding-inline: var(--cm-container-padding, var(--cm-space-4));
 }

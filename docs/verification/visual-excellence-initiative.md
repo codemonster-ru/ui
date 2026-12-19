@@ -114,8 +114,8 @@ relevant comparisons. Native inactive controls use the [WCAG inactive exception]
 ## Showcase refinements
 
 - The [Vue matrix](../../examples/ui-showcase/src/App.vue) and [Vanilla generator](../../scripts/build/build-vanilla-showcase.mjs)
-  use the same section order and native hash destinations. The [shared shell](../../examples/shared/showcase-shell.css)
-  applies the responsive title hierarchy and spacing. At 360 px, the heading grows from 20 to
+  use the same section order and native hash destinations. At the time of this review, the showcase shell
+  applied the responsive title hierarchy and spacing. At 360 px, the heading grows from 20 to
   28 px. At 1,440 px, it grows to 34 px. The section headings stay at 24 px. Nine links make
   the matrix navigable by keyboard immediately below the title.
 - The [typography specimen](../../examples/shared/showcase-typography.mts) used Russian text

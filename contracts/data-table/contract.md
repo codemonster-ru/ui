@@ -16,11 +16,11 @@ An optional non-empty `visibleColumnKeys` collection of unique keys selects and 
 columns. Every key must identify a declared column; row cells remain validated against the complete
 column collection.
 
-Applications format dates, numbers, status labels, and links before or around this baseline. The
-shared data API deliberately excludes arbitrary HTML cells, client-side query execution, multi-sort,
-interactive column reordering, pinning, and resizing. Rich row content belongs in an
-application-owned `Table` composition; advanced query, layout, and persistence policy remains with
-the application rather than crossing the scalar boundary through callbacks or framework-only slots.
+Applications format dates, numbers, status labels, and links before or around this baseline.
+The shared API includes logical column pinning and opt-in resizing. Applications own remote queries
+and persistence of column state. DataTable supports local single-column sorting. Multi-sort and
+interactive reordering are VueForge compatibility features. Use trusted adapter composition, such as
+a Vue slot or authored HTML, when cells or headers require richer content.
 
 ## Structure and states
 
@@ -101,9 +101,17 @@ rows compose `Skeleton` with an authored `Table`; DataTable does not own a secon
 With resizable columns, each adjacent resizable pair has a focusable vertical separator.
 Pointer drag, Left or Right Arrow, and double-click redistribute the pair's combined width,
 within the two columns' size bounds. Double-click fits the first column to its widest
-rendered cell. The Vue adapter reports `update:columnWidths` during a resize and
-`column-resize-end` at the end. Vanilla dispatches the corresponding
-`cm:data-table-column-widths-change` and `cm:data-table-column-resize-end` events.
+rendered cell. Enhancement adds one **Column widths** disclosure for a table with at least one
+resizable boundary. It offers each resizable boundary by the separator's accessible name,
+prefills the current width, and accepts whole-pixel values. Applying uses the current boundary and
+clamps the value to the displayed range. Invalid text is marked and keeps focus in the width field.
+Apply and Escape return focus to the disclosure. Escape and invalid input leave widths unchanged. The editor's labels are localizable
+through the [DataTable guide](../../docs/components/data-tables.md#resizing-columns).
+
+Vue reports `update:columnWidths` during a resize and `column-resize-end` at the end.
+Vanilla dispatches the corresponding `cm:data-table-column-widths-change` and
+`cm:data-table-column-resize-end` events. Applying a width through the disclosure emits one change
+and one resize-end through the same path as a committed separator action.
 
 A column's `pinned` value of `start` or `end` keeps it at that logical edge while the table scrolls.
 The Vue adapter groups the visible columns by pin side and retains each group's order. Vanilla

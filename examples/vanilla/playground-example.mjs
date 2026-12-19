@@ -1,8 +1,3 @@
-const editor = document.querySelector('#playground-editor');
-const preview = document.querySelector('#playground-preview');
-const status = editor.querySelector('[data-playground-status]');
-const startingPreview = preview.srcdoc;
-
 const previewPolicy = [
   "default-src 'none'",
   "script-src 'unsafe-inline'",
@@ -16,14 +11,25 @@ function quoteForScript(source) {
   return JSON.stringify(source).replaceAll('<', '\\u003c');
 }
 
-editor.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const fields = new FormData(editor);
-  const html = quoteForScript(fields.get('html'));
-  const css = quoteForScript(fields.get('css'));
-  const js = quoteForScript(fields.get('js'));
+export function connectPlayground(root) {
+  const editor = root.querySelector('#playground-editor');
+  const preview = root.querySelector('#playground-preview');
+  const status = editor.querySelector('[data-playground-status]');
+  const actions = editor.querySelector('[data-playground-actions]');
+  const startingPreview = preview.srcdoc;
+  const controller = new AbortController();
+  const { signal } = controller;
 
-  preview.srcdoc = `<!doctype html>
+  editor.addEventListener(
+    'submit',
+    (event) => {
+      event.preventDefault();
+      const fields = new FormData(editor);
+      const html = quoteForScript(fields.get('html'));
+      const css = quoteForScript(fields.get('css'));
+      const js = quoteForScript(fields.get('js'));
+
+      preview.srcdoc = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -44,13 +50,24 @@ editor.addEventListener('submit', (event) => {
   </script>
 </body>
 </html>`;
-  status.textContent = 'Preview updated.';
-});
+      status.textContent = 'Preview updated.';
+    },
+    { signal },
+  );
 
-editor.querySelector('[data-playground-reset]').addEventListener('click', () => {
-  editor.reset();
-  preview.srcdoc = startingPreview;
-  status.textContent = 'Example restored.';
-});
+  editor.querySelector('[data-playground-reset]').addEventListener(
+    'click',
+    () => {
+      editor.reset();
+      preview.srcdoc = startingPreview;
+      status.textContent = 'Example restored.';
+    },
+    { signal },
+  );
 
-editor.querySelector('[data-playground-actions]').hidden = false;
+  actions.hidden = false;
+  return () => {
+    controller.abort();
+    actions.hidden = true;
+  };
+}

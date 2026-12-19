@@ -162,8 +162,8 @@ function select(event: MouseEvent): void {
     </component>
     <Teleport v-if="hasChildren" :to="props.submenuTarget ?? 'body'" :disabled="!props.submenuTarget">
       <ul
-        ref="submenu"
         :id="props.submenuTarget ? panelId : undefined"
+        ref="submenu"
         class="cm-menu-bar__submenu"
         role="menu"
         :aria-label="props.item.label"

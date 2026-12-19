@@ -7,7 +7,7 @@ import type { CmGridElement } from './grid.types';
 defineOptions({ inheritAttrs: false });
 const elements: readonly CmGridElement[] = ['div', 'section', 'ul', 'ol'];
 const props = defineProps({
-  as: String,
+  as: { type: String, default: undefined },
   element: {
     type: String as PropType<CmGridElement>,
     default: 'div',

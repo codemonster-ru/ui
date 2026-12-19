@@ -1,0 +1,171 @@
+.showcase-shell {
+  --cm-app-shell-frame-width: 100rem;
+  --showcase-header-offset: var(--cm-sticky-top-offset, var(--cm-layout-header-height));
+}
+
+.showcase-shell > .cm-app-shell__body > :is(.cm-app-shell__sidebar, .cm-app-shell__aside) {
+  scroll-padding-block: var(--cm-space-2);
+}
+
+.showcase-shell > .cm-app-shell__body > .cm-app-shell__aside {
+  border-inline-start: 0;
+  background: transparent;
+}
+
+.showcase-shell :is(#showcase-main, .showcase-catalog [id]:not(.showcase-demo, .showcase-demo *)),
+.showcase-shell #showcase-main :focus {
+  scroll-margin-block-start: calc(var(--showcase-header-offset) + var(--cm-space-4));
+}
+
+/* At enlarged text sizes the Core columns can be narrower than a word in a Link legend. */
+.showcase-shell .showcase-core #demo-link .showcase-variant-title {
+  overflow-wrap: anywhere;
+}
+
+.showcase-shell .showcase-compact-size-sample {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.showcase-shell .showcase-typography {
+  overflow-wrap: anywhere;
+}
+
+.showcase-shell .layout-preview__viewport > .layout-preview__frame {
+  margin: 0 auto;
+}
+
+/* Match the 4.5rem collapsed AppShell track. */
+.showcase-shell .showcase-nav-menu-compact {
+  grid-template-columns: minmax(0, 4.5rem);
+}
+
+.showcase-shell .showcase-inline-scroll {
+  grid-template-columns: max-content;
+  justify-content: safe center;
+}
+
+@media (width >= 640px) {
+  .showcase-shell .showcase-tabs-width,
+  .showcase-shell .showcase-menu-bar-width {
+    grid-template-columns: minmax(0, 50%);
+  }
+}
+
+@media (width >= 1024px) {
+  .showcase-shell .showcase-tabs-width {
+    grid-template-columns: minmax(0, 25%);
+  }
+}
+
+.showcase-disclosure-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.showcase-navigation-disclosure:not([open]) .showcase-disclosure-open-icon,
+.showcase-sections-disclosure:not([open]) .showcase-disclosure-open-icon,
+.showcase-navigation-disclosure[open] .showcase-disclosure-closed-icon,
+.showcase-sections-disclosure[open] .showcase-disclosure-closed-icon {
+  display: none;
+}
+
+.showcase-disclosure-toggle ~ :is(.showcase-navigation, .showcase-sections) {
+  margin-block-start: var(--cm-space-2);
+}
+
+.showcase-aside-label {
+  margin: 0 0 var(--cm-space-2);
+  margin-inline-start: calc(var(--cm-space-4) + var(--cm-border-width));
+  text-transform: uppercase;
+}
+
+.showcase-navigation .cm-nav-menu__group-label {
+  margin-inline-start: calc(-1 * var(--cm-field-padding-inline-sm));
+}
+
+/* The catalog offers names as documentation links, where the full name must stay readable. */
+.showcase-navigation :is(.cm-nav-menu__label, .cm-nav-menu__group-label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 64em) {
+  .showcase-navigation-disclosure > summary {
+    display: none;
+  }
+
+  .showcase-disclosure-toggle ~ .showcase-navigation {
+    margin-block-start: 0;
+  }
+}
+
+@media (width >= 80em) {
+  .showcase-sections-disclosure > summary {
+    display: none;
+  }
+
+  .showcase-disclosure-toggle ~ .showcase-sections {
+    margin-block-start: 0;
+  }
+}
+
+@media (width < 80em) {
+  .showcase-shell > .cm-app-shell__body > .cm-app-shell__aside {
+    display: block;
+    padding-block: var(--cm-space-2);
+    border-block: var(--cm-border-width) solid var(--cm-color-border-divider);
+  }
+
+  .showcase-shell[data-showcase-compact-aside] > .cm-app-shell__body > .cm-app-shell__aside {
+    border-block-start: 0;
+  }
+
+  .showcase-aside-label {
+    display: none;
+  }
+
+  .showcase-sections {
+    max-block-size: 35dvb;
+    overflow-y: auto;
+  }
+}
+
+@media (64em <= width < 80em) {
+  .showcase-shell > .cm-app-shell__body {
+    grid-template-rows: 1fr auto;
+  }
+
+  .showcase-shell[data-showcase-compact-aside] > .cm-app-shell__body {
+    grid-template-rows: auto 1fr;
+  }
+
+  .showcase-shell > .cm-app-shell__body > .cm-app-shell__sidebar {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .showcase-shell > .cm-app-shell__body > :is(.cm-app-shell__content, .cm-app-shell__aside) {
+    grid-column: 2;
+  }
+}
+
+@media (width < 64em) {
+  .showcase-shell > .cm-app-shell__body:has(> .cm-app-shell__sidebar) {
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .showcase-shell[data-showcase-compact-aside] > .cm-app-shell__body:has(> .cm-app-shell__sidebar) {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .showcase-shell > .cm-app-shell__body > .cm-app-shell__sidebar {
+    padding-block: var(--cm-space-2);
+    border-inline-end: 0;
+    border-block-end: var(--cm-border-width) solid var(--cm-color-border-divider);
+  }
+
+  .showcase-navigation {
+    max-block-size: 50dvb;
+    overflow-y: auto;
+  }
+}

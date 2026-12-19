@@ -6,7 +6,7 @@ import { menuBarKeyAction } from '@codemonster-ru/ui-runtime/core';
 import { useCmHydrated } from '../../internal/hydration';
 import { mergeCmClasses, omitCmOwnedAttrs } from '../../internal/root-attributes';
 import CmMenuBarNode from './CmMenuBarNode.vue';
-import type { CmMenuBarItem, CmMenuBarVariant } from './menu-bar.types';
+import type { CmMenuBarItem } from './menu-bar.types';
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
@@ -16,11 +16,6 @@ const props = defineProps({
   listId: { type: String, default: undefined },
   modelValue: { type: String as PropType<string | null>, default: undefined },
   defaultValue: { type: String as PropType<string | null>, default: null },
-  variant: {
-    type: String as PropType<CmMenuBarVariant>,
-    default: 'default',
-    validator: (value: string) => ['default', 'pills'].includes(value),
-  },
   ariaLabel: { type: String, default: 'Main menu' },
   linkComponent: { type: [String, Object, Function] as PropType<string | Component>, default: undefined },
 });
@@ -47,9 +42,7 @@ watchEffect(() => {
 });
 
 const openPath = computed(() => props.openPath ?? localPath.value);
-const classes = computed(() =>
-  mergeCmClasses('cm-menu-bar', props.variant === 'pills' && 'cm-menu-bar--pills', attrs.class),
-);
+const classes = computed(() => mergeCmClasses('cm-menu-bar', attrs.class));
 const rootAttrs = () => omitCmOwnedAttrs(attrs, ['class', 'aria-label', 'data-cm-controller']);
 
 const menuItems = computed(() => {

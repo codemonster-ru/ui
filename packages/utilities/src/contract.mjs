@@ -142,6 +142,25 @@ export const borderUtilities = Object.freeze({
   'rounded-round': { 'border-radius': tokenVariable('radiusRound') },
 });
 
+export const focusUtilities = Object.freeze({
+  'skip-link': {
+    position: 'fixed',
+    'inset-block-start': tokenVariable('space3'),
+    'inset-inline': tokenVariable('space3'),
+    'z-index': 'calc(var(--cm-z-index-sticky, 10) + 1)',
+    'inline-size': 'fit-content',
+    'padding-block': tokenVariable('space2'),
+    'padding-inline': tokenVariable('space3'),
+    'border-radius': tokenVariable('radiusControl'),
+    background: tokenVariable('colorBackgroundSurface'),
+    'overflow-wrap': 'anywhere',
+  },
+  'skip-link:not(:focus)': {
+    'clip-path': 'inset(50%)',
+    'pointer-events': 'none',
+  },
+});
+
 export const responsiveBreakpoints = Object.freeze(
   Object.fromEntries(['sm', 'md', 'lg'].map((name) => [name, cmBreakpoints[name]])),
 );

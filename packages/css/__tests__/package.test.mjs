@@ -59,3 +59,20 @@ test('every distributed component stylesheet is reachable from styles.css', asyn
     );
   }
 });
+
+test('individual stylesheets include the styles of their owned components', async () => {
+  const dependencies = {
+    'column-chooser': ['checkbox', 'popover'],
+    dropdown: ['menu'],
+    'menu-bar': ['icon'],
+    'nav-menu': ['icon'],
+  };
+
+  for (const [component, children] of Object.entries(dependencies)) {
+    const css = await readFile(new URL(`../dist/components/${component}.css`, import.meta.url), 'utf8');
+    const imports = [...css.matchAll(/@import '\.\/([^']+)\.css';/gu)].map(([, name]) => name);
+    for (const child of children) {
+      assert.ok(imports.includes(child), `${component}.css must include ${child}.css`);
+    }
+  }
+});

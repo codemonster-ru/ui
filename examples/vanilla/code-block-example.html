@@ -5,23 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Code block</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./tokens/tokens.css" />
-    <link rel="stylesheet" href="./css/fonts.css" />
-    <link rel="stylesheet" href="./css/styles.css" />
-    <link rel="stylesheet" href="./code-block-example.css" />
+    <link rel="stylesheet" href="./css/preview.css" />
   </head>
   <body>
-    <main class="cm-container recipe-code-block-page">
+    <main class="cm-container cm-container--md cm-stack cm-py-6">
       <h1>Code block</h1>
-      <figure class="recipe-code-block" data-code-block>
-        <figcaption class="recipe-code-block__caption">
+      <figure class="cm-section cm-section--surface cm-stack cm-min-w-0" data-code-block>
+        <figcaption class="cm-inline cm-font-semibold">
           <span id="settings-caption">settings.js</span>
           <button class="cm-button cm-button--secondary cm-button--sm" type="button" data-code-copy hidden>
             <span class="cm-button__label">Copy code</span>
           </button>
         </figcaption>
         <!-- prettier-ignore -->
-        <pre class="recipe-code-block__source" role="region" aria-labelledby="settings-caption" tabindex="0"><code class="language-javascript">const settings = {
+        <pre class="cm-table__scroll cm-bg-canvas cm-p-3 cm-font-mono cm-text-sm" role="region" aria-labelledby="settings-caption" tabindex="0"><code class="language-javascript">const settings = {
   autoSave: true,
   message: 'Use &lt;main&gt; for the page content &amp; keep headings in order.',
 };
@@ -29,7 +26,7 @@
 if (settings.autoSave &amp;&amp; settings.message) {
   console.log(settings.message);
 }</code></pre>
-        <p class="recipe-code-block__status" role="status" data-code-status></p>
+        <p role="status" data-code-status></p>
       </figure>
     </main>
     <script type="module">

@@ -51,6 +51,7 @@ defineOptions({ inheritAttrs: false });
 type ModelValue = CmDatePickerValue<Multiple, Range>;
 const props = defineProps({
   id: { type: String, required: true },
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc requires the generic model type.
   modelValue: { type: [String, Array] as unknown as PropType<ModelValue>, default: '' },
   controlledValue: Boolean,
   multiple: Boolean as PropType<Multiple>,
@@ -96,6 +97,9 @@ const attrs = useAttrs();
 const precision = computed<CmCalendarPrecision>(() =>
   props.yearPicker ? 'year' : props.monthPicker ? 'month' : 'day',
 );
+const periodView = ref<CmCalendarPrecision>();
+const view = computed(() => periodView.value ?? precision.value);
+const viewLength = computed(() => ({ day: 10, month: 7, year: 4 })[view.value]);
 const hasTime = computed(() => props.showTime && precision.value === 'day');
 const minuteStep = computed(() => calendarMinuteStep(props.minuteStep));
 
@@ -168,8 +172,11 @@ watch(
       const calendar = calendarRef.value;
       const focusInCalendar = Boolean(calendar?.contains(calendar.ownerDocument.activeElement));
       const anchor = initialPickerDate();
-      if (currentPrecision !== previousPrecision) yearStart.value = calendarYearRangeStart(anchor);
-      setFocusedDate(anchor, focusInCalendar);
+      if (currentPrecision !== previousPrecision) {
+        periodView.value = undefined;
+        yearStart.value = calendarYearRangeStart(anchor);
+      }
+      setFocusedDate(anchor.slice(0, viewLength.value), focusInCalendar);
       if (isOpen.value && time) setTimeDraft(anchor, calendarTimeValue(firstDate.value) ?? draftTime.value ?? 0);
     }
   },
@@ -217,26 +224,40 @@ const firstDayOfWeek = computed(() =>
     : 0,
 );
 const weekdays = computed(() => weekdayLabels(firstDayOfWeek.value, props.locale));
+const viewMin = computed(() => minDate.value?.slice(0, viewLength.value));
+const viewMax = computed(() => maxDate.value?.slice(0, viewLength.value));
+const periodLabels = computed(() => ({
+  month: props.labels.chooseMonth ?? 'Choose month',
+  year: props.labels.chooseYear ?? 'Choose year',
+}));
+const periodTitle = computed(() => {
+  const date = parseCalendarValue(visibleMonth.value, view.value);
+  return date
+    ? new Intl.DateTimeFormat(props.locale ?? 'en-US', {
+        month: view.value === 'day' ? 'long' : undefined,
+        year: 'numeric',
+      }).formatToParts(date)
+    : [];
+});
 const navigationLabels = computed(() => {
   const { labels } = props;
-  if (precision.value === 'year')
-    return [labels.previousDecade ?? 'Previous decade', labels.nextDecade ?? 'Next decade'];
-  if (precision.value === 'month') return [labels.previousYear ?? 'Previous year', labels.nextYear ?? 'Next year'];
+  if (view.value === 'year') return [labels.previousDecade ?? 'Previous decade', labels.nextDecade ?? 'Next decade'];
+  if (view.value === 'month') return [labels.previousYear ?? 'Previous year', labels.nextYear ?? 'Next year'];
   return [labels.previousMonth ?? props.previousMonthLabel, labels.nextMonth ?? props.nextMonthLabel];
 });
 const weeks = computed(() => {
   const grid = buildCalendarGrid({
     month: visibleMonth.value,
-    selected: hasTime.value ? currentDates.value.map(dayValue) : currentDates.value,
-    range: selectionMode.value === 'range',
-    min: minDate.value,
-    max: maxDate.value,
+    selected: currentDates.value.map((date) => date.slice(0, viewLength.value)),
+    range: selectionMode.value === 'range' && view.value === precision.value,
+    min: viewMin.value,
+    max: viewMax.value,
     firstDayOfWeek: firstDayOfWeek.value,
     locale: props.locale,
-    precision: precision.value,
+    precision: view.value,
     yearStart: yearStart.value,
   });
-  if (!hasTime.value) return grid;
+  if (!hasTime.value || view.value !== 'day') return grid;
   return grid.map((row) =>
     row.map((day) => ({ ...day, disabled: day.disabled || !calendarDateHasTime(day.value, timeSettings.value) })),
   );
@@ -269,6 +290,8 @@ const triggerAttrs = () =>
     'data-cm-filled': currentDates.value.length > 0 || undefined,
     'data-cm-date-picker-mode': selectionMode.value === 'single' ? undefined : selectionMode.value,
     'data-cm-date-picker-precision': precision.value === 'day' ? undefined : precision.value,
+    'data-cm-date-picker-choose-month': props.labels.chooseMonth,
+    'data-cm-date-picker-choose-year': props.labels.chooseYear,
     'data-cm-date-picker-show-time': hasTime.value || undefined,
     'data-cm-date-picker-minute-step': hasTime.value ? minuteStep.value : undefined,
     'data-cm-date-picker-placement': placement.value === 'bottom-end' ? placement.value : undefined,
@@ -288,6 +311,7 @@ function setOpen(open: boolean, restoreFocus = false): void {
   isOpen.value = open;
   showOpenRing.value = open;
   if (open) {
+    periodView.value = undefined;
     const focus = initialPickerDate();
     yearStart.value = calendarYearRangeStart(focus);
     setFocusedDate(focus, true);
@@ -310,7 +334,7 @@ function boundedDate(value: string): string {
 }
 
 function setFocusedDate(value: string, focus: boolean): void {
-  if (precision.value === 'year') yearStart.value = calendarYearRangeStart(value, yearStart.value);
+  if (view.value === 'year') yearStart.value = calendarYearRangeStart(value, yearStart.value);
   focusedDate.value = value;
   visibleMonth.value = value;
   if (!focus) return;
@@ -327,12 +351,12 @@ function adjacentPeriod(delta: number): string | null {
   const target = calendarAdjacentPeriod(
     visibleMonth.value,
     delta,
-    precision.value,
+    view.value,
     yearStart.value,
-    minDate.value,
-    maxDate.value,
+    viewMin.value,
+    viewMax.value,
   );
-  if (!hasTime.value || target === null) return target;
+  if (!hasTime.value || view.value !== 'day' || target === null) return target;
   const available = calendarNearestAvailableDay(target, timeSettings.value);
   return available.slice(0, 7) !== visibleMonth.value.slice(0, 7) && calendarDateHasTime(available, timeSettings.value)
     ? available
@@ -340,6 +364,7 @@ function adjacentPeriod(delta: number): string | null {
 }
 
 function reportValue(dates: string[]): void {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- selectionMode reflects the generic Multiple and Range props.
   const value = (selectionMode.value === 'single' ? (dates[0] ?? '') : dates.slice()) as ModelValue;
   emit('update:modelValue', value);
   emit('valueChange', value);
@@ -350,8 +375,24 @@ function commit(dates: string[]): void {
   reportValue(dates);
 }
 
+function showPeriod(period: CmCalendarPrecision, value = visibleMonth.value): void {
+  periodView.value = period === precision.value ? undefined : period;
+  const anchor = (value + '-01-01').slice(0, viewLength.value);
+  let target = boundCalendarDate(anchor, viewMin.value, viewMax.value);
+  if (period === 'year') yearStart.value = calendarYearRangeStart(target);
+  if (period === 'day' && hasTime.value) {
+    target = calendarNearestAvailableDay(target, timeSettings.value);
+    setTimeDraft(target, draftTime.value ?? 0);
+  }
+  setFocusedDate(target, true);
+}
+
 function selectDay(value: string, disabled: boolean): void {
   if (disabled || props.disabled || props.readonly) return;
+  if (view.value !== precision.value) {
+    showPeriod(view.value === 'year' ? 'month' : 'day', value);
+    return;
+  }
   const mode = selectionMode.value;
   if (hasTime.value) {
     setTimeDraft(value, draftTime.value ?? 0);
@@ -424,13 +465,13 @@ function onCalendarKeydown(event: KeyboardEvent): void {
 function onDayKeydown(event: KeyboardEvent, value: string): void {
   const day = event.currentTarget as HTMLElement;
   const rtl = day.ownerDocument.defaultView?.getComputedStyle(day).direction === 'rtl';
-  const target = calendarGridKeyTarget(value, event.key, precision.value, firstDayOfWeek.value, yearStart.value, rtl);
+  const target = calendarGridKeyTarget(value, event.key, view.value, firstDayOfWeek.value, yearStart.value, rtl);
   if (target === null) return;
   event.preventDefault();
   if (
-    parseCalendarValue(target, precision.value) &&
-    boundedDate(target) === target &&
-    (!hasTime.value || calendarDateHasTime(target, timeSettings.value))
+    parseCalendarValue(target, view.value) &&
+    boundCalendarDate(target, viewMin.value, viewMax.value) === target &&
+    (!hasTime.value || view.value !== 'day' || calendarDateHasTime(target, timeSettings.value))
   ) {
     setFocusedDate(target, true);
   }
@@ -579,6 +620,8 @@ useCmHydrated();
             :aria-label="navigationLabels[0]"
             :disabled="isOpen && adjacentPeriod(-1) === null ? true : undefined"
             data-cm-date-picker-previous
+            :data-cm-date-picker-year-label="props.labels.previousYear"
+            :data-cm-date-picker-decade-label="props.labels.previousDecade"
             @click="changePeriod(-1)"
           >
             <svg
@@ -594,15 +637,34 @@ useCmHydrated();
               <polyline points="15 5.75 8.75 12 15 18.25" />
             </svg>
           </button>
-          <span :id="monthId" class="cm-date-picker__month" aria-live="polite" data-cm-date-picker-month>{{
-            isOpen ? calendarGridTitle(visibleMonth, precision, yearStart, props.locale) : ''
-          }}</span>
+          <span :id="monthId" class="cm-date-picker__month" aria-live="polite" data-cm-date-picker-month>
+            <template v-if="isOpen && view === 'year'">{{
+              calendarGridTitle(visibleMonth, view, yearStart, props.locale)
+            }}</template>
+            <template v-else-if="isOpen">
+              <template v-for="(part, index) in periodTitle" :key="index">
+                <button
+                  v-if="part.type === 'month' || part.type === 'year'"
+                  type="button"
+                  class="cm-date-picker__navigation cm-date-picker__period"
+                  :data-cm-date-picker-view="part.type"
+                  :aria-label="`${periodLabels[part.type]}: ${part.value}`"
+                  @click="showPeriod(part.type)"
+                >
+                  {{ part.value }}
+                </button>
+                <template v-else>{{ part.value }}</template>
+              </template>
+            </template>
+          </span>
           <button
             class="cm-date-picker__navigation"
             type="button"
             :aria-label="navigationLabels[1]"
             :disabled="isOpen && adjacentPeriod(1) === null ? true : undefined"
             data-cm-date-picker-next
+            :data-cm-date-picker-year-label="props.labels.nextYear"
+            :data-cm-date-picker-decade-label="props.labels.nextDecade"
             @click="changePeriod(1)"
           >
             <svg
@@ -621,12 +683,12 @@ useCmHydrated();
         </header>
         <div
           class="cm-date-picker__grid"
-          :class="{ 'cm-date-picker__grid--period': precision !== 'day' }"
+          :class="{ 'cm-date-picker__grid--period': view !== 'day' }"
           role="grid"
           :aria-labelledby="monthId"
-          :aria-multiselectable="selectionMode !== 'single' || undefined"
+          :aria-multiselectable="(view === precision && selectionMode !== 'single') || undefined"
         >
-          <div v-if="precision === 'day'" class="cm-date-picker__weekdays" role="row">
+          <div v-if="view === 'day'" class="cm-date-picker__weekdays" role="row">
             <span v-for="(label, index) in weekdays" :key="index" class="cm-date-picker__weekday" role="columnheader">
               {{ label }}
             </span>
@@ -662,7 +724,7 @@ useCmHydrated();
             </div>
           </div>
         </div>
-        <div v-if="hasTime" class="cm-date-picker__time" data-cm-date-picker-time>
+        <div v-if="hasTime" v-show="view === 'day'" class="cm-date-picker__time" data-cm-date-picker-time>
           <span :id="timeLabelId" class="cm-date-picker__time-label">{{ props.labels.time ?? 'Time' }}</span>
           <div class="cm-date-picker__time-controls" role="group" :aria-labelledby="timeLabelId">
             <div

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { URL } from 'node:url';
+import { readCssForContract } from './read-css-for-contract.mjs';
 
-const controlCss = await readFile(new URL('../dist/primitives/control.css', import.meta.url), 'utf8');
+const controlCss = await readCssForContract(new URL('../dist/primitives/control.css', import.meta.url));
 const surfaceCss = await readFile(new URL('../dist/primitives/surface.css', import.meta.url), 'utf8');
 
 test('ships token-backed control geometry and sizes', () => {

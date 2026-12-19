@@ -8,7 +8,7 @@ const run = promisify(execFile);
 const root = resolve(import.meta.dirname, '../..');
 const production = resolve(import.meta.dirname, 'dist');
 const development = resolve(import.meta.dirname, '.generated');
-const packages = ['tokens', 'icons', 'runtime', 'css', 'vue', 'layouts'];
+const packages = ['tokens', 'icons', 'runtime', 'css', 'utilities', 'vue', 'layouts'];
 
 async function build(packagesToBuild) {
   for (const name of packages) {
@@ -72,7 +72,9 @@ export default defineConfig(({ isPreview }) => ({
               const changed = new Set(pending);
               pending.clear();
               try {
+                if (changed.has('tokens')) changed.add('utilities');
                 await build(changed);
+                server.moduleGraph.invalidateAll();
                 server.ws.send({ type: 'full-reload', path: '*' });
               } catch (error) {
                 server.config.logger.error(error.message);

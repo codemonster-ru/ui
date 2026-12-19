@@ -16,11 +16,11 @@ test('owns immutable border and radius foundations', () => {
   assert.equal(Object.isFrozen(cmRadiusTokens), true);
   assert.deepEqual(cmBorderTokens, { borderWidth: '1px', borderWidthThick: '2px' });
   assert.deepEqual(cmRadiusTokens, {
-    radius: '0.75rem',
+    radius: '0.625rem',
     radiusControl: 'calc(var(--cm-radius) - 0.125rem)',
     radiusControlTight: 'calc(var(--cm-radius) - 0.25rem)',
     radiusSurface: 'var(--cm-radius)',
-    radiusOverlay: 'calc(var(--cm-radius) + 0.125rem)',
+    radiusOverlay: 'calc(var(--cm-radius) + 0.25rem)',
     radiusRound: '999px',
   });
 });
@@ -30,9 +30,8 @@ test('owns reusable surface and overlay shadows', () => {
   assert.equal(Object.isFrozen(cmShadowTokens), true);
   assert.deepEqual(cmShadowTokens, {
     shadowNone: 'none',
-    shadowSurface: '0 1px 2px color-mix(in srgb, var(--cm-color-text-primary) 4%, transparent)',
-    shadowOverlay:
-      '0 var(--cm-space-1) calc(var(--cm-space-4) * 0.625) color-mix(in srgb, var(--cm-palette-neutral-1000) 16%, transparent), 0 var(--cm-border-width) calc(var(--cm-space-1) / 2) color-mix(in srgb, var(--cm-palette-neutral-1000) 10%, transparent)',
+    shadowSurface: 'none',
+    shadowOverlay: '0 6px 18px rgb(0 0 0 / 16%), 0 2px 4px rgb(0 0 0 / 8%)',
   });
 
   for (const value of Object.values(cmShadowTokens)) assert.doesNotMatch(value, /--vf-/);

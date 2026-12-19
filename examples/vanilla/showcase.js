@@ -3,15 +3,16 @@ import { mountLayoutPreviews } from './showcase-layouts.js';
 import { createRuntime } from './runtime.js';
 import { fillContrastTable } from './showcase-reference.js';
 import { copyIcon, filterIcons } from './showcase-icon-catalog.js';
-import { revealShowcaseLink } from './showcase-navigation.js';
+import { mountShowcaseNavigation } from './showcase-navigation.js';
 import {
   handleShowcaseDemoClick,
   isShowcaseValueValid,
   mountShowcasePaginationAnnouncement,
+  mountShowcaseWidthControls,
   selectShowcaseNavItem,
 } from './showcase-inline.mjs';
 
-document.getElementById('showcase-navigation')?.addEventListener('focusin', revealShowcaseLink);
+const shell = document.querySelector('.showcase-shell');
 
 const catalog = document.querySelector('.showcase-catalog');
 catalog.addEventListener('click', (event) => {
@@ -41,7 +42,11 @@ catalog.addEventListener('click', (event) => {
 
 fillContrastTable(catalog);
 mountLayoutPreviews(catalog);
-createRuntime().start(catalog);
+createRuntime().start(shell);
+for (const demo of catalog.querySelectorAll('[data-showcase-example="data-table-resizable"]')) {
+  mountShowcaseWidthControls(demo);
+}
+mountShowcaseNavigation(shell);
 
 const columnChooserExample = catalog.querySelector('[data-showcase-example="column-chooser-default"]');
 if (columnChooserExample) {
@@ -119,7 +124,7 @@ for (const invalidFieldset of catalog.querySelectorAll(
 
 const confirmationExamples = catalog.querySelector('#demo-confirm-dialog');
 if (confirmationExamples) {
-  const status = confirmationExamples.querySelector('[data-confirm-result] .cm-badge');
+  const status = confirmationExamples.querySelector('[data-confirm-message]');
   for (const example of confirmationExamples.querySelectorAll('[data-showcase-example]')) {
     const launcher = example.querySelector('[data-showcase-open]');
     const dialog = example.querySelector('dialog');
@@ -127,7 +132,6 @@ if (confirmationExamples) {
     const requestClose = () => dialog.dispatchEvent(new CustomEvent('cm:dialog-close-request'));
     const report = (result) => {
       status.textContent = `${launcher.textContent.trim()} · ${result}`;
-      status.hidden = false;
     };
     let confirming = false;
 

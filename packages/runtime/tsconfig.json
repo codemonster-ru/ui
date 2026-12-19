@@ -5,6 +5,7 @@
     "useDefineForClassFields": false,
     "declaration": true,
     "declarationMap": true,
+    "removeComments": true,
     "outDir": "dist",
     "rootDir": "src"
   },

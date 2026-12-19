@@ -16,17 +16,13 @@ const sizedCases: Record<string, string[]> = {
 
 const visualOptions: Record<string, Record<string, string[]>> = {
   'button/default': { variant: ['success', 'info', 'warn', 'help', 'contrast'] },
-  'icon-button/default': {
-    variant: ['primary', 'secondary', 'success', 'info', 'help', 'danger', 'contrast'],
-    size: ['sm', 'lg'],
-  },
   'link/default': { tone: ['muted'], underline: ['hover', 'always'] },
   'avatar/image': { shape: ['circle'] },
-  'container/default': { size: ['md', 'lg'] },
+  'container/default': { size: ['md', 'lg', 'xl', '2xl'] },
   'form-layout/default': { mode: ['stacked', 'horizontal'] },
   'sidebar-area/default': { appearance: ['plain'] },
   'aside-area/default': { appearance: ['plain'] },
-  'nav-menu/default': { expandMode: ['single'] },
+  'nav-menu/default': { expandMode: ['single'], variant: ['inline'] },
   'table-of-contents/default': { variant: ['pills'] },
   'group-box/default': { collapsible: ['false'] },
   'dialog/default': { size: sizes },

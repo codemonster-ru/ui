@@ -7,7 +7,7 @@ import type { CmStackElement } from './stack.types';
 defineOptions({ inheritAttrs: false });
 const elements: readonly CmStackElement[] = ['div', 'section', 'ul', 'ol'];
 const props = defineProps({
-  as: String,
+  as: { type: String, default: undefined },
   element: {
     type: String as PropType<CmStackElement>,
     default: 'div',

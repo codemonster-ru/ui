@@ -1,58 +1,13 @@
+@import '../primitives/field-control.css';
 @import '../primitives/form-validation.css';
 
 .cm-input {
   display: block;
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-block-size: var(--cm-control-height-md);
-  padding: 0.3125rem var(--cm-space-3);
-  border: var(--cm-border-width) solid var(--cm-color-border-interactive);
-  border-radius: var(--cm-radius-control);
   appearance: none;
-  background: var(--cm-color-background-surface);
-  color: var(--cm-color-text-primary);
-  font-family: inherit;
-  font-size: var(--cm-font-size-xl);
-  font-weight: var(--cm-font-weight-regular);
-  line-height: var(--cm-line-height-tight);
-  transition:
-    background-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
-    border-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
-    color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard);
-}
-
-.cm-input--sm {
-  min-block-size: var(--cm-control-height-sm);
-  padding: var(--cm-space-1) var(--cm-space-2);
-  font-size: var(--cm-font-size-md);
-}
-
-.cm-input--md {
-  min-block-size: var(--cm-control-height-md);
-}
-
-.cm-input--lg {
-  min-block-size: var(--cm-control-height-lg);
-  padding: var(--cm-space-2) 0.875rem;
-  font-size: var(--cm-font-size-2xl);
 }
 
 .cm-input::placeholder {
   color: var(--cm-color-text-placeholder);
-}
-
-.cm-input:disabled {
-  border-color: var(--cm-color-border-disabled);
-  background: var(--cm-color-background-surface-disabled);
-  color: var(--cm-color-text-disabled);
-  cursor: not-allowed;
-}
-
-.cm-input:read-only:where(:not(:disabled)) {
-  border-color: var(--cm-color-border-default);
-  background: var(--cm-color-background-surface-subtle);
-  color: var(--cm-color-text-secondary);
-  cursor: default;
 }
 
 .cm-input:read-only:where(:not(:disabled))::placeholder {
@@ -64,10 +19,11 @@
 }
 
 .cm-input-wrap {
-  --cm-input-action-size: var(--cm-icon-size-xl);
-  --cm-input-action-inset: 0.625rem;
-  --cm-input-action-step: calc(var(--cm-input-action-size) + var(--cm-space-1));
-  --cm-input-actions-space: 0px;
+  --cm-input-icon-size: var(--cm-field-icon-size-md);
+  --cm-input-adornment-inset: 0.625rem;
+  --cm-input-adornment-padding: 2.125rem;
+  --cm-input-action-step: calc(var(--cm-icon-size-xl) + var(--cm-space-1));
+  --cm-input-padding-end: var(--cm-field-padding-inline-md);
 
   position: relative;
   display: flex;
@@ -80,17 +36,16 @@
   min-inline-size: 0;
 }
 
-/* Keep overlays relative to the field row when a narrow input needs a second row. */
-.cm-input-wrap:where(:has(> .cm-input__trailing):has(> .cm-input__action)) {
+/* Keep the overlays relative to the input row as adornments move below it. */
+.cm-input-wrap:where(:has(> .cm-input__action)) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   container: cm-input-adornments / inline-size;
 }
 
-.cm-input-wrap:where(:has(> .cm-input__trailing):has(> .cm-input__action))
+.cm-input-wrap:where(:has(> .cm-input__action))
   > :is(.cm-input, .cm-input__leading, .cm-input__trailing, .cm-input__action) {
-  grid-area: 1 / 1 / 2 / 2;
+  grid-area: 1 / 1 / 2 / -1;
 }
 
 .cm-input__leading,
@@ -99,7 +54,6 @@
   z-index: 1;
   inset-block-start: 50%;
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   color: var(--cm-color-icon-secondary);
@@ -108,94 +62,34 @@
 }
 
 .cm-input__leading {
-  inset-inline-start: 0.625rem;
+  inset-inline-start: var(--cm-input-adornment-inset);
 }
 
 .cm-input__trailing {
-  inset-inline-end: 0.625rem;
+  inset-inline-end: var(--cm-input-adornment-inset);
 }
 
 .cm-input-wrap:has(.cm-input__leading) .cm-input {
-  padding-inline-start: 2.125rem;
+  padding-inline-start: var(--cm-input-adornment-padding);
 }
 
 .cm-input-wrap:has(.cm-input__trailing) .cm-input {
-  padding-inline-end: 2.125rem;
+  padding-inline-end: var(--cm-input-adornment-padding);
 }
 
 /* The reference leaves an adornment to its own content, so a textual one keeps its width; only an
    icon inside it is sized. Forcing the slot to a square clipped every adornment that is not one. */
 .cm-input-wrap:has(.cm-input--sm, .cm-input--md, .cm-input--lg) :is(.cm-input__leading, .cm-input__trailing) > svg {
-  inline-size: var(--cm-field-icon-size-md);
-  block-size: var(--cm-field-icon-size-md);
-}
-
-.cm-input-wrap:has(.cm-input--sm) .cm-input__leading {
-  inset-inline-start: var(--cm-space-2);
-}
-
-.cm-input-wrap:has(.cm-input--sm) .cm-input__trailing {
-  inset-inline-end: var(--cm-space-2);
-}
-
-.cm-input-wrap:has(.cm-input__leading) .cm-input--sm {
-  padding-inline-start: 1.875rem;
-}
-
-.cm-input-wrap:has(.cm-input__trailing) .cm-input--sm {
-  padding-inline-end: 1.875rem;
-}
-
-.cm-input-wrap:has(.cm-input__leading) .cm-input--lg {
-  padding-inline-start: 2.25rem;
-}
-
-.cm-input-wrap:has(.cm-input__trailing) .cm-input--lg {
-  padding-inline-end: 2.25rem;
+  inline-size: var(--cm-input-icon-size);
+  block-size: var(--cm-input-icon-size);
 }
 
 .cm-input__action {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: 50%;
-  inset-inline-end: var(--cm-input-action-inset);
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--cm-input-action-size);
-  block-size: var(--cm-input-action-size);
-  padding: 0;
-  border: 0;
-  border-radius: var(--cm-radius-control-tight);
-  background: transparent;
-  color: var(--cm-color-icon-secondary);
-  font: inherit;
-  cursor: pointer;
-  transform: translateY(-50%);
-}
-
-.cm-input__action:hover {
-  background: var(--cm-color-background-surface-hover);
-  color: var(--cm-color-icon-primary);
-}
-
-.cm-input__action:active {
-  background: var(--cm-color-background-surface-active);
-}
-
-.cm-input__action:focus-visible {
-  outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
-  outline-offset: var(--cm-border-width-thick);
+  inset-inline-end: var(--cm-input-adornment-inset);
 }
 
 .cm-input__action:has(+ .cm-input__action:not([hidden])) {
-  inset-inline-end: calc(var(--cm-input-action-inset) + var(--cm-input-action-step));
-}
-
-.cm-input__action-icon {
-  inline-size: var(--cm-field-icon-size-md);
-  block-size: var(--cm-field-icon-size-md);
+  inset-inline-end: calc(var(--cm-input-adornment-inset) + var(--cm-input-action-step));
 }
 
 .cm-input__action-icon--hide,
@@ -208,11 +102,21 @@
 }
 
 .cm-input-wrap:has(> .cm-input--sm) {
-  --cm-input-action-inset: var(--cm-space-2);
+  --cm-input-icon-size: var(--cm-field-icon-size-sm);
+  --cm-input-adornment-inset: var(--cm-space-2);
+  --cm-input-adornment-padding: 1.875rem;
+  --cm-input-padding-end: var(--cm-field-padding-inline-sm);
+}
+
+.cm-input-wrap:has(> .cm-input--lg) {
+  --cm-input-icon-size: var(--cm-field-icon-size-lg);
+  --cm-input-adornment-padding: 2.25rem;
+  --cm-input-padding-end: var(--cm-field-padding-inline-lg);
 }
 
 .cm-input-wrap:has(> .cm-input__action:not([hidden])) {
   --cm-input-actions-space: var(--cm-input-action-step);
+  --cm-input-trailing-inset: calc(var(--cm-input-adornment-inset) + var(--cm-input-actions-space));
 }
 
 .cm-input-wrap:has(> .cm-input__action:not([hidden]) + .cm-input__action:not([hidden])) {
@@ -220,15 +124,17 @@
 }
 
 .cm-input-wrap:has(> .cm-input__action:not([hidden])) > .cm-input {
-  padding-inline-end: calc(var(--cm-input-action-inset) + var(--cm-input-actions-space));
+  padding-inline-end: var(--cm-input-trailing-inset);
 }
 
 .cm-input-wrap:has(> .cm-input__action:not([hidden])) > .cm-input__trailing {
-  inset-inline-end: calc(var(--cm-input-action-inset) + var(--cm-input-actions-space));
+  inset-inline-end: var(--cm-input-trailing-inset);
 }
 
-.cm-input-wrap:has(> .cm-input__trailing):has(> .cm-input__action:not([hidden])) > .cm-input {
-  padding-inline-end: calc(var(--cm-input-action-inset) + var(--cm-input-actions-space) + var(--cm-icon-size-xl));
+@container cm-input-adornments (inline-size >= 12rem) {
+  .cm-input-wrap:has(> .cm-input__trailing):has(> .cm-input__action:not([hidden])) > .cm-input {
+    padding-inline-end: calc(var(--cm-input-trailing-inset) + var(--cm-icon-size-xl));
+  }
 }
 
 @container cm-input-adornments (inline-size < 12rem) {
@@ -241,9 +147,29 @@
     overflow-wrap: anywhere;
     transform: none;
   }
+}
 
-  .cm-input-wrap:has(> .cm-input__trailing):has(> .cm-input__action:not([hidden])) > .cm-input {
-    padding-inline-end: calc(var(--cm-input-action-inset) + var(--cm-input-actions-space));
+/* Give the value its own row when the actions would consume most of its inline space. */
+@container cm-input-adornments (inline-size < 8rem) {
+  .cm-input-wrap:has(> .cm-input__action:not([hidden])) > .cm-input {
+    padding-inline-end: var(--cm-input-padding-end);
+  }
+
+  .cm-input-wrap > .cm-input__action {
+    position: static;
+    grid-area: 2 / -2 / 3 / -1;
+    justify-self: end;
+    margin-block-start: var(--cm-space-1);
+    transform: none;
+  }
+
+  .cm-input-wrap > .cm-input__action:has(+ .cm-input__action:not([hidden])) {
+    grid-column: -3 / -2;
+    margin-inline-end: var(--cm-space-1);
+  }
+
+  .cm-input-wrap:has(> .cm-input__action:not([hidden])) > .cm-input__trailing {
+    grid-row: 3 / 4;
   }
 }
 

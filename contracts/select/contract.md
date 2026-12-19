@@ -46,8 +46,8 @@ value is selected.
 The trigger renders an optional `leading` region, the current label in `cm-select__value`, an
 optional `trailing` region, and a chevron in `cm-select__icon--chevron`. It carries the placeholder
 in `data-cm-placeholder` when one is set, so the label can be restored after the value is cleared
-without consulting the adapter. The chevron is omitted when
-the clear action is present. Empty named regions are omitted. When no value is selected the value
+without consulting the adapter. The chevron remains visible when a clear action is available.
+Empty named regions are omitted. When no value is selected the value
 region renders the `placeholder`, or an empty string when none is given.
 
 ## Listbox

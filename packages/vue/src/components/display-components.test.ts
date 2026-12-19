@@ -57,7 +57,7 @@ describe('display components', () => {
       attrs: { role: 'none', 'aria-orientation': 'horizontal' },
       props: { orientation: 'vertical' },
     });
-    expect(wrapper.element.tagName).toBe('HR');
+    expect((wrapper.element as Element).tagName).toBe('HR');
     expect(wrapper.attributes()).toMatchObject({ role: 'separator', 'aria-orientation': 'vertical' });
   });
 

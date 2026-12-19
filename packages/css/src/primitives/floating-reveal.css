@@ -1,3 +1,4 @@
+/* Preserve the dimensions that anchored positioning measures during reveal. */
 @media (prefers-reduced-motion: no-preference) {
   :is(
     .cm-date-picker__calendar,
@@ -9,23 +10,21 @@
   ) {
     opacity: 1;
     transition-duration: var(--cm-motion-duration-normal);
-    transition-property: opacity, translate, scale;
+    transition-property: opacity, translate;
     transition-timing-function: var(--cm-motion-ease-standard);
 
     @starting-style {
       opacity: 0;
-      scale: 0.97;
       translate: 0 var(--cm-space-1);
     }
 
     @supports (interactivity: inert) {
-      transition-property: opacity, translate, scale, display;
+      transition-property: opacity, translate, display;
       transition-behavior: allow-discrete;
 
       &[hidden] {
         opacity: 0;
         interactivity: inert;
-        scale: 0.97;
         translate: 0 var(--cm-space-1);
       }
     }

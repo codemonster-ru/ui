@@ -1,82 +1,47 @@
 import { h, type FunctionalComponent } from 'vue';
+import { CmLink, CmSection, CmStack } from '@codemonster-ru/ui-vue';
 import sources from './showcase-layout-source.json' with { type: 'json' };
 
 type Adapter = 'vue' | 'vanilla';
 
-function sourceLink(adapter: Adapter, path: string, label = path.split('/').at(-1)) {
+function sourceLink(adapter: Adapter, path: string, label = path.split('/').at(-1), labelledBy?: string) {
   const base = adapter === 'vue' ? '/recipe-source/' : './recipe-source/';
-  return h('li', [h('a', { href: `${base}${path}.txt`, target: '_blank', rel: 'noopener' }, label)]);
+  return h(
+    CmLink,
+    {
+      id: labelledBy ? `recipe-source-${path}` : undefined,
+      class: 'showcase-recipe-source-link',
+      href: `${base}${path}.txt`,
+      underline: 'always',
+      target: '_blank',
+      rel: 'noopener',
+      'aria-labelledby': labelledBy ? `recipe-source-${path} ${labelledBy}` : undefined,
+    },
+    () => label,
+  );
 }
 
-const formExamples = new Set([
-  'checkbox',
-  'date-picker',
-  'field',
-  'fieldset',
-  'input',
-  'radio',
-  'select',
-  'switch',
-  'textarea',
-]);
-const stateExamples: Record<string, { title: string; description: string }> = {
-  'confirm-dialog': {
-    title: 'Application confirmation',
-    description: 'The example records confirm and cancel actions and simulates completing a request.',
-  },
-  'data-table': {
-    title: 'Application table data',
-    description: 'The examples provide rows, update the displayed page and manage visible columns.',
-  },
-  'nav-menu': {
-    title: 'Application navigation state',
-    description: 'The example selects an item in place and keeps local routes within the catalog.',
-  },
-  'skeleton-gate': {
-    title: 'Simulated loading',
-    description: 'The example waits for a short delay before revealing the invoice.',
-  },
-};
-const validation = {
-  title: 'Application form validation',
-  description: 'The example checks the entered values and manages error and reset states.',
-};
-
-export const ShowcaseStateExample: FunctionalComponent<{ slug: string; adapter: Adapter }> = ({ slug, adapter }) => {
-  const behavior = formExamples.has(slug) ? validation : stateExamples[slug];
-  if (!behavior) return null;
-  return h('details', { class: 'showcase-recipe-source', 'data-showcase-application-state': slug }, [
-    h('summary', behavior.title),
-    h('p', behavior.description),
-    h(
-      'ul',
-      sources.states.map((path) => sourceLink(adapter, path)),
+export const LayoutRecipeSources: FunctionalComponent<{ adapter: Adapter }> = ({ adapter }) =>
+  h(CmSection, { surface: true, 'aria-labelledby': 'layout-recipe-source', 'data-showcase-recipe-sources': '' }, () => [
+    h('h2', { id: 'layout-recipe-source', class: 'showcase-component-title' }, 'Recipe source'),
+    h(CmStack, { element: 'ul', class: 'showcase-recipe-source', role: 'list' }, () =>
+      [...sources.shared, ...sources[adapter]].map((path) => h('li', [sourceLink(adapter, path)])),
     ),
   ]);
-};
 
-export const LayoutRecipe: FunctionalComponent<{ slug: string; adapter: Adapter }> = ({ slug, adapter }, { slots }) => {
-  const heading = `recipe-${slug}`;
+export const LayoutRecipe: FunctionalComponent<{ slug: string; showRenderedHtml?: boolean }> = (
+  { slug, showRenderedHtml },
+  { slots },
+) => {
   return h(
-    'section',
+    CmStack,
     {
       'data-showcase-recipe': slug,
       class: 'showcase-layout-recipe',
-      'aria-labelledby': `component-${slug} ${heading}`,
     },
-    [
-      h('p', { id: heading, class: 'showcase-muted' }, [
-        h('strong', 'Application recipe'),
-        ' · Includes application CSS, sample data and interactions.',
-      ]),
+    () => [
       slots.default?.(),
-      h('details', { class: 'showcase-recipe-source' }, [
-        h('summary', 'View recipe source'),
-        h('ul', [
-          ...(adapter === 'vanilla' ? [sourceLink(adapter, `${slug}.html`, 'Rendered HTML')] : []),
-          ...[...sources.shared, ...sources[adapter]].map((path) => sourceLink(adapter, path)),
-        ]),
-      ]),
+      showRenderedHtml ? sourceLink('vanilla', `${slug}.html`, 'Rendered HTML', `component-${slug}`) : null,
     ],
   );
 };

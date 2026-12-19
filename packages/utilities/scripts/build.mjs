@@ -6,6 +6,7 @@ import {
   colorUtilities,
   displayUtilities,
   flexUtilities,
+  focusUtilities,
   gridUtilities,
   responsiveBreakpoints,
   responsiveUtilities,
@@ -34,6 +35,7 @@ const utilities = {
   ...typographyUtilities,
   ...colorUtilities,
   ...borderUtilities,
+  ...focusUtilities,
 };
 const rules = Object.entries(utilities).map(([name, declarations]) => serializeRule(name, declarations));
 const responsiveRules = Object.entries(responsiveBreakpoints).map(([breakpoint, minWidth]) => {

@@ -1,4 +1,4 @@
-@import '../primitives/modal-motion.css';
+@import '../primitives/modal.css';
 @import '../primitives/modal-scroll.css';
 
 .cm-command-palette,
@@ -69,21 +69,6 @@
   gap: var(--cm-space-2);
 }
 
-.cm-command-palette__close {
-  display: inline-grid;
-  min-block-size: var(--cm-control-height-md);
-  min-inline-size: var(--cm-control-height-md);
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--cm-radius-control);
-  appearance: none;
-  background: transparent;
-  color: var(--cm-color-text-secondary);
-  cursor: pointer;
-  font: inherit;
-}
-
 .cm-command-palette__close:hover {
   background: var(--cm-color-background-surface-hover);
 }
@@ -111,7 +96,10 @@
   line-height: var(--cm-line-height-tight);
 }
 
-.cm-command-palette__close:focus-visible,
+.cm-command-palette__input::placeholder {
+  color: var(--cm-color-text-placeholder);
+}
+
 .cm-command-palette__input:focus-visible {
   outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
   outline-offset: var(--cm-border-width-thick);
@@ -138,8 +126,8 @@
 .cm-command-palette__option {
   display: block;
   inline-size: 100%;
-  min-block-size: var(--cm-control-height-md);
-  padding: var(--cm-field-padding-md);
+  min-block-size: var(--cm-control-height-sm);
+  padding: var(--cm-field-padding-sm);
   border: var(--cm-border-width) solid transparent;
   border-radius: var(--cm-radius-control);
   background: transparent;
@@ -147,7 +135,7 @@
   cursor: pointer;
   font-size: var(--cm-control-font-size-md);
   font-weight: var(--cm-font-weight-regular);
-  line-height: var(--cm-line-height-normal);
+  line-height: var(--cm-control-line-height);
   text-align: start;
   transition:
     background-color var(--cm-motion-duration-fast) var(--cm-motion-ease-standard),
@@ -166,14 +154,9 @@
   outline-offset: calc(-1 * var(--cm-focus-ring-width));
 }
 
-.cm-command-palette__option:hover:not([aria-disabled='true']) {
+.cm-command-palette__option:hover:not(.cm-command-palette__option--active, [aria-disabled='true']) {
   background: var(--cm-color-background-surface-hover);
   color: var(--cm-color-text-primary);
-}
-
-.cm-command-palette__option--active:hover:not([aria-disabled='true']) {
-  background: var(--cm-color-background-surface-selected-hover);
-  color: var(--cm-color-selected-foreground);
 }
 
 .cm-command-palette__option:active:not([aria-disabled='true']) {

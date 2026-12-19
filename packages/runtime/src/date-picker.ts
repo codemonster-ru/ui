@@ -116,6 +116,7 @@ export class CmDatePickerController implements CmController {
   readonly #input: HTMLInputElement | null;
   readonly #mode: CmCalendarSelectionMode;
   readonly #precision: CmCalendarPrecision;
+  #view: CmCalendarPrecision;
   readonly #hasTime: boolean;
   readonly #hourHost: HTMLElement | null;
   readonly #minuteHost: HTMLElement | null;
@@ -145,6 +146,7 @@ export class CmDatePickerController implements CmController {
     this.#mode = mode === 'multiple' || mode === 'range' ? mode : 'single';
     const precision = trigger.dataset.cmDatePickerPrecision;
     this.#precision = precision === 'month' || precision === 'year' ? precision : 'day';
+    this.#view = this.#precision;
     this.#hasTime = this.#precision === 'day' && trigger.dataset.cmDatePickerShowTime === 'true';
     const hour = calendar.querySelector<HTMLElement>(hourSelector);
     const minute = calendar.querySelector<HTMLElement>(minuteSelector);
@@ -191,9 +193,6 @@ export class CmDatePickerController implements CmController {
       this.#calendar.querySelector('[role="grid"]')?.setAttribute('aria-multiselectable', 'true');
       this.#syncDisplay(this.#selectedDates);
     }
-    this.#calendar
-      .querySelector('[role="grid"]')
-      ?.classList.toggle('cm-date-picker__grid--period', this.#precision !== 'day');
     this.#synchronize(this.#trigger.getAttribute('aria-expanded') === 'true');
     this.#stopFormReset ??= observeFormReset(
       this.#trigger,
@@ -285,11 +284,26 @@ export class CmDatePickerController implements CmController {
     return this.#hasTime ? calendarNearestAvailableDay(date, this.#timeSettings()) : date;
   }
 
+  #viewValue(value?: string): string | undefined {
+    return value?.slice(0, this.#view === 'year' ? 4 : this.#view === 'month' ? 7 : 10);
+  }
+
+  #switchView(view: CmCalendarPrecision, value: string): void {
+    this.#view = view;
+    let target = this.#boundDate(value);
+    if (view === 'year') this.#yearStart = calendarYearRangeStart(target);
+    if (view === 'day' && this.#hasTime) {
+      target = calendarNearestAvailableDay(target, this.#timeSettings());
+      this.#prepareTime(target, this.#draftTime ?? 0);
+    }
+    this.#moveFocus(target);
+  }
+
   #boundDate(value: string): string {
     return boundCalendarDate(
       value,
-      this.#dayValue(this.#trigger.dataset.cmMin),
-      this.#dayValue(this.#trigger.dataset.cmMax),
+      this.#viewValue(this.#trigger.dataset.cmMin),
+      this.#viewValue(this.#trigger.dataset.cmMax),
     );
   }
 
@@ -297,12 +311,12 @@ export class CmDatePickerController implements CmController {
     const target = calendarAdjacentPeriod(
       this.#visibleMonth,
       delta,
-      this.#precision,
+      this.#view,
       this.#yearStart,
-      this.#dayValue(this.#trigger.dataset.cmMin),
-      this.#dayValue(this.#trigger.dataset.cmMax),
+      this.#viewValue(this.#trigger.dataset.cmMin),
+      this.#viewValue(this.#trigger.dataset.cmMax),
     );
-    if (!this.#hasTime || target === null) return target;
+    if (!this.#hasTime || this.#view !== 'day' || target === null) return target;
     const times = this.#timeSettings();
     const available = calendarNearestAvailableDay(target, times);
     return available.slice(0, 7) !== this.#visibleMonth.slice(0, 7) && calendarDateHasTime(available, times)
@@ -360,9 +374,19 @@ export class CmDatePickerController implements CmController {
       return;
     }
 
+    const view = target.closest<HTMLElement>('[data-cm-date-picker-view]')?.dataset.cmDatePickerView;
+    if (view === 'month' || view === 'year') {
+      this.#switchView(view, this.#visibleMonth.slice(0, view === 'year' ? 4 : 7));
+      return;
+    }
+
     const day = target.closest<HTMLButtonElement>(daySelector);
     const value = day?.dataset.cmDatePickerValue;
     if (day && !day.disabled && value) {
+      if (this.#view !== this.#precision) {
+        this.#switchView(this.#view === 'year' ? 'month' : 'day', value + '-01');
+        return;
+      }
       if (this.#hasTime) {
         this.#prepareTime(value, this.#draftTime ?? 0);
         if (this.#draftTime === null) return;
@@ -402,13 +426,13 @@ export class CmDatePickerController implements CmController {
     const value = day?.dataset.cmDatePickerValue;
     if (!day || !value) return;
     const rtl = day.ownerDocument.defaultView?.getComputedStyle(day).direction === 'rtl';
-    const target = calendarGridKeyTarget(value, key, this.#precision, this.#firstDayOfWeek(), this.#yearStart, rtl);
+    const target = calendarGridKeyTarget(value, key, this.#view, this.#firstDayOfWeek(), this.#yearStart, rtl);
     if (target === null) return;
     event.preventDefault();
     if (
-      parseCalendarValue(target, this.#precision) &&
+      parseCalendarValue(target, this.#view) &&
       this.#boundDate(target) === target &&
-      (!this.#hasTime || calendarDateHasTime(target, this.#timeSettings()))
+      (!this.#hasTime || this.#view !== 'day' || calendarDateHasTime(target, this.#timeSettings()))
     ) {
       this.#moveFocus(target);
     }
@@ -503,7 +527,7 @@ export class CmDatePickerController implements CmController {
   }
 
   #moveFocus(value: string): void {
-    if (this.#precision === 'year') this.#yearStart = calendarYearRangeStart(value, this.#yearStart);
+    if (this.#view === 'year') this.#yearStart = calendarYearRangeStart(value, this.#yearStart);
     this.#focusedDate = value;
     this.#visibleMonth = value;
     this.#renderGrid();
@@ -520,29 +544,79 @@ export class CmDatePickerController implements CmController {
     const days = this.#calendar.querySelector<HTMLElement>(daysSelector);
     if (!days) return;
 
+    const { ownerDocument } = days;
     const month = this.#calendar.querySelector<HTMLElement>(monthSelector);
     const locale = this.#trigger.dataset.cmLocale;
-    if (month) month.textContent = calendarGridTitle(this.#visibleMonth, this.#precision, this.#yearStart, locale);
-    if (this.#precision === 'day') {
+    const dayView = this.#view === 'day';
+    if (month) {
+      month.textContent = '';
+      const date = parseCalendarValue(this.#visibleMonth, this.#view);
+      if (this.#view === 'year' || !date) {
+        month.textContent = calendarGridTitle(this.#visibleMonth, this.#view, this.#yearStart, locale);
+      } else {
+        const parts = new Intl.DateTimeFormat(locale ?? 'en-US', {
+          month: dayView ? 'long' : undefined,
+          year: 'numeric',
+        }).formatToParts(date);
+        for (const { type, value } of parts) {
+          if (type !== 'month' && type !== 'year') {
+            month.append(value);
+            continue;
+          }
+          const button = month.appendChild(ownerDocument.createElement('button'));
+          button.type = 'button';
+          button.className = 'cm-date-picker__navigation cm-date-picker__period';
+          button.dataset.cmDatePickerView = type;
+          button.textContent = value;
+          const label =
+            type === 'month'
+              ? (this.#trigger.dataset.cmDatePickerChooseMonth ?? 'Choose month')
+              : (this.#trigger.dataset.cmDatePickerChooseYear ?? 'Choose year');
+          button.setAttribute('aria-label', label + ': ' + value);
+        }
+      }
+    }
+    const grid = days.closest('[role="grid"]');
+    if (grid?.classList.contains('cm-date-picker__grid--period') === dayView) days.replaceChildren();
+    grid?.classList.toggle('cm-date-picker__grid--period', !dayView);
+    const weekdayRow = grid?.querySelector<HTMLElement>('.cm-date-picker__weekdays');
+    if (weekdayRow) weekdayRow.hidden = !dayView;
+    const time = this.#hourHost?.closest<HTMLElement>('.cm-date-picker__time');
+    if (time) time.hidden = !dayView;
+    if (dayView) {
       const weekdays = weekdayLabels(this.#firstDayOfWeek(), locale);
-      this.#calendar.querySelectorAll<HTMLElement>('[role="columnheader"]').forEach((header, index) => {
+      grid?.querySelectorAll<HTMLElement>('[role="columnheader"]').forEach((header, index) => {
         if (weekdays[index] !== undefined) header.textContent = weekdays[index];
       });
     }
-    const previous = this.#calendar.querySelector<HTMLButtonElement>(previousSelector);
-    const next = this.#calendar.querySelector<HTMLButtonElement>(nextSelector);
-    if (previous) previous.disabled = this.#adjacentPeriod(-1) === null;
-    if (next) next.disabled = this.#adjacentPeriod(1) === null;
+    for (const [selector, delta, direction] of [
+      [previousSelector, -1, 'Previous'],
+      [nextSelector, 1, 'Next'],
+    ] as const) {
+      const button = this.#calendar.querySelector<HTMLButtonElement>(selector);
+      if (!button) continue;
+      button.disabled = this.#adjacentPeriod(delta) === null;
+      button.dataset.cmOriginalLabel ??= button.getAttribute('aria-label') ?? '';
+      const period = dayView ? 'month' : this.#view === 'month' ? 'year' : 'decade';
+      const periodLabel =
+        period === 'year' ? button.dataset.cmDatePickerYearLabel : button.dataset.cmDatePickerDecadeLabel;
+      button.setAttribute(
+        'aria-label',
+        this.#view === this.#precision && button.dataset.cmOriginalLabel
+          ? button.dataset.cmOriginalLabel
+          : (period !== 'month' && periodLabel) || `${direction} ${period}`,
+      );
+    }
 
     const weeks = buildCalendarGrid({
-      max: this.#dayValue(this.#trigger.dataset.cmMax),
-      min: this.#dayValue(this.#trigger.dataset.cmMin),
+      max: this.#viewValue(this.#trigger.dataset.cmMax),
+      min: this.#viewValue(this.#trigger.dataset.cmMin),
       month: this.#visibleMonth,
-      selected: this.#currentDates().map((date) => this.#dayValue(date) ?? date),
-      range: this.#mode === 'range',
+      selected: this.#currentDates().map((date) => this.#viewValue(date) ?? date),
+      range: this.#mode === 'range' && this.#view === this.#precision,
       firstDayOfWeek: this.#firstDayOfWeek(),
       locale,
-      precision: this.#precision,
+      precision: this.#view,
       yearStart: this.#yearStart,
     });
 
@@ -572,7 +646,8 @@ export class CmDatePickerController implements CmController {
       if (!cell) return;
       cell.dataset.cmDatePickerValue = day.value;
       cell.textContent = day.label;
-      cell.disabled = day.disabled || (this.#hasTime && !calendarDateHasTime(day.value, this.#timeSettings()));
+      cell.disabled =
+        day.disabled || (this.#hasTime && dayView && !calendarDateHasTime(day.value, this.#timeSettings()));
       cell.classList.toggle('cm-date-picker__day--outside', day.outside);
       cell.classList.toggle('cm-date-picker__day--today', day.today);
       cell.classList.toggle('cm-date-picker__day--selected', day.selected);
@@ -636,6 +711,7 @@ export class CmDatePickerController implements CmController {
     if (this.#trigger.disabled || this.#trigger.getAttribute('aria-readonly') === 'true') open = false;
     const changed = this.#calendar.hidden === open;
     if (changed && open) {
+      this.#view = this.#precision;
       this.#focusedDate = this.#initialDate();
       this.#visibleMonth = this.#focusedDate;
       this.#yearStart = calendarYearRangeStart(this.#visibleMonth);

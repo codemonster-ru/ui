@@ -73,6 +73,7 @@ export const inheritedProperties = inherited;
 // capture time. The second snapshot removes only Showcase declarations that can style a protected
 // node or inherit into it, keeping application layout/placement on ancestors.
 export function probeShowcaseCascade({
+  adapter,
   sourceStyles,
   properties,
   inherited,
@@ -127,14 +128,75 @@ export function probeShowcaseCascade({
   }
   const inlinePaintProperties =
     /^(?:background(?:-|$)|color$|(?:text|box)-shadow$|mask(?:-|$)|(?:backdrop-)?filter$|clip-path$|appearance$|caret-color$|stroke(?:-|$)|fill$|opacity$)/u;
+  const stickyHeader = '--cm-sticky-header-offset';
+  const stickySubheader = '--cm-sticky-subheader-offset';
+  const stickyTop = '--cm-sticky-top-offset';
+  const stickyProperties = [stickyHeader, stickySubheader, stickyTop];
+  const shellMetrics = [];
+  function verifyShellMetrics(node) {
+    const kind = node.matches('.cm-app-shell[data-cm-controller~="app-shell"][data-cm-controller~="shell-metrics"]')
+      ? 'app-shell'
+      : node.matches('.cm-document-layout[data-cm-controller="shell-metrics"]')
+        ? 'document-layout'
+        : null;
+    if (!kind) return false;
+    const rootClass = `cm-${kind}`;
+    const bodyClass = kind === 'app-shell' ? 'body' : 'content';
+    if (!node.querySelector(`:scope > .${rootClass}__${bodyClass}`)) return false;
+    // Vanilla starts the runtime inside the catalog, leaving the outer SSR shell's declarations in
+    // place. Its canonical frames start at the document and its recipe frames at the recipe root.
+    const runtime =
+      adapter === 'vanilla' &&
+      (node.closest('.showcase-catalog, [data-layout-example]') ||
+        window.frameElement?.hasAttribute('data-showcase-contract-frame'));
+    const measure = runtime || !node.classList.contains(`${rootClass}--header-static`);
+    const offset = (name) => {
+      const child = node.querySelector(`:scope > .${rootClass}__${name}[data-cm-sticky-${name}]`);
+      if (!child || (runtime && child.hidden)) return '0px';
+      const measured = measure ? Math.round(child.getBoundingClientRect().height) : 0;
+      return measured > 0 ? `${measured}px` : `var(--cm-layout-${name}-height)`;
+    };
+    const header = offset('header');
+    const subheader = offset('subheader');
+    const expected = {
+      [stickyHeader]: header,
+      [stickySubheader]: subheader,
+      [stickyTop]: `calc(${header} + ${subheader})`,
+    };
+    const verified = Object.entries(expected).every(
+      ([name, value]) => node.style.getPropertyValue(name).trim() === value && !node.style.getPropertyPriority(name),
+    );
+    if (verified) {
+      shellMetrics.push({
+        owner: rootClass,
+        source: runtime ? 'runtime' : adapter === 'vue' ? 'vue' : 'ssr',
+        offsets: expected,
+      });
+    }
+    return verified;
+  }
   const inlinePaint = [...new Set([...protectedChildren, ...ancestors])].flatMap((node) => {
-    if (!node.style) return [];
+    const declarations = Array.from(node.style ?? []);
+    if (!declarations.length) return [];
     const outsideComponent = ancestors.has(node) && !protectedChildren.has(node);
     const component = protectedChildren.has(node) && [...node.classList].some((name) => name.startsWith('cm-'));
-    if (!outsideComponent && !component) return [];
-    const properties = Array.from(node.style).filter(
-      (property) => inlinePaintProperties.test(property) || (outsideComponent && property.startsWith('--cm-')),
-    );
+    const validShellMetrics =
+      declarations.some((property) => stickyProperties.includes(property)) && verifyShellMetrics(node);
+    const properties = declarations.filter((property) => {
+      if (stickyProperties.includes(property)) return !validShellMetrics;
+      // The size comparison grid uses the published minimum-track composition token.
+      if (
+        property === '--cm-grid-min-item-width' &&
+        node.matches('[data-showcase-size-group] > .cm-grid') &&
+        node.style.getPropertyValue(property).trim() === 'calc(16rem - var(--cm-space-2))' &&
+        !node.style.getPropertyPriority(property)
+      )
+        return false;
+      return (
+        ((outsideComponent || component) && inlinePaintProperties.test(property)) ||
+        (outsideComponent && property.startsWith('--cm-'))
+      );
+    });
     return properties.length
       ? [
           {
@@ -241,10 +303,20 @@ export function probeShowcaseCascade({
   }
 
   const privateSelectors = new Set();
+  const privateOffsetDeclarations = new Map();
   for (const source of sourceStyles) {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(source);
-    walkRules(sheet, (rule) => privateSelectors.add(rule.selectorText));
+    walkRules(sheet, (rule) => {
+      privateSelectors.add(rule.selectorText);
+      for (const property of stickyProperties) {
+        const value = rule.style.getPropertyValue(property).trim();
+        if (!value) continue;
+        const declarations = privateOffsetDeclarations.get(rule.selectorText) ?? [];
+        declarations.push([property, value, rule.style.getPropertyPriority(property)]);
+        privateOffsetDeclarations.set(rule.selectorText, declarations);
+      }
+    });
   }
   let injected;
   if (negative) {
@@ -259,6 +331,7 @@ export function probeShowcaseCascade({
   const before = snapshot();
   const stackBefore = stackingSnapshot();
   const changedRules = [];
+  const privateOffsets = [];
   const restore = [];
   for (const sheet of document.styleSheets) {
     walkRules(sheet, (rule) => {
@@ -270,6 +343,12 @@ export function probeShowcaseCascade({
       const affectsAncestors = targets.some((node) => ancestors.has(node));
       const affectsOverlayStack = targets.some((node) => overlayAncestors.has(node));
       if (!affectsComponent && !affectsAncestors && !affectsOverlayStack) return;
+      // An imported private offset is an override even when a correct inline metric masks it.
+      const offsets = (privateOffsetDeclarations.get(rule.selectorText) ?? []).filter(
+        ([name, value, priority]) =>
+          rule.style.getPropertyValue(name).trim() === value && rule.style.getPropertyPriority(name) === priority,
+      );
+      if (offsets.length) privateOffsets.push({ selector: rule.selectorText, offsets });
       const declarations = Array.from(rule.style).filter(
         (property) =>
           affectsComponent ||
@@ -317,6 +396,8 @@ export function probeShowcaseCascade({
     mismatches,
     stacking,
     inlinePaint,
+    shellMetrics,
+    privateOffsets,
   };
 }
 

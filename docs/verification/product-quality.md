@@ -53,7 +53,7 @@ separately.
 
 | Canonical inventory | What the review covered |
 | --- | --- |
-| Button, IconButton, Link, Checkbox, DatePicker, Field, Fieldset, FormLayout, GroupBox, Input, Radio, Select, Switch, Textarea | Native semantics, name and value ownership, labelled and invalid states, validation/reset, and disabled controls. Vue props and models and Vanilla markup/controller requirements are documented separately where needed. |
+| Button, Link, Checkbox, DatePicker, Field, Fieldset, FormLayout, GroupBox, Input, Radio, Select, Switch, Textarea | Native semantics, name and value ownership, labelled and invalid states, validation/reset, and disabled controls. Vue props and models and Vanilla markup/controller requirements are documented separately where needed. |
 | Accordion, Breadcrumbs, CommandPalette, Menu, MenuBar, NavMenu, Stepper, TableOfContents, Tabs | Keyboard entry and movement, disabled items, focus, routes and open state, responsive overflow, and active ARIA state. Shared behavior stays below the adapters. |
 | Dialog, Drawer, Dropdown, Popover, Tooltip | Triggers and accessible names, focus entry/return, dismissal, nesting, positioning, reduced motion and exit paint. Native dialog retains its modality. |
 | Alert, Avatar, Badge, Card, ColumnChooser, DataTable, Divider, Icon, Panel, ProgressBar, ProgressSpinner, Skeleton, SkeletonGate, Table, Tag | Semantic display or native table structure, geometry and tokens, empty/load feedback, selection, sorting and pagination. Static HTML remains usable without enhancement. |

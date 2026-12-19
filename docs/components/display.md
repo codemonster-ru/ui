@@ -6,7 +6,8 @@ the same significant DOM in Vue and Vanilla HTML. Import shared styles once with
 
 ## Icons
 
-Pass geometry imported from `@codemonster-ru/ui-icons` to `CmIcon`. Omit `label` when nearby text
+Pass trusted geometry imported from `@codemonster-ru/ui-icons` to `CmIcon`. Never pass SVG markup
+from user input or other untrusted sources. Omit `label` when nearby text
 already names the control. Use `label` for a meaningful standalone image. Both `CmIcon` and
 `VueIconify` take `family`, `variant`, `size`, `spin`, `inset`, `secondaryColor`, and
 `secondaryOpacity`. Spin stops when the user prefers reduced motion.

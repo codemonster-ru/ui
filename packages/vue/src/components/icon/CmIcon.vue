@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* eslint-disable vue/no-v-html -- The icon prop is trusted authored SVG geometry; see docs/architecture/html-security.md. */
 import { computed, mergeProps, useAttrs, useId, type PropType } from 'vue';
 import { scopeCmIconIds, type CmIconFamily, type CmIconGeometry, type CmIconVariant } from '@codemonster-ru/ui-icons';
 
@@ -7,7 +8,7 @@ import { mergeCmClasses, omitCmOwnedAttrs } from '../../internal/root-attributes
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps({
-  /** The geometry to draw, imported from `@codemonster-ru/ui-icons`. */
+  /** Trusted SVG geometry imported from `@codemonster-ru/ui-icons`. Never pass untrusted markup. */
   icon: { type: Object as PropType<CmIconGeometry>, required: true },
   family: { type: String as PropType<CmIconFamily>, default: 'classic' },
   variant: { type: String as PropType<CmIconVariant>, default: 'regular' },

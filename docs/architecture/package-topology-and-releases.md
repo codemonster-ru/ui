@@ -6,8 +6,8 @@ Roadmap item: `CMUI-013`
 
 ## Decision
 
-CodeMonster UI is developed as one source monorepo containing shared packages, platform adapters,
-contracts, tests, and examples. Public packages use independent semantic
+The CodeMonster UI monorepo contains the shared npm packages, Vue integration, canonical
+contracts, tests, and Vue and Vanilla showcases. Public npm packages use independent semantic
 versions and are published in dependency order.
 
 ## Target repository layout
@@ -50,20 +50,20 @@ part of the approved topology.
 
 ## Package dependency graph
 
-```text
-ui-tokens ------> ui-css --------+
-     |                             |
-     +----------> ui-utilities     +----> ui-vue
-ui-icons --------------------------+----> ui-layouts
-
-ui-runtime ----------------------------> Vanilla HTML consumers
-
-```
+| Package        | Dependencies                                            | Peer dependencies           |
+| -------------- | ------------------------------------------------------- | --------------------------- |
+| `ui-tokens`    | —                                                       | —                           |
+| `ui-css`       | `ui-tokens`                                             | —                           |
+| `ui-utilities` | `ui-tokens`                                             | —                           |
+| `ui-icons`     | —                                                       | —                           |
+| `ui-runtime`   | `@codemonster-ru/floater.js`                            | —                           |
+| `ui-vue`       | `ui-tokens`, `ui-runtime`, `@codemonster-ru/floater.js` | `ui-css`, `ui-icons`, `vue` |
+| `ui-layouts`   | `ui-tokens`, `ui-runtime`                               | `ui-css`, `ui-vue`, `vue`   |
 
 The graph follows these rules:
 
 - shared packages never depend on platform adapters;
-- adapters never depend on one another;
+- `ui-layouts` composes `ui-vue` through its declared peer dependency;
 - UI frameworks remain peer dependencies of their adapters;
 - `ui-css` and `ui-utilities` consume generated token artifacts through declared build and package
   relationships;
@@ -120,6 +120,9 @@ The monorepo owns:
 
 Every public package has one explicit release contract in repository automation. Adding a directory
 to a workspace does not make it publishable automatically.
+
+The [Razor project](./package-boundaries.md#integration-ownership) qualifies and publishes its
+Composer adapter and pinned asset cohort in its own release cycle.
 
 ## Distribution verification
 

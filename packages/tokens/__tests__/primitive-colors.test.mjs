@@ -20,6 +20,9 @@ test('uses explicit OKLCH values for every primitive color', () => {
     assert.ok(lightness >= 0 && lightness <= 100, `${name} lightness is out of range.`);
     assert.ok(chroma >= 0, `${name} chroma is negative.`);
     assert.ok(hue >= 0 && hue < 360, `${name} hue is out of range.`);
+    if (name.startsWith('paletteNeutral') || name.startsWith('palettePrimary')) {
+      assert.equal(chroma, 0, `${name} must be achromatic in the default theme.`);
+    }
   }
 });
 

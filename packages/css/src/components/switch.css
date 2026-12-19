@@ -4,7 +4,7 @@
 
 .cm-switch {
   --cm-switch-track-inline-size: 2.375rem;
-  --cm-switch-track-block-size: 1.375rem;
+  --cm-switch-track-block-size: calc(var(--cm-space-5) + 0.125rem);
   --cm-switch-thumb-size: 1rem;
   --cm-switch-control-offset: 0.0625rem;
   --cm-switch-thumb-icon-size: 0.75rem;
@@ -23,7 +23,7 @@
 /* The medium size restates the base control metrics so the canonical modifier owns a rule. */
 .cm-switch--md {
   --cm-switch-track-inline-size: 2.375rem;
-  --cm-switch-track-block-size: 1.375rem;
+  --cm-switch-track-block-size: calc(var(--cm-space-5) + 0.125rem);
   --cm-switch-thumb-size: 1rem;
   --cm-switch-control-offset: 0.0625rem;
   --cm-switch-thumb-icon-size: 0.75rem;
@@ -31,7 +31,7 @@
 
 .cm-switch--sm {
   --cm-switch-track-inline-size: 2.125rem;
-  --cm-switch-track-block-size: 1.25rem;
+  --cm-switch-track-block-size: var(--cm-space-5);
   --cm-switch-thumb-size: var(--cm-icon-size-sm);
   --cm-switch-control-offset: 0.0313rem;
   --cm-switch-thumb-icon-size: 0.625rem;
@@ -45,19 +45,6 @@
   --cm-switch-thumb-size: var(--cm-icon-size-lg);
   --cm-switch-control-offset: 0;
   --cm-switch-thumb-icon-size: var(--cm-icon-size-sm);
-}
-
-.cm-switch__input {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
-  border: 0;
-  clip-path: inset(50%);
-  opacity: 0;
-  white-space: nowrap;
 }
 
 .cm-switch__control {

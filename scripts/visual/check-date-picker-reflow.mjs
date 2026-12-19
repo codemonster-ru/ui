@@ -41,7 +41,7 @@ async function openCalendar(page, platform, theme, fixture, scale, locale = 'en-
 async function measure(calendar) {
   return calendar.evaluate((element) => {
     const grid = element.querySelector('[role="grid"]');
-    const headers = [...grid.querySelectorAll('[role="columnheader"]')];
+    const headers = [...grid.querySelectorAll('[role="columnheader"]:not([hidden] *)')];
     const rows = [...grid.querySelectorAll('.cm-date-picker__week')].map((row) => [...row.children]);
     const box = element.getBoundingClientRect();
     const center = (node) => {
@@ -174,13 +174,17 @@ test(`DatePicker reflows at 320px with 200% text in ${browserName}`, async (cont
           assert.equal(await calendar.locator('.cm-date-picker__month').textContent(), await expectedHeading);
           assertLayout(await measure(calendar), locale);
           const titleKeepsWordsTogether = await calendar.locator('.cm-date-picker__month').evaluate((title) => {
-            const text = title.firstChild;
-            return [...text.textContent.matchAll(/\S+/gu)].every(({ index, 0: word }) => {
-              const range = document.createRange();
-              range.setStart(text, index);
-              range.setEnd(text, index + word.length);
-              return new Set([...range.getClientRects()].map(({ top }) => top)).size === 1;
-            });
+            const textNodes = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+            while (textNodes.nextNode()) {
+              const text = textNodes.currentNode;
+              for (const { index, 0: word } of text.textContent.matchAll(/\S+/gu)) {
+                const range = document.createRange();
+                range.setStart(text, index);
+                range.setEnd(text, index + word.length);
+                if (new Set([...range.getClientRects()].map(({ top }) => top)).size > 1) return false;
+              }
+            }
+            return true;
           });
           assert(titleKeepsWordsTogether, `${locale}: the localized month title wraps between words`);
           assert.deepEqual(
@@ -236,6 +240,13 @@ test(`DatePicker reflows at 320px with 200% text in ${browserName}`, async (cont
         const layout = await measure(ordinary);
         assertLayout(layout, 'default text size');
         assert.equal(layout.gridContent, layout.gridWidth, 'all columns fit at the default text size');
+        const width = layout.right - layout.left;
+        for (const view of ['month', 'year']) {
+          await ordinary.locator(`[data-cm-date-picker-view="${view}"]`).click();
+          const period = await measure(ordinary);
+          assertLayout(period, view);
+          assert(Math.abs(period.right - period.left - width) <= 0.5, `${view}: panel width matches the day grid`);
+        }
 
         const time = await openCalendar(page, platform, theme, 'time', '100%');
         await time.getByRole('combobox', { name: 'Hour' }).click();

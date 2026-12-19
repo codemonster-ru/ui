@@ -2,7 +2,6 @@
 import { chevronLeft, chevronRight } from '@codemonster-ru/ui-icons/controls';
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 import CmButton from '../button/CmButton.vue';
-import CmIconButton from '../icon-button/CmIconButton.vue';
 import CmIcon from '../icon/CmIcon.vue';
 import CmSelect from '../select/CmSelect.vue';
 import type { VfDataTableLabels } from './historical-data-table.types';
@@ -106,7 +105,9 @@ watch(
     />
   </div>
   <div ref="actions" class="cm-data-table__pagination-actions">
-    <CmIconButton
+    <CmButton
+      icon-only
+      variant="ghost"
       size="sm"
       :label="props.previousPageLabel ?? 'Previous page'"
       data-cm-data-table-page-action="previous"
@@ -114,7 +115,7 @@ watch(
       @click="changePage(props.page - 1)"
     >
       <CmIcon :icon="chevronLeft" />
-    </CmIconButton>
+    </CmButton>
     <template v-for="item in items" :key="item">
       <span v-if="typeof item !== 'number'" class="cm-data-table__pagination-ellipsis" aria-hidden="true">…</span>
       <CmButton
@@ -129,7 +130,9 @@ watch(
         {{ item }}
       </CmButton>
     </template>
-    <CmIconButton
+    <CmButton
+      icon-only
+      variant="ghost"
       size="sm"
       :label="props.nextPageLabel ?? 'Next page'"
       data-cm-data-table-page-action="next"
@@ -137,6 +140,6 @@ watch(
       @click="changePage(props.page + 1)"
     >
       <CmIcon :icon="chevronRight" />
-    </CmIconButton>
+    </CmButton>
   </div>
 </template>

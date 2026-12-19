@@ -1,8 +1,9 @@
 :is(.cm-dialog, .cm-drawer) {
   padding: 0;
-  border: var(--cm-border-width) solid var(--cm-color-border-strong);
+  border: var(--cm-border-width) solid var(--cm-color-border-default);
   background: var(--cm-color-background-surface-elevated);
   color: var(--cm-color-text-primary);
+  box-shadow: var(--cm-shadow-overlay);
   line-height: var(--cm-line-height-normal);
 }
 
@@ -10,19 +11,29 @@
   background: var(--cm-color-background-backdrop);
 }
 
+:is(.cm-dialog__header, .cm-dialog__footer, .cm-drawer__header, .cm-drawer__footer, .cm-confirm-dialog__actions) {
+  display: flex;
+  gap: var(--cm-space-3);
+}
+
 :is(.cm-dialog__header, .cm-dialog__footer, .cm-drawer__header, .cm-drawer__footer) {
   position: relative;
-  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--cm-space-3);
   min-block-size: var(--cm-space-16);
   padding: var(--cm-space-4);
 }
 
-:is(.cm-dialog__footer, .cm-drawer__footer) {
+:is(.cm-dialog__footer, .cm-drawer__footer, .cm-confirm-dialog__actions) {
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+:is(.cm-dialog__footer, .cm-confirm-dialog__actions) > .cm-button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 :is(.cm-dialog__title, .cm-drawer__title) {
@@ -44,8 +55,15 @@
   color: var(--cm-color-text-secondary);
 }
 
+:where(.cm-dialog:not(.cm-dialog--dividers) > .cm-dialog__surface > .cm-dialog__header:not([hidden]))
+  + .cm-dialog__description,
+:where(.cm-drawer:not(.cm-drawer--dividers) > .cm-drawer__surface > .cm-drawer__header:not([hidden]))
+  + .cm-drawer__description {
+  padding-block-start: 0;
+}
+
 :is(.cm-dialog__description, .cm-dialog__body, .cm-drawer__description, .cm-drawer__body) {
-  font-size: var(--cm-font-size-xl);
+  font-size: var(--cm-text-body-font-size);
   font-weight: var(--cm-font-weight-regular);
   line-height: var(--cm-line-height-normal);
 }
@@ -83,21 +101,6 @@
   gap: var(--cm-space-2);
 }
 
-:is(.cm-dialog__close, .cm-drawer__close) {
-  display: inline-grid;
-  min-block-size: var(--cm-control-height-md);
-  min-inline-size: var(--cm-control-height-md);
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--cm-radius-control);
-  appearance: none;
-  background: transparent;
-  color: var(--cm-color-text-secondary);
-  cursor: pointer;
-  font: inherit;
-}
-
 :is(.cm-dialog__close, .cm-drawer__close):disabled {
   color: var(--cm-color-text-disabled);
   cursor: not-allowed;
@@ -110,11 +113,6 @@
 
 :is(.cm-dialog__close, .cm-drawer__close):active:enabled {
   background: var(--cm-color-background-surface-active);
-}
-
-:is(.cm-dialog__close, .cm-drawer__close):focus-visible {
-  outline: var(--cm-focus-ring-width) solid var(--cm-forced-focus-outline-color, var(--cm-color-focus-ring));
-  outline-offset: var(--cm-border-width-thick);
 }
 
 :is(.cm-dialog--dividers .cm-dialog__header, .cm-drawer--dividers .cm-drawer__header)::after {
